@@ -23,7 +23,7 @@ netlist, the others follow the same pattern. Compare them with the manual before
 | CAN | CAN_TX `M3`, CAN_RX `M4`, CAN_STB `M5` | As on V6.1 |
 | ESP32-S3 | ESP_RX `A6`, ESP_TX `B6`, ESP_EN `C12`, ESP_BOOT `D12` | Serial line of V6.1. Names as seen from the ESP32 |
 | Debug | DBG_TX `K14`, DBG_RX `L14`, SWDIO `E14`, SWDCLK `F12` | As on V6.1, so the serial loader in the boot ROM keeps working |
-| Outputs | FUEL_VALVE `A7`, IGNITION `C7`, MAIN_SW_EN `C13`, GATE_12V_EN `B12`, RPM_OUT `D11`, WDOG_B `D14` | `A7` and `C7` were swapped at the pads on V6.1 (H6) |
+| Outputs | FUEL_VALVE `A7`, IGNITION `C7`, MAIN_SW_EN `C13`, GATE_12V_EN `B12`, PRECHARGE `M11`, RPM_OUT `D11`, WDOG_B `D14` | `A7` and `C7` were swapped at the pads on V6.1 (H6) |
 | Inputs | SW_IN `L5`, FUSE_FP `B14`, FUSE_SP `B13`, FUSE_VALVE `A13`, FUSE_IGN `F1`, PG_3V3 `H1`, PG_5V `B1`, PG_12V `C14` | As on V6.1 |
 | SPI2 | SPI2_SCK `L4`, SPI2_MOSI `P3`, SPI2_MISO `N4`, SPI2_CS `L3`, TC_CS `E12` | Thermocouple converter with fault detection (H15, H16) |
 | IMU | ICM_SCK `J4`, ICM_CS `J3`, ICM_MOSI `J1`, ICM_MISO `K1`, ICM_INT `C11` | Only the interrupt moves |

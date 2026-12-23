@@ -52,6 +52,8 @@ supplies. None of them holds a program or makes a control decision.
 | TPH1R306PL, 60 V | 1.5 W | 2.8 W | 4.3 W | 6.1 W |
 | TPHR8504PL, 40 V | 1.6 W | 2.8 W | 4.2 W | 5.7 W |
 
+The owner has confirmed the TPH1R306PL for the pumps, the separator and the main switch.
+
 **The main switch is new.** V6.1 connects the converter output directly to the battery terminal. If a converter high side fails as a
 short, up to 100 V reaches the aircraft. The switch opens in that case, together with shorting the generator.
 
@@ -268,5 +270,5 @@ colder. It needs a separate sealed plate outside the electronics housing.
 ## Sources
 
 - MOSFETs: IPT067N20NM6 datasheet Rev. 2.1, Infineon;
-  [TPH1R306PL](https://toshiba.semicon-storage.com/us/semiconductor/product/mosfets/12v-300v-mosfets/detail.TPH1R306PL.html) (product page), [iS20M5R5S1T](https://idealsemi.com/industry-lowest-rdson-200v-mosfets-in-multiple-standard-power-packages-available-from-ideal-semiconductor/)
+  [TPH1R306PL](https://toshiba.semicon-storage.com/us/semiconductor/product/mosfets/12v-300v-mosfets/detail.TPH1R306PL.html) datasheet Rev. 4.0.A, [iS20M5R5S1T](https://idealsemi.com/industry-lowest-rdson-200v-mosfets-in-multiple-standard-power-packages-available-from-ideal-semiconductor/)
 - [UCC21540](https://www.ti.com/lit/gpn/ucc21540), [AGP4233](https://www.coilcraft.com/pdfs/agp4233.pdf), [INA241A](https://www.ti.com/lit/gpn/ina241a), [FD6288](https://shop.mev-elektronik.com/wp-content/uploads/FD6288.pdf)
