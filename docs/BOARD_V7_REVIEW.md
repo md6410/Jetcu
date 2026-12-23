@@ -114,7 +114,7 @@ start every motor with very short pulses and check that the three currents add u
 |---|---|
 | Generator: voltage without load, short circuit current | Measurement. Voltage must stay below 160 V |
 | Pumps, starter: real current, resistance, inductance | Measurement |
-| Inlet temperature sensor | Resistance at a known temperature, number of wires. PT100 is assumed |
+| Inlet temperature sensor | PT100 (owner). Number of wires still open |
 | Fuel pressure sensor | Type. 0 to 5 V is assumed |
 | Thermocouple | Its junction must be insulated from the sheath. The MAX31856 only works between 0.5 and 1.4 V above ground |
 | Knob for starting by hand | Its resistance. Pin 4 only feeds this knob, nothing else (owner). With 5 to 10 kΩ it gets 10 to 10.6 V at full, like on V6.1. The input measures up to 18 V, so 12 V behind the 560 Ω is fine, and the throttle calibration takes the rest |

@@ -106,8 +106,8 @@ blown fuse, or the main switch open, which opens in exactly this fault.
 3. **100 V ceramics.** 26 x 2.2 µF, 250 V. How much remains at 100 V has to be read in the datasheet of the part that is bought. At least 30 µF are needed.
 4. **Precharge resistors.** 2 x 47 Ω, 2512. Each takes about 1 J in half a second. The part that is bought must allow this pulse.
 5. **Fuel pressure sensor** is assumed (0 to 5 V).
-   **Inlet air sensor** (owner: low resistance, linear, must get little current): 1 kΩ in series limits the current to less than 2 mA, and the firmware
-   switches it on for 80 ms per second. 10 to 800 Ω fit; a PT100 is the standard setting. Its resistance at a known temperature is still needed.
+   **Inlet air sensor** (owner: PT100, must get little current): 1 kΩ in series limits the current to less than 2 mA, and the firmware
+   switches it on for 80 ms per second. A PT100 is the standard setting; others from 10 to 800 Ω need only new settings. Two or three wires: still open.
    Jumper JP1001 closed for two wires, open for three. Wiring, limits and
    registers were compared with the MAX31865 datasheet (rev. 3): three-wire circuit, reference 350 Ω to 10 kΩ, inputs protected up to ±45 V. 10 kΩ between
    RTD_F and RTD_P keep the value right when the RTD_P wire breaks.
