@@ -10,15 +10,10 @@ Severity: **S1** can destroy hardware or is dangerous with fuel, **S2** makes a 
 
 `rt.c` below means `firmware/Keil/RTE/Device/MIMXRT1064DVL6A/RT1064DVL6A.c`.
 
-## Why the inverters misbehave
+## Why the MOSFETs fail
 
-The most likely causes, in the order worth checking:
-
-1. **No capacitor on the fuel pump and separator inverter supply (H1).** Together with 40 V transistors on a 28 V bus.
-2. **Commutation happens at the wrong moment and without blanking (F1).** The motor loses step and draws high current.
-3. **No current limit anywhere, and the starter has no current sensor at all (H2, F2).** Every lost step becomes a
-   short circuit.
-4. **Back-EMF inputs of the starter exceed 3.3 V when the bus rises (H3).** This can damage the processor.
+See [`MOSFET_FAILURES.md`](MOSFET_FAILURES.md): the converter and the motor inverters have different causes, and the converter
+is dangerous at power-up even without a motor.
 
 ## Hardware
 
@@ -70,6 +65,11 @@ The 3.3 V, 5 V and 10 V modules share one sheet with 93 kΩ / 10 kΩ. With a 1.0
 3.3 V rail were really built this way, the processor would be destroyed.
 *Fix:* confirm the fitted resistors (and the reference in the datasheet), then give each module its own values.
 
+**H18. The gates of the pump and separator bridges turn off slower than the dead time.**
+16 Ω per gate without a turn-off diode (`R97`..`R104`), about 103 nC gate charge and 2 nF extra. Estimated need 280 to
+460 ns, available about 215 ns, so both transistors conduct at each edge in complementary mode.
+*Fix:* turn-off diode or a smaller resistor, remove the 2 nF, and a longer dead time in the firmware (F16).
+
 ### S2
 
 | Id | Finding | Fix |
@@ -107,8 +107,8 @@ The PI controller is commented out, and `rpmSetpoint` is written to the PWM as d
 The PWM starts at 50 % duty during initialisation, and the gate supply is switched on before the control thread runs. With
 less than 10 V measured, including the first moments after start, the control loop sets duty 0. In complementary mode
 that means the low side is fully on, which shorts the battery through `L1`.
-*Fix:* "off" must mean both transistors off. *Measure first:* the code also masks all PWM4 outputs and never unmasks
-them, so check with a scope what comes out.
+The `MASK = 0xFFFF` in the code does not help: `PWM_Init()` clears it again.
+*Fix:* "off" must mean both transistors off.
 
 **F5. The converter regulates on a value that is updated 10 times per second.**
 `outPutVolt = adc * (acs / adc)` is simply `acs`, which the main thread reads at about 10 Hz. The loop runs at 500 Hz. If
@@ -126,6 +126,21 @@ the ADC value is 0 the result is not a number, and the integrator never recovers
 | `setEngineError()`, `clearError()` | Empty. No fault is ever stored or sent |
 | Engine, PID and CAN threads | Commented out in `main.c` |
 | Watchdog | None |
+
+**F19. The duty is cut to 8 bits when the PWM frequency is switched.**
+`setBldcFrequency()` (`rt.c:2560`) puts a 0..65535 duty into `dutyCyclePercent`, a `uint8_t` that expects 0..100. It is
+called at 6000 RPM, even though both frequencies are 96 kHz. The output can stay fully on for up to 5 ms.
+*Fix:* convert to percent, or remove the switching.
+
+**F20. The first converter step always sees 0 V.**
+`dcToDcThread` has a higher priority than the thread that measures, so it starts with "input below 10 V", which means
+low side on (F4). That lasts at least 13 ms (21 samples at 0.625 ms).
+*Fix:* keep the bridge off until valid measurements exist.
+
+**F21. The converter can pump its input bus up without limit.**
+The battery is on the output, and nothing prevents reverse current. With a measured battery voltage above 28 V, the feed
+forward `28 / input voltage` and the integrator both lower the duty as the input rises.
+*Fix:* switch the low side off at light load or reverse current, and stop on input overvoltage in hardware.
 
 **F7. Once `setEngineMode()` works, a start will cancel itself.**
 The first step of the start, cooling and cold crank sequences calls `forceStopEngine()`, which sets the mode to STOP. Turning

@@ -31,6 +31,7 @@ should also run simpler engines, with the parts they do not have switched off.
 | `hardware/JetcuV6.1/` | Altium project: schematics and PCB |
 | `hardware/netlist/` | Parts and nets as text, made by `tools/altium_extract.py`, readable without Altium |
 | `docs/REVIEW.md` | Review of the firmware and hardware, by severity |
+| `docs/MOSFET_FAILURES.md` | Why the MOSFETs fail, and the order of repair |
 | `docs/ROADMAP.md` | The proposed order of work |
 | `Frameware.rar`, `JetcuV6.1.rar` | The original archives, unchanged |
 
