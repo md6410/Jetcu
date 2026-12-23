@@ -1,7 +1,7 @@
 # Board V7: hardware selection
 
-**A selection on paper, not a tested design.** Losses and currents are calculated, not simulated or measured. MOSFET, inductor,
-gate driver and amplifier data was read in the datasheets. The pin assignment of the RT1064 is the next step and can still
+**A selection on paper, not a tested design.** Losses and currents are calculated, not simulated or measured. Inductor, gate driver,
+amplifier and IPT067N20NM6 data was read in the datasheets. The SOP Advance MOSFETs are from product pages, with estimated switching charge. The pin assignment of the RT1064 is the next step and can still
 change details.
 
 ## Requirements from the owner
@@ -27,22 +27,33 @@ starter/generator <-> bridge <----+----> two-phase converter <----+----> main sw
 - **Generating:** the starter bridge rectifies, the converter steps down to 28 V.
 - **Starting:** the converter high sides are held on, so the battery feeds the 100 V bus through the two inductors. This replaces a separate
   start path. The high sides need a very short pause every few milliseconds to recharge their gate supply.
-- **Main switch:** four MOSFETs, two in parallel in each direction, back to back. If a converter high side fails as a short, this switch keeps 80 V away from the
-  aircraft.
+- **Main switch:** four MOSFETs, two in parallel in each direction, back to back. If a converter high side fails as a short, this
+  switch keeps the bus voltage away from the aircraft.
 
 What stays outside the processor is only what a processor cannot do: gate drivers, current amplifiers, comparators and power
 supplies. None of them holds a program or makes a control decision.
 
-## MOSFETs: 200 V on the 100 V bus, 150 V on the 28 V bus
+## MOSFETs
 
 | Place | Part | Number |
 |---|---|---|
-| Starter bridge | **IPT067N20NM6**, 200 V, 6.7 mΩ | 6, with pads for 12 |
-| Converter | **IPT067N20NM6** | 4 |
-| Pump and separator bridges | **IPT025N15NM6**, 150 V, 2.5 mΩ | 12 |
-| Main switch, two in parallel per direction | **IPT025N15NM6** | 4 |
+| Starter bridge | IPT067N20NM6, 200 V, 6.7 mΩ, TOLL | 6 |
+| Converter | IPT067N20NM6 | 4 |
+| Pump and separator bridges | TPH1R306PL, 60 V, 1.34 mΩ, SOP Advance | 12 |
+| Main switch, two in parallel per direction | TPH1R306PL | 4 |
+| Fuel valve, igniter | SI7469DP, P-channel, as on V6.1 (owner: works well) | 2 |
 
-Two part numbers, one TOLL footprint.
+**Pumps: same package, 60 V instead of 40 V.** The TPHR8504PL of V6.1 is the right size, but 40 V is too close: with the hardware limit of
+36 V and 10 V of ringing it sees 46 V. The TPH1R306PL of the same family has the same package, 60 V, a slightly smaller gate charge
+(91 nC instead of 103 nC), and practically the same heat:
+
+| Loss per pump bridge at 40 kHz | 5 A RMS | 10 A | 15 A | 20 A |
+|---|---|---|---|---|
+| TPH1R306PL, 60 V | 1.5 W | 2.8 W | 4.3 W | 6.1 W |
+| TPHR8504PL, 40 V | 1.6 W | 2.8 W | 4.2 W | 5.7 W |
+
+**The main switch is new.** V6.1 connects the converter output directly to the battery terminal. If a converter high side fails as a
+short, up to 100 V reaches the aircraft. The switch opens in that case, together with shorting the generator.
 
 ### 150 V or 200 V on the bus?
 
@@ -57,28 +68,9 @@ the current falls at about 2.5 to 3.3 A/ns, and 10 to 15 nH of wiring turns that
 
 A common design rule is to stay below 80 %. **At 100 V, the 150 V part does not meet it, the 200 V part does.** 150 V would only be right
 for a bus that never exceeds about 80 V. A generator cannot guarantee that: voltage rises with overspeed and when the
-load is lost, which is exactly how V6.1 failed.
+load is lost, and V6.1 already failed when its load side was lost.
 
-The price is heat. Estimated MOSFET loss at 80 V and 40 A output, with both pump motors at 10 A RMS:
-
-| Choice | Converter | Rectifier | Two pump bridges | Main switch | Total |
-|---|---|---|---|---|---|
-| **200 V on the bus, 150 V on 28 V** | 18 W | 4 W | 8 W | 3 W | **33 W** |
-| 200 V part everywhere, one type | 18 W | 4 W | 11 W | 7 W | 40 W |
-| 150 V part everywhere, not enough margin at 100 V | 14 W | 1 W | 8 W | 3 W | 26 W |
-
-One single type is possible and costs about 7 W. The 150 V part on the 28 V side is far above what it needs, so the pump
-bridges survive if a converter high side fails as a short.
-
-### Starter bridge during the start
-
-| Current | 6 MOSFETs | 12 MOSFETs, two in parallel |
-|---|---|---|
-| 60 A | 70 W | 41 W |
-| 100 A | 189 W | 104 W |
-| 150 A | 418 W | 223 W |
-
-This lasts for seconds only. Up to about 60 A, 6 pieces are enough. Above that, fit 12. The starter current has to be measured first.
+The 200 V parts cost about 5 W more than 150 V parts at full load.
 
 A 200 V TOLL part with 5.5 mΩ exists (iDEAL iS20M5R5S1T). Its datasheet and availability have not been checked. Beware of copies: measure the
 on-resistance of a few pieces of every delivery.
@@ -94,7 +86,7 @@ cold and 0.6 V to 0.65 V hot. 0.7 V is used below. Each diode conducts for one t
 | Share of the continuous rating (average) | 3 % | 9 % |
 | Heat, diodes only | 18 W, 3 W each | 49 W, 8 W each |
 | Junction above case (0.5 K/W maximum) | 2 K | 4 K |
-| Heat with the MOSFETs switched on, typical | 3 W | 22 W (11 W with 12 pieces) |
+| Heat with the MOSFETs switched on, typical | 3 W | 22 W |
 
 **The diode carries 35 A with a large reserve, also if the current is meant on the DC side.** What has to be solved is the heat, which is
 why the MOSFET is switched on while its diode conducts. Reverse recovery hardly matters here, because the inductance of the generator
@@ -199,12 +191,64 @@ The converter then supplies the board alone:
 - The present firmware contains a CANaerospace-style register and message table. Whether it matches the factory ECU is not confirmed.
   Its bit rate, 50 kbit/s in the code, also needs to be checked.
 
-## Expected heat
+## Limits
 
-About 40 W at 80 V and 40 A: MOSFETs 33 W, inductors 3 W plus core loss, the rest supplies and shunts. The MOSFETs need a heat path
-through the board to the aluminium housing.
+| Part | Normal | Hardware limit | Rating of the parts |
+|---|---|---|---|
+| 100 V bus | up to 100 V | 110 V | 200 V MOSFETs, 160 V capacitors |
+| 28 V bus | 28 V | 36 V | 60 V MOSFETs, 50 V capacitors |
+| Converter output | 40 A total (30 A plus pumps) | 30 A peak per phase | Inductor 32.8 A, peak 26 A in use |
+| Starter | 40 A | about 70 A peak | 137 A at 25 °C case, 97 A at 100 °C |
+| Rectifier | 15 A at 80 V for 40 A output | | 137 A continuous |
+| Pump, separator | up to 20 A RMS each | about 40 A peak | Fuses 3 x 7 A per bridge, as on V6.1 |
+| Fuel valve, igniter | | | Fuse 7 A each |
 
-These numbers replace the earlier ones on this page, which assumed the full rated gate current of the driver and were therefore too low.
+## Heat and cooling
+
+Whole board, with both pump motors at 5 A RMS, MOSFETs switched on while rectifying, 3 W for supplies. Core loss of the inductors is
+not included. Expect 30 % uncertainty.
+
+| Total output (load plus pumps) | 50 V bus | 80 V bus | 100 V bus | Hottest MOSFET at 80 V |
+|---|---|---|---|---|
+| 5 A | 9 W | 10 W | 12 W | 1.9 W |
+| 10 A | 10 W | 12 W | 13 W | 2.1 W |
+| 15 A | 13 W | 14 W | 16 W | 2.7 W |
+| 20 A | 16 W | 17 W | 19 W | 3.4 W |
+| 25 A | 20 W | 21 W | 22 W | 4.1 W |
+| 30 A | 24 W | 25 W | 26 W | 4.9 W |
+| 35 A | 30 W | 29 W | 31 W | 5.6 W |
+| 40 A | 36 W | 34 W | 36 W | 6.5 W |
+
+If the rectifier has to work on its diodes alone, add 16 W at 80 V and 23 W at 50 V (40 A output).
+
+Cooling needed, for 50 °C surrounding air, a board of about 146 x 108 mm like V6.1, and a housing of about 160 x 120 x 40 mm:
+
+| Total output | Heat | Cooling |
+|---|---|---|
+| up to 10 A | up to 12 W | None, if the board hangs in free air. Board about 40 °C above air |
+| 10 A to 25 A | 12 W to 21 W | MOSFETs and inductors on a closed aluminium housing. Housing about 35 °C above air |
+| 25 A to 40 A | 21 W to 36 W | The same housing with fins, or with moving air (about 5 m/s: 20 °C above air) |
+
+In a closed plastic box there is no safe level: even 5 A needs a metal path to the outside. In hotter air the limits fall.
+
+During a start at 40 A the starter bridge produces about 33 W and the path through the converter about 13 W. For 30 seconds that warms
+300 g of aluminium by about 5 °C, so it needs nothing extra.
+
+The firmware measures the temperature at the converter and starter MOSFETs, reduces the current from 95 °C, and stops the converter at 110 °C.
+
+### Cooling with oil
+
+Not recommended for this board:
+
+- **Engine oil is not cold.** It takes heat from the bearings and may be hotter than the electronics should become. The MOSFETs could live with that, the
+  electrolytic capacitors and the processor much less.
+- **It flows only while the pump runs.** After a stop, heat from the engine soaks back without any flow.
+- **A leak or a pressure loss becomes an engine problem,** for only 35 W that air removes easily.
+- **Filling the housing with oil** spreads heat well, but adds weight, seals and expansion, makes repair difficult, and the heat still has to
+  leave through the housing.
+
+If the ECU must sit in a hot, closed bay without air, a plate cooled by the fuel supply is the better liquid solution, because fuel is normally
+colder. It needs a separate sealed plate outside the electronics housing.
 
 ## Limits to keep in mind
 
@@ -224,6 +268,6 @@ These numbers replace the earlier ones on this page, which assumed the full rate
 
 ## Sources
 
-- MOSFETs: IPT067N20NM6 datasheet Rev. 2.1 and [IPT025N15NM6](https://www.infineon.com/ja/part/IPT025N15NM6) datasheet Rev. 2.0, Infineon;
-  [iS20M5R5S1T](https://idealsemi.com/industry-lowest-rdson-200v-mosfets-in-multiple-standard-power-packages-available-from-ideal-semiconductor/)
+- MOSFETs: IPT067N20NM6 datasheet Rev. 2.1, Infineon;
+  [TPH1R306PL](https://toshiba.semicon-storage.com/us/semiconductor/product/mosfets/12v-300v-mosfets/detail.TPH1R306PL.html) (product page), [iS20M5R5S1T](https://idealsemi.com/industry-lowest-rdson-200v-mosfets-in-multiple-standard-power-packages-available-from-ideal-semiconductor/)
 - [UCC21540](https://www.ti.com/lit/gpn/ucc21540), [AGP4233](https://www.coilcraft.com/pdfs/agp4233.pdf), [INA241A](https://www.ti.com/lit/gpn/ina241a), [FD6288](https://shop.mev-elektronik.com/wp-content/uploads/FD6288.pdf)
