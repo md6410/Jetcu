@@ -72,8 +72,8 @@ static float want_duty(jl_motor *m, float i, float dt)
 	if (c->ibus_max > 0.0f)
 		limit = jl_min(limit, c->ibus_max / jl_max(m->duty, 0.05f));
 	if (m->ctrl == JL_CTRL_DUTY) {
-		float step = c->accel / c->rpm_max * dt;
-		d = jl_clamp(jl_ramp(m->duty, m->target, step), 0.0f, c->duty_max);
+		float step = c->accel / c->rpm_max * dt, most = jl_sixstep_rpm_max(c, &m->board);
+		d = jl_clamp(jl_ramp(m->duty, m->rpm > most ? 0.0f : m->target, step), 0.0f, c->duty_max);
 		if (i < limit && i > -c->i_brake) {
 			m->xq_i = d - (emf + r2 * i) / m->vbus;
 			return d;
@@ -82,7 +82,7 @@ static float want_duty(jl_motor *m, float i, float dt)
 	} else if (m->ctrl == JL_CTRL_CURRENT) {
 		i_ref = jl_clamp(m->target, -c->i_brake, limit);
 	} else {
-		float target = jl_clamp(m->target, c->open_rpm, c->rpm_max), error, p;
+		float target = jl_clamp(m->target, c->open_rpm, jl_sixstep_rpm_max(c, &m->board)), error, p;
 		m->speed_ref = jl_ramp(m->speed_ref, target, (target > m->speed_ref ? c->accel : c->decel) * dt);
 		error = m->speed_ref - m->rpm;
 		p = m->kp_speed * error;

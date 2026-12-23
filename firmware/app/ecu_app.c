@@ -48,10 +48,7 @@ void ecu_apply(ecu_app *a)
 	for (i = 0; !error && i < ECU_MOTORS; i++) {
 		if (i == 2 && !s->engine.has_separator)
 			continue;
-		if (i != 0 && s->motor[i].mode > 0.5f)
-			error = "board V7 has phase voltages only at the starter: pump and separator must use FOC";
-		else
-			error = jl_motor_config_error(&s->motor[i], &board);
+		error = jl_motor_config_error(&s->motor[i], &board);
 		if (error)
 			motor = i + 1;
 	}

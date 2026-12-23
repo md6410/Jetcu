@@ -18,7 +18,8 @@ Routing for the hardware trip: TRIP_ST, TRIP_FP, TRIP_SP, TRIP_BK go to FAULT0 o
 | Hardware trip | TRIP_ST `H2`, TRIP_FP `F2`, TRIP_SP `G5`, TRIP_BK `J2`, TRIP_REV `E5`, TRIP_OV `A11`, TRIP_12V `B11` | New. They reach the PWM fault inputs through the crossbar, so no code is involved |
 | Motor current | ST_IU `H13`, ST_IV `J11`, ST_IW `H12`, FP_IU `M13`, FP_IV `K11`, FP_IW `H11`, SP_IU `H14`, SP_IV `L11`, SP_IW `G12` | New, see below |
 | Converter current | BK_I1 `L10`, BK_I2 `J14` | New |
-| Voltage | V_BUS `M12`, V_28 `L12`, ST_VU `K12`, ST_VV `J12`, ST_VW `K10` | Starter phase voltages are needed to catch the turning generator |
+| Voltage | V_BUS `M12`, V_28 `L12`, ST_VU `K12`, ST_VV `J12`, ST_VW `K10` | Starter phase voltages: ESC mode, and to catch the turning generator |
+| Phase voltage multiplexer | V_MUX `J13`, VMUX_S0 `A4`, VMUX_S1 `B2`, VMUX_S2 `B4` | Phase voltages of pump and separator for ESC mode, see below |
 | Slow analog | AN_MUX `L13`, MUX_S0 `D7`, MUX_S1 `E7`, MUX_S2 `E8` | New. One 8 to 1 multiplexer |
 | CAN | CAN_TX `M3`, CAN_RX `M4`, CAN_STB `M5` | As on V6.1 |
 | ESP32-S3 | ESP_RX `A6`, ESP_TX `B6`, ESP_EN `C12`, ESP_BOOT `D12` | Serial line of V6.1. Names as seen from the ESP32 |
@@ -45,6 +46,26 @@ Decided with the owner: three low side shunts for every motor.
 - The V6.1 circuit (10 mΩ, AD8605, 10 kΩ with 150 pF) is dropped. It needs about 7 µs to settle and ends at ±16.5 A.
 - Phase W of each motor is on ADC2, V on both, U on ADC1 or on both. So the two phases with the longest low side time can always be sampled together.
 - The three currents of a motor must add up to zero. If they do not, a sensor has failed.
+
+## Phase voltages: FOC or ESC for every motor
+
+V6.1 measures the voltage of all nine motor wires. Drafts 1 and 2 of V7 kept only the three of the starter, because the inputs were needed for the current
+sensors of FOC. **That was a mistake, found by the owner.** Draft 3 has all nine again, so each motor can run with FOC, as an ESC (six-step), or with FOC
+and change to ESC by itself when FOC fails.
+
+| Motor | Divider | Range | Way to the processor |
+|---|---|---|---|
+| Starter | 2 x 49.9 kΩ, 2.2 kΩ, 100 pF | 153 V | Three inputs of its own |
+| Pump, separator | 33 kΩ, 2.2 kΩ, 100 pF | 53 V | One more 74HC4051 to `V_MUX`, the last free analog input |
+
+One input is enough, because an ESC needs only the voltage of the wire that is not driven at the moment. The code sets the multiplexer.
+
+| VMUX_S2, S1, S0 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| Shows | FP_U | FP_V | FP_W | ground | SP_U | SP_V | SP_W | ground |
+
+Pump and separator are sampled half a period (12.5 µs) apart. The voltage has settled 1.8 µs after a change. In the table of the motor library the starter stands
+between the two. The currents do not pass the multiplexer: if it fails, FOC and the hardware trips still work.
 
 ## Hardware trip
 

@@ -534,6 +534,52 @@ static void test_sixstep(void)
 	}
 }
 
+/* FOC first, six-step when FOC fails */
+static void test_auto(void)
+{
+	static rig r;
+	int k;
+	for (k = 0; k < 6; k++) {
+		jl_motor_config c = pump_config();
+		c.mode = JL_MODE_AUTO;
+		CHECK(!jl_motor_config_error(&c, &(jl_motor_board){ 25e-6f, 25e-6f, 0.3e-6f, 1.5e-6f, 41.25f, true }));
+		rig_init(&r, &c);
+		r.s.theta = k;
+		jl_motor_speed(&r.m, 6000); run(&r, 1.5);
+		CHECK(r.m.state == JL_MOTOR_RUN && !r.m.sixstep && r.m.fallbacks == 0);
+		NEAR(ms_rpm(&r.s), 6000, 60);
+		/* the observer gets lost: wrong magnet flux */
+		r.m.cfg.flux *= 3; jl_motor_derive(&r.m);
+		run(&r, 2.5);
+		CHECK(r.m.state == JL_MOTOR_RUN && r.m.sixstep && r.m.fallbacks == 1);
+		NEAR(ms_rpm(&r.s), 6000, 200);
+		/* six-step cannot follow the highest speeds and does not try */
+		jl_motor_speed(&r.m, 30000); run(&r, 2);
+		CHECK(r.m.state == JL_MOTOR_RUN && ms_rpm(&r.s) < 20600);
+		/* the next start tries FOC again */
+		jl_motor_stop(&r.m); r.m.cfg.flux /= 3; jl_motor_derive(&r.m); run(&r, 1);
+		jl_motor_speed(&r.m, 6000); run(&r, 2);
+		CHECK(r.m.state == JL_MOTOR_RUN && !r.m.sixstep && r.m.fallbacks == 1);
+	}
+	{   /* without motor data at once in six-step; a locked rotor ends in a fault */
+		jl_motor_config c = pump_config();
+		c.mode = JL_MODE_AUTO;
+		rig_init(&r, &c);
+		r.m.cfg.r = r.m.cfg.ld = r.m.cfg.lq = r.m.cfg.flux = r.m.cfg.j = 0; jl_motor_derive(&r.m);
+		jl_motor_speed(&r.m, 6000); run(&r, 1.5);
+		CHECK(r.m.state == JL_MOTOR_RUN && r.m.sixstep && r.m.fallbacks == 0);
+		c = pump_config(); c.mode = JL_MODE_AUTO;
+		rig_init(&r, &c);
+		r.s.locked = true;
+		jl_motor_speed(&r.m, 6000); run(&r, 15);
+		CHECK(r.m.state == JL_MOTOR_FAULT && r.m.fallbacks == 1);
+		c.mode = 3;
+		CHECK(jl_motor_config_error(&c, &r.b) != 0);
+		c.mode = JL_MODE_AUTO; r.b.has_phase_v = false;
+		CHECK(jl_motor_config_error(&c, &r.b) != 0);
+	}
+}
+
 static void test_config(void)
 {
 	jl_motor_config ok = pump_config(), c;
@@ -584,7 +630,7 @@ int main(int argc, char **argv)
 		{ "math", test_math }, { "config", test_config }, { "servo", test_servo }, { "foc", test_foc_runs },
 		{ "angle", test_foc_any_angle }, { "salient", test_foc_salient }, { "weak", test_field_weakening },
 		{ "catch", test_catch }, { "limits", test_limits }, { "faults", test_faults }, { "ident", test_ident },
-		{ "wrong", test_wrong_data }, { "sixstep", test_sixstep }
+		{ "wrong", test_wrong_data }, { "sixstep", test_sixstep }, { "auto", test_auto }
 	};
 	unsigned k;
 	verbose = argc > 1;

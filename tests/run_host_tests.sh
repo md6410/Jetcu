@@ -57,7 +57,7 @@ with_compiler() {
 		echo "python3 tests/check_mavlink.py $b/comm"
 		for f in table run bad_settings survey governor others fuzz; do echo "$b/ecu $f"; done
 		echo "$b/port"
-		for f in math config servo foc angle salient weak catch limits faults ident wrong sixstep; do echo "$b/motor $f"; done
+		for f in math config servo foc angle salient weak catch limits faults ident wrong sixstep auto; do echo "$b/motor $f"; done
 		for f in math config servo faults wrong catch; do echo "$b/motor_safe $f"; done
 	} | together "$b/out"
 	echo "== $cc: all passed"

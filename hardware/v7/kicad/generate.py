@@ -11,7 +11,7 @@ import os
 from sch import Project, Q, box, dump, prop, renumber, symbol, uid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REV, DATE = "V7 draft 2", "2026-12-23"
+REV, DATE = "V7 draft 3", "2026-12-23"
 
 R8, C8, C6 = "Resistor_SMD:R_0805_2012Metric", "Capacitor_SMD:C_0805_2012Metric", "Capacitor_SMD:C_0603_1608Metric"
 C10, C1206, C2220 = "Capacitor_SMD:C_1210_3225Metric", "Capacitor_SMD:C_1206_3216Metric", "Capacitor_SMD:C_2220_5750Metric"
@@ -470,8 +470,8 @@ s = motor("starter", "Starter and generator bridge, 100 V bus", "ST", "IPT067N20
 s.bank(90, 142, [(C, "2.2u 250V", C2220)] * 6, "VBUS", step=13)
 s.text("One pair of ceramics at each phase", 88, 154)
 for k, ph in enumerate("UVW"):
-    divider(s, 176 + 32 * k, 142, "ST_" + ph, "ST_V" + ph, rt="49.9k", rt2="49.9k", rb="2.2k")
-s.text("Phase voltages, 3.3 V = 153 V. Needed to catch the turning generator.", 172, 172)
+    divider(s, 176 + 32 * k, 142, "ST_" + ph, "ST_V" + ph, rt="49.9k", rt2="49.9k", rb="2.2k", c="100p C0G")
+s.text("Phase voltages, 3.3 V = 153 V. For ESC mode and to catch the turning generator.", 172, 172)
 
 for name, title, m in (("pump", "Fuel and oil pump bridge, 28 V bus", "FP"), ("separator", "Separator bridge, 28 V bus", "SP")):
     s = motor(name, title, m, "TPH1R306PL", m + "_VM", "5.1R", "1R", "2m 3W", "1u 25V",
@@ -483,6 +483,9 @@ for name, title, m in (("pump", "Fuel and oil pump bridge, 28 V bus", "FP"), ("s
     s.text("At least one pair of ceramics at each phase", 130, 154)
     divider(s, 238, 136, m + "_VM", "FUSE_" + m, rt="100k", rb="16k", c="10n")
     s.text("Fuse check, reads high above 17 V", 232, 154)
+    for k, ph in enumerate("UVW"):
+        divider(s, 96 + 32 * k, 168, "%s_%s" % (m, ph), "%s_V%s" % (m, ph), rt="33k", rb="2.2k", c="100p C0G")
+    s.text("Phase voltages for ESC mode, 3.3 V = 53 V.\nTo the multiplexer on the sheet analog.", 12, 170)
 
 # 6 Hardware trip --------------------------------------------------------------------------------------------------
 s = P.sheet("trip", "Hardware trip, works without any code")
@@ -754,6 +757,11 @@ s.text("Spare SPI", 12, 160, 2.5)
 j = s.add("Conn_01x06", "SPI2", 26, 174, prefix="J", fp="Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical", text=((-2, -7, "left"), (-2, 10, "left")))
 s.net(j, {"1": "+3V3", "2": "GND", "3": "SPI2_SCK", "4": "SPI2_MOSI", "5": "SPI2_MISO", "6": "SPI2_CS"}, 3)
 s.v(R, "10k", 56, 174, "+3V3", "SPI2_CS", fp=R8)
+s.text("Phase voltages of pump and separator, for ESC mode", 226, 156, 2.5)
+u = s.add("74HC4051", "74HC4051", 262, 174, prefix="U", fp="Package_SO:TSSOP-16_4.4x5mm_P0.65mm", text=((2, -10, "left"), (4, 11, "left")))
+s.net(u, dict(zip(("13", "14", "15", "12", "1", "5", "2", "4"), ("FP_VU", "FP_VV", "FP_VW", "GND", "SP_VU", "SP_VV", "SP_VW", "GND"))), 2)
+s.net(u, {"3": "V_MUX", "11": "VMUX_S0", "10": "VMUX_S1", "9": "VMUX_S2", "6": "GND", "7": "GND", "8": "GND", "16": "+3V3A"}, 1)
+s.v(C, "100n", 296, 176, "+3V3A", "GND", fp=C8)
 
 # 11 Outputs and CAN -----------------------------------------------------------------------------------------------
 s = P.sheet("io", "Fuel valve, igniter, CAN, connector to the aircraft")

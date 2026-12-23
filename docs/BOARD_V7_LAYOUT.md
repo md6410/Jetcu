@@ -3,8 +3,8 @@
 For the owner, who draws the board. Schematic: [`hardware/v7/jetcu_v7.pdf`](../hardware/v7/jetcu_v7.pdf). Parts and what to buy: [`hardware/v7/bom.csv`](../hardware/v7/bom.csv).
 The numbers are engineering estimates, not measured on a board.
 
-**Into Altium:** File > Import Wizard > KiCad, project `hardware/v7/kicad/jetcu_v7.kicad_pro`. This was not tried here. Afterwards compare the number of parts (818) and nets
-(419) with [`intended_nets.csv`](../hardware/v7/kicad/intended_nets.csv). Take the footprints from V6.1 wherever the part is the same, they are proven.
+**Into Altium:** File > Import Wizard > KiCad, project `hardware/v7/kicad/jetcu_v7.kicad_pro`. This was not tried here. Afterwards compare the number of parts (838) and nets
+(429) with [`intended_nets.csv`](../hardware/v7/kicad/intended_nets.csv). Take the footprints from V6.1 wherever the part is the same, they are proven.
 
 ## Before placing
 
@@ -64,6 +64,12 @@ All parts with a large loss (IPT067N20NM6, TPH1R306PL, inductors, 2512 shunts) b
 - `100 Ω, 1 nF` at the output: place the 1 nF at the processor, not at the amplifier.
 - The ground side of the shunts of one motor must meet in one wide area.
 - Comparators near the processor, 100 nF of the limits at their inputs.
+
+## Phase voltages
+
+- The upper resistor (33 kΩ, 49.9 kΩ) at the bridge. Then the line carries only a few volts.
+- The 2.2 kΩ and the 100 pF at the multiplexer U1006, for the starter at the processor. U1006 within 20 mm of ball `J13`, `V_MUX` short and away from PWM lines.
+- The select lines `VMUX_S0` to `S2` may be exchanged among each other or with other free pins of the same port, if that makes the layout easier. Tell the firmware.
 
 ## Supplies and processor
 

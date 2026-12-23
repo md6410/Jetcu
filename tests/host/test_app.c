@@ -192,8 +192,11 @@ static void test_bad_settings(void)
 	CHECK(a.engine.mode == JC_OFF && strstr(last_text, "refused"));
 	CHECK(ecu_set(&a, "engine.idle_rpm", 46000) == JL_PARAM_OK && !a.pending_error && a.active.engine.idle_rpm == 46000);
 	run(0.1); CHECK(pending[0] == 0);
-	CHECK(ecu_set(&a, "pump.mode", 1) == JL_PARAM_OK && a.pending_error);      /* no phase voltages there on V7 */
-	CHECK(ecu_set(&a, "pump.mode", 0) == JL_PARAM_OK && !a.pending_error);
+	CHECK(ecu_set(&a, "pump.mode", 1) == JL_PARAM_OK && a.pending_error);      /* 30000 rpm with 4 pole pairs is too fast */
+	CHECK(ecu_set(&a, "pump.rpm_max", 20000) == JL_PARAM_OK && !a.pending_error);
+	CHECK(ecu_set(&a, "separator.rpm_max", 20000) == JL_PARAM_OK && ecu_set(&a, "separator.mode", 1) == JL_PARAM_OK && !a.pending_error);
+	CHECK(ecu_set(&a, "pump.mode", 0) == JL_PARAM_OK && ecu_set(&a, "pump.rpm_max", 30000) == JL_PARAM_OK && !a.pending_error);
+	CHECK(ecu_set(&a, "pump.mode", 2) == JL_PARAM_OK && !a.pending_error && a.active.motor[1].mode == (float)JL_MODE_AUTO);
 	CHECK(ecu_set(&a, "starter.mode", 1) == JL_PARAM_OK);
 	if (a.pending_error) printf("starter six-step: %s\n", a.pending_error);
 	fresh();

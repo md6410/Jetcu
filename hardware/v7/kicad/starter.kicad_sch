@@ -6,7 +6,7 @@
   (title_block
     (title "Starter and generator bridge, 100 V bus")
     (date "2026-12-23")
-    (rev "V7 draft 2")
+    (rev "V7 draft 3")
     (company "Jetcu")
     (comment 1 "Not built, not tested. See docs/BOARD_V7_SCHEMATIC.md"))
   (lib_symbols
@@ -6426,7 +6426,7 @@
         (size 1.5 1.5))
       (justify left bottom))
     (uuid ff6d9fb0-35fc-5663-b6b9-c105688f352f))
-  (text "Phase voltages, 3.3 V = 153 V. Needed to catch the turning generator."
+  (text "Phase voltages, 3.3 V = 153 V. For ESC mode and to catch the turning generator."
     (at 218.44 223.52 0)
     (effects
       (font
@@ -10466,7 +10466,7 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "1n"
+    (property "Value" "100p C0G"
       (at 237.363 205.613 0)
       (effects
         (font
@@ -10622,7 +10622,7 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "1n"
+    (property "Value" "100p C0G"
       (at 278.003 205.613 0)
       (effects
         (font
@@ -10778,7 +10778,7 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "1n"
+    (property "Value" "100p C0G"
       (at 318.643 205.613 0)
       (effects
         (font

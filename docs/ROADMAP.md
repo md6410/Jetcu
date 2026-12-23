@@ -35,7 +35,7 @@ manual before any profile is used on a real engine.
 
 Selected parts and structure: [`BOARD_V7_POWER.md`](BOARD_V7_POWER.md). In this order:
 
-1. Pin assignment of the RT1064: done, [`BOARD_V7_PINS.md`](BOARD_V7_PINS.md). Schematic: draft 2, [`BOARD_V7_SCHEMATIC.md`](BOARD_V7_SCHEMATIC.md), reviewed in [`BOARD_V7_REVIEW.md`](BOARD_V7_REVIEW.md). Next: the owner draws the PCB, rules in [`BOARD_V7_LAYOUT.md`](BOARD_V7_LAYOUT.md).
+1. Pin assignment of the RT1064: done, [`BOARD_V7_PINS.md`](BOARD_V7_PINS.md). Schematic: draft 3, [`BOARD_V7_SCHEMATIC.md`](BOARD_V7_SCHEMATIC.md), reviewed in [`BOARD_V7_REVIEW.md`](BOARD_V7_REVIEW.md). Next: the owner draws the PCB, rules in [`BOARD_V7_LAYOUT.md`](BOARD_V7_LAYOUT.md).
 2. Converter test board, including the battery disconnection test.
 3. FOC for one pump, then the starter, first against a simulated motor on the PC.
 4. Complete board. It also has to fix H1 to H21.

@@ -17,7 +17,12 @@
 
 /* --------------------------------------------------------- configuration */
 
-typedef enum { JL_MODE_FOC = 0, JL_MODE_SIXSTEP = 1 } jl_motor_mode;
+typedef enum {
+	JL_MODE_FOC = 0,
+	JL_MODE_SIXSTEP = 1,
+	JL_MODE_AUTO = 2     /* FOC. Six-step instead after a failed start, a lost rotor or too much current,
+	                        until the motor is stopped, and also while the motor data are missing */
+} jl_motor_mode;
 
 typedef enum {
 	JL_PWM_AUTO = 0,     /* continuous at low, clamped at high modulation */
@@ -144,6 +149,8 @@ typedef struct {
 	float modulation;               /* 1 = the end of the linear range */
 	jl_ident_state ident;
 	uint32_t starts, trips;
+	bool sixstep;                   /* this is what drives the motor now */
+	uint32_t fallbacks;             /* changes from FOC to six-step after a failure */
 
 	/* Command */
 	jl_motor_ctrl ctrl;
@@ -182,6 +189,9 @@ typedef struct {
 	int id_step;
 	float id_v, id_a[8];
 } jl_motor;
+
+/* Highest speed that six-step can follow at this control rate. */
+float jl_sixstep_rpm_max(const jl_motor_config *c, const jl_motor_board *b);
 
 /* Text that says what is wrong, or 0. */
 const char *jl_motor_config_error(const jl_motor_config *c, const jl_motor_board *b);

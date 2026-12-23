@@ -81,6 +81,19 @@ def check(b, show=print):
         test("%s: trip current" % m, *corners(lambda f, v, s, o: ((f - 0.5) * v + o) / (20 * s), lim[n], v33, pm(shunt), (-OFF, OFF)), use, most, "A")
         amps = 40 if m == "ST" else 20
         test("%s: shunt heat at %d A RMS" % (m, amps), 0, amps ** 2 * shunt, 0, 2, "W", "2512 metal, 3 W")
+    # Phase voltages for ESC mode. 12 bit, and the filter must settle between the end of one sample and the next motor
+    for m, top_, full, name in (("ST", 100, 133, "Starter"), ("FP", 33, 47, "Pump"), ("SP", 33, 47, "Separator")):
+        for ph in "UVW":
+            n, v = "%s_V%s" % (m, ph), "%s_%s" % (m, ph)
+            high = b.r(v, "." + n + "_M") + b.r("." + n + "_M", n) if m == "ST" else b.r(v, n)
+            low = b.r(n, "GND")
+            k = corners(lambda a, c: c / (a + c), pm(high), pm(low))
+            if ph == "U":
+                test("%s: end of the phase voltage range" % name, v33[0] / k[1], v33[1] / k[0], full, 1.35 * full)
+                test("%s: phase voltage at %d V, part of the range" % (name, top_), 0.5 * top_ * k[0] / v33[1], 0.5 * top_ * k[1] / v33[0], 0.2, 0.9, "", "half the supply, where the zero crossing is")
+            # 74HC4051 with ADC pin: 35 pF, less than 200 Ohm
+            tau = (high * low / (high + low) + 200) * (b.c(n) + (0 if m == "ST" else 35e-12)) * 1.1
+            test("%s %s: phase voltage settles to 0.5 %%" % (name, ph), 5.3 * tau * 1e6, 5.3 * tau * 1e6, 0, 2.5, "us", "pump and separator are sampled 12.5 us apart, ESC on-time")
     s = b.r("BK1_L", "V28")
     test("Converter: trip current per phase", *corners(lambda f, v, s, o: ((f - 0.5) * v + o) / (20 * s), lim["LIM_BK"], v33, pm(s), (-OFF, OFF)), 26.5, 33, "A", "peak in use 26 A, inductor 32.8 A")
     test("Converter: reverse current trip", *corners(lambda f, v, s, o: ((f - 0.5) * v + o) / (20 * s), lim["LIM_REV"], v33, pm(s), (-OFF, OFF)), -8, -2.5, "A")

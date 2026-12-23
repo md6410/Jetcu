@@ -52,14 +52,18 @@ jl_motor_speed(&m, 20000);                /* or jl_motor_current(), jl_motor_dut
 jl_motor_step(&m, &sample, &output);
 ```
 
-`config.mode` selects FOC (0) or six-step (1). `jl_motor_config_error()` returns a text that says what is wrong with a
+`config.mode` selects FOC (0), six-step (1), or FOC that changes to six-step by itself (2). `jl_motor_config_error()` returns a text that says what is wrong with a
 configuration, or 0. `jl_motor_identify()` measures resistance, both inductances, magnet flux and inertia.
 
 **FOC:** reads the two best of three low side shunts in every period, flux observer with PLL, current control calculated from
 the measured motor data, dead time compensation, maximum torque per ampere, field weakening, automatic change
 between continuous and clamped modulation (a third less switching), catches a motor that is already turning.
 
-**Six-step:** needs the three phase voltages. Commutation is timed by hardware, start from the back-EMF of the first turn.
+**Change to six-step (mode 2):** after a failed start, a lost rotor or too much current in FOC the motor starts again in six-step and stays there until it is stopped.
+The motor stands still for a moment during this (0.4 s in the simulation until the old speed is reached). A short circuit ends in a fault in both modes. `m.sixstep` tells what drives the motor now, `m.fallbacks` counts.
+Six-step can follow up to 80000 / pole pairs RPM at 40 kHz control; above that the speed is held there.
+
+**Six-step:** needs the three phase voltages, or one input behind a multiplexer (`JL_ADC_VMUX`) that several motors may share. Commutation is timed by hardware, start from the back-EMF of the first turn.
 
 ### RT1064
 

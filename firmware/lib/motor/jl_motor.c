@@ -40,11 +40,12 @@ const char *jl_motor_config_error(const jl_motor_config *c, const jl_motor_board
 		return "open_rpm must be below rpm_max";
 	if (!(c->accel > 0.0f && c->decel > 0.0f && c->speed_bw > 0.0f && c->observer_gain > 0.0f))
 		return "control values";
-	if (c->mode == (float)JL_MODE_SIXSTEP) {
+	if (!(c->mode == (float)JL_MODE_FOC || c->mode == (float)JL_MODE_SIXSTEP || c->mode == (float)JL_MODE_AUTO))
+		return "mode";
+	if (c->mode != (float)JL_MODE_FOC) {
 		if (!b->has_phase_v)
 			return "six-step needs the phase voltages, which this output does not measure";
-		/* The zero crossing needs samples: five in each step at least */
-		if (c->rpm_max * c->pole_pairs * b->dt > 2.0f)
+		if (c->mode == (float)JL_MODE_SIXSTEP && c->rpm_max > jl_sixstep_rpm_max(c, b))
 			return "rpm_max is too fast for six-step at this control rate";
 		if (!in_range(c->advance_deg, 0.0f, 25.0f))
 			return "advance_deg";
@@ -54,6 +55,12 @@ const char *jl_motor_config_error(const jl_motor_config *c, const jl_motor_board
 	if (c->r < 0.0f || c->ld < 0.0f || c->lq < 0.0f || c->flux < 0.0f || c->j < 0.0f)
 		return "motor data";
 	return 0;
+}
+
+/* The zero crossing needs samples: five in each step at least */
+float jl_sixstep_rpm_max(const jl_motor_config *c, const jl_motor_board *b)
+{
+	return jl_min(c->rpm_max, 2.0f / (c->pole_pairs * b->dt));
 }
 
 static bool have_motor_data(const jl_motor_config *c)
@@ -142,7 +149,8 @@ static void start(jl_motor *m)
 {
 	if (m->state != JL_MOTOR_OFF || m->config_error)
 		return;
-	if (m->cfg.mode != (float)JL_MODE_SIXSTEP && !have_motor_data(&m->cfg)) {
+	m->sixstep = m->cfg.mode == (float)JL_MODE_SIXSTEP || (m->cfg.mode == (float)JL_MODE_AUTO && !have_motor_data(&m->cfg));
+	if (!m->sixstep && !have_motor_data(&m->cfg)) {
 		m->config_error = "r, ld, lq and flux are missing: run the identification";
 		jl_motor_trip(m, JL_MF_CONFIG);
 		return;
@@ -210,6 +218,7 @@ bool jl_motor_identify(jl_motor *m)
 		return false;
 	reset_control(m);
 	m->ident = JL_ID_RUNNING;
+	m->sixstep = false;
 	m->ctrl = JL_CTRL_NONE;
 	m->tries = 1000;                 /* no silent repetition */
 	m->id_step = 0;
@@ -220,8 +229,16 @@ bool jl_motor_identify(jl_motor *m)
 
 void jl_motor_trip(jl_motor *m, jl_motor_fault f)
 {
-	bool retry = (f == JL_MF_START || f == JL_MF_STALL) && (float)m->tries < m->cfg.retries &&
+	bool lost = f == JL_MF_START || f == JL_MF_STALL, retry = lost && (float)m->tries < m->cfg.retries &&
 		m->ident != JL_ID_RUNNING;
+
+	/* A short circuit stops the motor in six-step too, and then for good */
+	if (m->cfg.mode == (float)JL_MODE_AUTO && !m->sixstep && (lost || f == JL_MF_OVERCURRENT) && m->ident != JL_ID_RUNNING) {
+		m->sixstep = true;
+		m->fallbacks++;
+		m->tries = -1;
+		retry = true;
+	}
 
 	m->trips++;
 	if (m->ident == JL_ID_RUNNING)
@@ -566,7 +583,7 @@ JL_FAST void jl_motor_step(jl_motor *m, const jl_motor_sample *in, jl_motor_outp
 	m->t += dt;
 
 	if (m->state == JL_MOTOR_WAIT) {
-		if (m->t > 0.3f)
+		if (m->t > (m->tries > 0 ? 0.3f : 0.05f))     /* the change to six-step has to be quick */
 			enter(m, JL_MOTOR_OFFSET);
 		return;
 	}
@@ -588,7 +605,7 @@ JL_FAST void jl_motor_step(jl_motor *m, const jl_motor_sample *in, jl_motor_outp
 			}
 		if (m->ident == JL_ID_RUNNING) {
 			enter(m, JL_MOTOR_IDENT);
-		} else if (c->mode == (float)JL_MODE_SIXSTEP) {
+		} else if (m->sixstep) {
 			enter(m, JL_MOTOR_ALIGN);
 			jl_sixstep_start(m);
 		} else {
@@ -597,7 +614,7 @@ JL_FAST void jl_motor_step(jl_motor *m, const jl_motor_sample *in, jl_motor_outp
 		return;
 	}
 
-	if (c->mode == (float)JL_MODE_SIXSTEP && m->state != JL_MOTOR_IDENT) {
+	if (m->sixstep && m->state != JL_MOTOR_IDENT) {
 		jl_sixstep_step(m, &s, o);
 		if (reverse) {
 			jl_leg l = o->leg[1];
@@ -709,7 +726,8 @@ JL_FAST void jl_motor_step(jl_motor *m, const jl_motor_sample *in, jl_motor_outp
 	case JL_MOTOR_RUN: {
 		bool lost = !m->tracking || m->omega * m->pp_rpm < 0.3f * c->open_rpm;
 		control_current(m, ia, ib, m->theta, m->omega, true, &va, &vb);
-		m->t_ok = lost ? m->t_ok + dt : 0.0f;
+		/* a lost observer may swing through good values for a moment */
+		m->t_ok = lost ? m->t_ok + dt : jl_max(m->t_ok - 0.25f * dt, 0.0f);
 		if (m->t_ok > 0.03f) {
 			jl_motor_trip(m, JL_MF_STALL);
 			bridge_off(o);

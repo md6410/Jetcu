@@ -1,10 +1,10 @@
 # Board V7: review of the schematic for all conditions
 
-Draft 2 of the schematic, checked for voltage, current, temperature, noise, faults and start-up. **Everything here is calculation and reading of datasheets.
+Draft 3 of the schematic, checked for voltage, current, temperature, noise, faults and start-up. **Everything here is calculation and reading of datasheets.
 Nothing was simulated in SPICE, measured or built.**
 
 The limits set by resistors are recalculated from the schematic at every test run: `python3 tests/check_margins.py` (resistors 1 % plus temperature, supply,
-comparator and amplifier errors, all at their worst together). It finds 0 problems in draft 2. The same script reports the faults 1, 2, 3 and 5 below in draft 1.
+comparator and amplifier errors, all at their worst together). It finds 0 problems in draft 3. The same script reports the faults 1, 2, 3 and 5 below in draft 1.
 
 ## Faults found in draft 1, all corrected
 
@@ -22,6 +22,27 @@ comparator and amplifier errors, all at their worst together). It finds 0 proble
 | 10 | Dead time capacitor 2.2 nF | Datasheet allows 1 nF at most | 1 nF |
 | 11 | No place for damping at the motor phases | A ringing phase could not be corrected without a new board | Unfitted RC places at all 11 switching nodes |
 | 12 | Reset chip only up to 85 °C | | Version for 125 °C |
+
+## Draft 3: compared with V6.1, function by function
+
+The owner found that the **phase voltages of pump and separator** were missing, so these two could not run as an ESC. The review of draft 2 had only looked at what was drawn, not at
+what was left out. So every connected ball of the V6.1 processor and every part of V6.1 was now compared with V7:
+
+| V6.1 | V7 |
+|---|---|
+| Phase voltages of all three motors, with comparators in the processor | Starter was there. **Pump and separator were missing, added in draft 3** |
+| Starter filter 1 nF (V7 draft 2) | Too slow for ESC at small duty (2.2 µs). Now 100 pF, 0.2 µs |
+| One supply current per pair of motors, 10 mΩ | Three phase currents per motor |
+| Exhaust gas and inlet temperature, both from millivolt amplifiers (gain 83 and 285) | Exhaust gas: MAX31856. **Inlet: input for a 10 kΩ NTC. The gain of 285 suggests a thermocouple on V6.1. To be answered by the owner** |
+| Switch, RPM output, knob with 10 V, CAN | Same pins 1 to 6 of the connector, ground added on pin 7 |
+| Fuel valve, igniter, four fuse checks, power good signals | There |
+| Power monitor ACS37800, motion sensor, EEPROM, programming connector with serial loader, both crystals | There |
+| Converter with two bridges in parallel | Two phases, each with its own current measurement |
+| Spare PWM outputs without a connection | Not used. Three of these pins now select the phase voltage |
+
+Also checked in draft 3: 0 errors and 0 warnings in the electrical rules check of KiCad, 24 of 24 damaged copies found.
+
+**A useful extra:** with the bridge off, a motor wire must read 0 V. If it reads the supply, a high side MOSFET is shorted. The firmware can check this before every start.
 
 ## Voltages
 
@@ -93,7 +114,7 @@ start every motor with very short pulses and check that the three currents add u
 |---|---|
 | Generator: voltage without load, short circuit current | Measurement. Voltage must stay below 160 V |
 | Pumps, starter: real current, resistance, inductance | Measurement |
-| Inlet temperature and fuel pressure sensors | Type. A 10 kΩ NTC and 0 to 5 V are assumed |
+| Inlet temperature and fuel pressure sensors | Type. On V6.1 the inlet sensor was probably a thermocouple. A 10 kΩ NTC and 0 to 5 V are assumed |
 | Thermocouple | Its junction must be insulated from the sheath. The MAX31856 only works between 0.5 and 1.4 V above ground |
 | Knob for starting by hand | Its resistance. Pin 4 only feeds this knob, nothing else (owner). With 5 to 10 kΩ it gets 10 to 10.6 V at full, like on V6.1. The input measures up to 18 V, so 12 V behind the 560 Ω is fine, and the throttle calibration takes the rest |
 | Gate resistors, damping, 47 nF | First board, with an oscilloscope |

@@ -3,18 +3,18 @@
 KiCad 7 project: [`hardware/v7/kicad/jetcu_v7.kicad_pro`](../hardware/v7/kicad). To read without KiCad: [`hardware/v7/jetcu_v7.pdf`](../hardware/v7/jetcu_v7.pdf).
 Parts list: [`hardware/v7/bom.csv`](../hardware/v7/bom.csv).
 
-**Draft 2, reviewed for all conditions: [`BOARD_V7_REVIEW.md`](BOARD_V7_REVIEW.md). Nothing of it was simulated, built or measured.** Rules for the PCB: [`BOARD_V7_LAYOUT.md`](BOARD_V7_LAYOUT.md).
+**Draft 3, reviewed for all conditions: [`BOARD_V7_REVIEW.md`](BOARD_V7_REVIEW.md). Nothing of it was simulated, built or measured.** Rules for the PCB: [`BOARD_V7_LAYOUT.md`](BOARD_V7_LAYOUT.md).
 Close the open points below before ordering a board.
 
 | Sheet | Content |
 |---|---|
 | battery | 28 V terminals, power monitor, main switch with soft start, feed of the auxiliary supplies |
 | converter | Two phases with driver, inductor, current sensor, bus capacitors |
-| starter, pump, separator | Driver, three half bridges, three shunts with amplifiers |
+| starter, pump, separator | Driver, three half bridges, three shunts with amplifiers, three phase voltages |
 | trip | 16 comparators and their limits |
 | supply | 12 V, 5 V, 3.3 V, always-on 3.3 V, analog 3.3 V |
 | mcu_power, mcu_io | RT1064. The signals come from [`pins.csv`](../hardware/v7/pins.csv) |
-| analog | Temperatures, thermocouple, pressures, motion sensor, memory |
+| analog | Multiplexer for the phase voltages of pump and separator, temperatures, thermocouple, pressures, motion sensor, memory |
 | io | Fuel valve, igniter, CAN, aircraft connector |
 | esp32 | ESP32-S3 with its own current limit, CAN transceiver and USB |
 
@@ -25,7 +25,7 @@ Altium or is continued by hand in KiCad, the script is retired.
 
 | Check | Result |
 |---|---|
-| `python3 tests/check_schematic.py`: netlist read by KiCad against the intended connections and `pins.csv` | 818 parts, 2282 pins, no difference |
+| `python3 tests/check_schematic.py`: netlist read by KiCad against the intended connections and `pins.csv` | 838 parts, 2340 pins, no difference |
 | Electrical rules check of KiCad 7.0.11, run in the program | 0 errors, 0 warnings |
 | The same check on damaged copies of the drawing (wires removed, signals exchanged) | 24 of 24 found |
 | `python3 tests/check_margins.py`: limits recalculated from the values in the schematic, worst case | 0 problems |
@@ -39,6 +39,7 @@ They find wrong connections and wrong values of the limits. They do not find a w
 | TPSM63603RDHR, 3 pieces | 12 V, 5 V and 3.3 V. The module of V6.1, here the adjustable version for all three |
 | LM5060 | Drives the main switch, opens above 33.9 V without the processor |
 | LMV339, 4 pieces | The 16 comparators |
+| 74HC4051, 2 pieces | Slow signals, phase voltages of pump and separator |
 | TPS3823-33 | Reset at 2.93 V and by the watchdog. Replaces two chips of V6.1 |
 | MAX31856 | Thermocouple with cold junction and broken wire detection |
 | AP2112K-3.3 | Clock domain of the processor |

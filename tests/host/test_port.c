@@ -66,6 +66,17 @@ static uint32_t count(double value, double scale, double zero)
 	return (uint32_t)(n < 0 ? 0 : (n > 4095 ? 4095 : n));
 }
 
+static unsigned mux_state;
+static long mux_reads, mux_wrong;
+
+/* The select lines follow the last write */
+static void gpio(void)
+{
+	volatile uint32_t *set = JL_RT_GPIO_SET(4u), *clear = JL_RT_GPIO_CLEAR(4u);
+	mux_state = (mux_state & ~*clear) | *set;
+	*set = *clear = 0;
+}
+
 /* One control period of the units that belong to motor h */
 static void hardware(const jl_rt1064_motor *h, motor_sim *s, jl_motor_board *b)
 {
@@ -114,6 +125,16 @@ static void hardware(const jl_rt1064_motor *h, motor_sim *s, jl_motor_board *b)
 			case JL_ADC_VU: case JL_ADC_VV: case JL_ADC_VW:
 				v = count((double)in.v[slot->role - JL_ADC_VU], (double)h->volts_per_count_phase, 0); break;
 			case JL_ADC_AUX: v = 1234; break;
+			case JL_ADC_VMUX: {
+				/* codes 0..2 are the phases of motor 0, 4..6 those of motor 2 */
+				unsigned at = mux_state >> h->mux_shift & 7u;
+				mux_reads++;
+				if (at / 4 == (h->trigger ? 1u : 0u) && at % 4 < 3)
+					v = count((double)in.v[at % 4], (double)h->volts_per_count_phase, 0);
+				else if (o.sample_high)          /* a motor in FOC does not care */
+					mux_wrong++;
+				break;
+			}
 			default: break;
 			}
 			{
@@ -124,6 +145,8 @@ static void hardware(const jl_rt1064_motor *h, motor_sim *s, jl_motor_board *b)
 	}
 }
 
+static int shared_mux;               /* the phase voltages come through one multiplexer */
+
 static void spin(int motors, const bool *six, double seconds)
 {
 	static motor_sim s[4];
@@ -132,8 +155,9 @@ static void spin(int motors, const bool *six, double seconds)
 	jl_motor_board b[4];
 	jl_motor *mp[4];
 	double t;
-	int n;
+	int n, k;
 
+	mux_reads = mux_wrong = 0;
 	memset(aips, 0, sizeof aips);
 	bus = 28;
 	for (n = 0; n < motors; n++) {
@@ -141,6 +165,12 @@ static void spin(int motors, const bool *six, double seconds)
 		h[n] = hw_entry((unsigned)n + 1, (unsigned)n, 40000);
 		if (n == 1)
 			h[n].amps_per_count = -h[n].amps_per_count;     /* amplifier the other way round */
+		if (shared_mux && n % 2 == 0) {
+			h[n].adc1[2] = (jl_adc_slot){ 0, JL_ADC_VMUX }; h[n].adc2[2].role = JL_ADC_NONE; h[n].adc1[3].role = JL_ADC_NONE;
+			h[n].mux_gpio = 4; h[n].mux_shift = 17;
+			for (k = 0; k < 3; k++)
+				h[n].mux_code[k] = (uint8_t)(2 * n + k);
+		}
 		b[n] = jl_rt1064_board(&h[n]);
 		NEAR(b[n].sense_i_max, 41.25, 0.05);
 		CHECK(b[n].has_phase_v);
@@ -183,7 +213,13 @@ static void spin(int motors, const bool *six, double seconds)
 			hardware(&h[n], &s[n], &b[n]);
 			JL_RT_ETC->DONE0_1_IRQ = 1u << (n + 4);
 			jl_rt1064_irq();
+			gpio();
 		}
+	if (shared_mux) {
+		CHECK(mux_reads > 1000);
+		if (six[0] && (motors < 3 || six[2]))
+			CHECK(mux_wrong < 10);
+	}
 	for (n = 0; n < motors; n++) {
 		CHECK(m[n].state == JL_MOTOR_RUN);
 		NEAR(ms_rpm(&s[n]), 8000 + 2000 * n, six[n] ? 200 : 60);
@@ -210,12 +246,17 @@ static void spin(int motors, const bool *six, double seconds)
 
 int main(void)
 {
-	static const bool foc[4] = { false, false, false, false }, mixed[4] = { true, false, true, false };
+	static const bool foc[4] = { false, false, false, false }, mixed[4] = { true, false, true, false }, one[4] = { true, false, false, false };
 	jl_rt1064_motor h[2];
 
 	spin(1, foc, 1.2);
 	spin(4, foc, 1.2);
 	spin(4, mixed, 1.6);
+	shared_mux = 1;                      /* pump and separator of board V7 */
+	spin(3, mixed, 1.6);
+	spin(3, one, 1.6);
+	spin(3, foc, 1.2);
+	shared_mux = 0;
 
 	h[0] = hw_entry(1, 0, 40000); h[1] = hw_entry(2, 1, 20000);
 	CHECK(jl_rt1064_check(h, 2, IPG) == 0);
@@ -230,6 +271,10 @@ int main(void)
 	h[1] = hw_entry(2, 1, 20000); h[1].adc1[1].role = JL_ADC_NONE;
 	CHECK(jl_rt1064_check(h, 2, IPG) != 0);
 	CHECK(jl_rt1064_check(h, 5, IPG) != 0);
+	h[1] = hw_entry(2, 1, 20000); h[1].adc1[2].role = JL_ADC_VMUX;
+	CHECK(jl_rt1064_check(h, 2, IPG) != 0);
+	h[1].mux_gpio = 4;
+	CHECK(jl_rt1064_check(h, 2, IPG) == 0);
 	(void)bus;
 	printf("rt1064 port: %d checks, %d failures\n", checks, failures);
 	return failures != 0;
