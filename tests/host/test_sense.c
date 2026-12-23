@@ -1,0 +1,249 @@
+/* Vibration analysis with a made-up engine, sensors on a made-up bus, settings and storage. */
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "param/jl_param.h"
+#include "sense/jl_sensors.h"
+#include "sense/jl_vibe.h"
+
+static int checks, failures;
+#define CHECK(x) do { checks++; if (!(x)) { failures++; printf("%s:%d: %s\n", __FILE__, __LINE__, #x); } } while (0)
+#define NEAR(a, b, tol) do { double a_ = (a), b_ = (b); checks++; if (!(fabs(a_ - b_) <= (tol))) { failures++; \
+	printf("%s:%d: %s = %g, expected %g\n", __FILE__, __LINE__, #a, a_, b_); } } while (0)
+
+#define FS 8000.0
+static jl_vibe_config cfg(void)
+{
+	jl_vibe_config c = { 8000, 130000, 12, 25, 2.5f, 5, 2, 0.5f, 0.1f, 1, 1.8f, 1.5f, 0.01f };
+	return c;
+}
+
+/* mm/s RMS at the shaft speed: rises slowly, with resonances at 48000 and 90000 */
+static double healthy(double rpm)
+{
+	double a = (rpm - 48000) / 2500, b = (rpm - 90000) / 3000;
+	return 1.0 + rpm / 100000 + 6 / (1 + a * a) + 4 / (1 + b * b);
+}
+
+static double phase, noise_g = 0.15, imbalance = 1, rub;
+static double rnd(void) { return (double)rand() / RAND_MAX * 2 - 1; }
+
+static bool feed(jl_vibe *v, double rpm, double seconds)
+{
+	double t;
+	bool any = false;
+	for (t = 0.5 / FS; t < seconds; t += 1 / FS) {
+		double w = rpm / 60 * 2 * 3.14159265358979, a = healthy(rpm) * imbalance * w / 9806.65 * sqrt(2);
+		float g[3];
+		phase = fmod(phase + w / FS, 4 * 3.14159265358979);
+		g[0] = (float)(0.1 + a * 0.6 * cos(phase) + noise_g * rnd());
+		g[1] = (float)(0.2 + a * 0.8 * sin(phase) + noise_g * rnd() + rub * cos(phase / 2));
+		g[2] = (float)(-1.0 + noise_g * rnd());
+		any = jl_vibe_sample(v, g, (float)rpm) || any;
+	}
+	return any;
+}
+
+static void test_vibe(void)
+{
+	static jl_vibe v;
+	jl_vibe_config c = cfg();
+	jl_vibe_band b[JL_VIBE_BANDS];
+	double rpm;
+	int n;
+
+	srand(3);
+	jl_vibe_init(&v, &c);
+	for (rpm = 20000; rpm <= 120000; rpm += 17000) {
+		CHECK(feed(&v, rpm, 0.125));
+		NEAR(v.shaft_mms, healthy(rpm), 0.05 * healthy(rpm) + 0.1);
+		CHECK(v.twice_mms < 0.3f);
+	}
+	NEAR(v.total_g, sqrt(pow(healthy(rpm - 17000) * (rpm - 17000) / 60 * 2 * 3.14159 / 9806.65, 2) + noise_g * noise_g), 0.2);
+	NEAR(v.high_g, noise_g, 0.08);
+	/* half of the shaft speed: something rubs */
+	rub = 0.5; feed(&v, 60000, 0.25); NEAR(v.half_mms, 0.5 / sqrt(2) * 9806.65 / (500 * 2 * 3.14159), 0.1); rub = 0;
+
+	/* learning run, slowly up and down as an automatic survey does */
+	v.learning = true;
+	for (rpm = 30000; rpm < 125000; rpm += 400) feed(&v, rpm, 0.125);
+	NEAR(jl_vibe_coverage(&v, &v.map, 30000, 124000), 1, 0);
+	CHECK(jl_vibe_coverage(&v, &v.map, 0, 27000) == 0);
+	n = jl_vibe_bands(&v, b);
+	CHECK(n == 2);
+	CHECK(b[0].low < 46500 && b[0].low > 40000 && b[0].high > 49500 && b[0].high < 56000);
+	CHECK(b[1].low < 88000 && b[1].low > 80000 && b[1].high > 92000 && b[1].high < 100000);
+	NEAR(b[0].peak, healthy(48000), 1.2);
+
+	/* the healthy engine stays quiet at every speed, also in a second flight */
+	jl_vibe_take_baseline(&v);
+	v.learning = false;
+	for (rpm = 32000; rpm < 120000; rpm += 700) {
+		feed(&v, rpm, 0.125);
+		CHECK(v.state == JL_VIBE_GOOD);
+		CHECK(v.ratio > 0.4f && v.ratio < 2.0f);
+	}
+	feed(&v, 70000, 6);
+	CHECK(v.state == JL_VIBE_GOOD);
+	NEAR(v.ratio, 1, 0.3);
+
+	/* slowly worse: a warning, only after the hold time */
+	imbalance = 3.2; feed(&v, 71000, 0.5);
+	imbalance = 1; feed(&v, 71000, 6.5); feed(&v, 74000, 1);
+	imbalance = 1.6; feed(&v, 74000, 0.5); CHECK(v.state == JL_VIBE_GOOD);
+	imbalance = 1.9; feed(&v, 74000, 2); imbalance = 2.4; feed(&v, 74000, 2);
+	imbalance = 3; feed(&v, 74000, 2);
+	CHECK(v.state == JL_VIBE_WARN_CHANGE);
+
+	/* a blade is gone: a jump at once, then a trip */
+	imbalance = 1; feed(&v, 70000, 8); CHECK(v.state == JL_VIBE_GOOD);
+	imbalance = 9; feed(&v, 70000, 0.25); CHECK(v.state == JL_VIBE_WARN_JUMP);
+	feed(&v, 70000, 1.5); CHECK(v.state == JL_VIBE_TRIP_CHANGE);
+	imbalance = 16; feed(&v, 70000, 1.5); CHECK(v.state == JL_VIBE_TRIP_LEVEL);
+	imbalance = 1;
+	feed(&v, 0, 1); CHECK(v.state == JL_VIBE_GOOD);
+
+	/* accelerating through the map does not raise false alarms */
+	{
+		double t; int bad = 0;
+		for (t = 0; t < 4; t += 1 / FS) {
+			feed(&v, 35000 + 80000 * (t < 2 ? t : 4 - t) / 2, 0.5 / FS);
+			bad += v.state != JL_VIBE_GOOD;
+		}
+		CHECK(bad == 0);
+	}
+	/* a sensor that fails */
+	{
+		float bad[3] = { NAN, 1e30f, 0 };
+		for (n = 0; n < 3000; n++) jl_vibe_sample(&v, bad, 70000);
+		CHECK(jl_finite(v.shaft_mms));
+	}
+}
+
+/* ----------------------------------------------------------------- sensors */
+static uint8_t reg[256], fifo[4096];
+static uint32_t fifo_at, fifo_len;
+static bool dead;
+static bool rd(void *c, uint8_t r, uint8_t *d, uint16_t n)
+{
+	(void)c;
+	if (dead) return false;
+	if (r == 0x30 && fifo_len) { while (n--) *d++ = fifo_at < fifo_len ? fifo[fifo_at++] : 0xFF; return true; }
+	if (r == 0x2E) { d[0] = (uint8_t)((fifo_len - fifo_at) >> 8); d[1] = (uint8_t)(fifo_len - fifo_at); return true; }
+	memcpy(d, reg + r, n);
+	return true;
+}
+static bool wr(void *c, uint8_t r, uint8_t v) { (void)c; reg[r] = v; return !dead; }
+static void wt(void *c, uint32_t ms) { (void)c; (void)ms; }
+
+static void test_sensors(void)
+{
+	jl_reg_bus bus = { 0, rd, wr, wt };
+	jl_bmp390 cal;
+	jl_air air;
+	float g[40][3], t = 0, p = 0;
+	int k;
+
+	CHECK(!jl_icm42688_start(&bus));
+	reg[0x75] = 0x47;
+	CHECK(jl_icm42688_start(&bus));
+	CHECK(reg[0x4E] == 3 && reg[0x50] == 3 && reg[0x5F] == 5);
+	for (k = 0; k < 30; k++) {
+		int16_t x = (int16_t)(k * 100), y = -2048, z = 16384;
+		uint8_t q[8] = { 0x40, (uint8_t)(x >> 8), (uint8_t)x, (uint8_t)(y >> 8), (uint8_t)y, (uint8_t)(z >> 8), (uint8_t)z, 10 };
+		memcpy(fifo + fifo_len, q, 8); fifo_len += 8;
+	}
+	CHECK(jl_icm42688_read(&bus, g, 40, &t) == 30);
+	NEAR(g[7][0], 700 * 16.0 / 32768, 1e-6); NEAR(g[29][1], -1, 0); NEAR(g[3][2], 8, 0); NEAR(t, 29.8, 0.1);
+	dead = true; CHECK(jl_icm42688_read(&bus, g, 40, &t) == -1); dead = false;
+
+	/* A calibration with simple numbers: t = d / 1000, p = 100000 + raw / 1000 */
+	memset(&cal, 0, sizeof cal);
+	{
+		uint8_t raw[21] = { 0 };
+		raw[0] = 0x10; raw[1] = 0x70; raw[2] = 0x50; raw[3] = 0x4A;      /* T1 28688, T2 19024 */
+		raw[12] = 0x30; raw[6] = 0x40; raw[8] = 0x40;                     /* P5, P1 and P2 give no slope */
+		jl_bmp390_calibration(&cal, raw);
+		jl_bmp390_convert(&cal, 7000000, 28688 * 256 + 1411000, &p, &t);
+		NEAR(t, 25.0, 0.01); NEAR(p, 0x3000 * 8, 0.1);
+	}
+	memset(&air, 0, sizeof air);
+	jl_air_update(&air, false, 0, 0, 0.1f);
+	NEAR(air.pascal, 101325, 0); CHECK(!air.good);
+	for (k = 0; k < 100; k++) jl_air_update(&air, true, 90000, 5, 0.1f);
+	NEAR(air.pascal, 90000, 1); CHECK(air.good);
+	for (k = 0; k < 30; k++) jl_air_update(&air, true, 0, 5, 0.1f);          /* fails: value kept, not trusted */
+	NEAR(air.pascal, 90000, 1); CHECK(!air.good);
+	NEAR(jl_air_altitude(101325), 0, 0.5); NEAR(jl_air_altitude(89875), 1000, 3); NEAR(jl_air_altitude(70109), 3000, 6);
+}
+
+/* ---------------------------------------------------------------- settings */
+static float a_, b_, c_, d_;
+static const jl_param T[] = {
+	{ "g.a", "rpm", 0, &a_, 100, 0, 1000, JL_PT_FLOAT, 0 }, { "g.b", "", 0, &b_, 3, 1, 9, JL_PT_INT, JL_PF_STOPPED },
+	{ "g.c", "", 0, &c_, 1, 0, 1, JL_PT_BOOL, 0 }, { "h.d", "", "x|y|z", &d_, 2, 0, 2, JL_PT_CHOICE, 0 }
+};
+static uint8_t eeprom[2048];
+static uint32_t writes_left;
+static bool er(void *c, uint32_t a, uint8_t *d, uint32_t n) { (void)c; if (a + n > sizeof eeprom) return false; memcpy(d, eeprom + a, n); return true; }
+static bool ew(void *c, uint32_t a, const uint8_t *d, uint32_t n)
+{
+	(void)c;
+	while (n--) { if (!writes_left) return false; writes_left--; eeprom[a++] = *d++; }
+	return true;
+}
+
+static void test_param(void)
+{
+	jl_store_io io = { 0, er, ew };
+	jl_store_place at = { 256, 300 };
+	uint8_t d[256], e[256], f[256];
+	uint32_t n, k;
+
+	CHECK(jl_param_table_error(T, 4) == 0);
+	jl_param_defaults(T, 4);
+	CHECK(a_ == 100 && d_ == 2);
+	CHECK(jl_param_find(T, 4, "h.d") == 3 && jl_param_find(T, 4, "h") == -1);
+	CHECK(jl_param_set(T, 4, 0, 1001, false) == JL_PARAM_RANGE && jl_param_set(T, 4, 0, NAN, false) == JL_PARAM_RANGE && a_ == 100);
+	CHECK(jl_param_set(T, 4, 1, 2.5f, false) == JL_PARAM_RANGE && jl_param_set(T, 4, 1, 5, true) == JL_PARAM_LOCKED);
+	CHECK(jl_param_set(T, 4, 1, 5, false) == JL_PARAM_OK && b_ == 5);
+	CHECK(jl_param_set(T, 4, 4, 0, false) == JL_PARAM_UNKNOWN && jl_param_set(T, 4, -1, 0, false) == JL_PARAM_UNKNOWN);
+	jl_param_set(T, 4, 0, 777, false);
+	n = jl_param_save(T, 4, d, sizeof d);
+	CHECK(n == 32 && jl_param_save(T, 4, e, 31) == 0);
+	jl_param_defaults(T, 4);
+	CHECK(jl_param_load(T, 4, d, n) == 4 && a_ == 777 && b_ == 5);
+	jl_param_defaults(T, 4);
+	CHECK(jl_param_load(T + 1, 3, d, n) == 3 && a_ == 100 && b_ == 5);       /* another version of the table */
+	d[7] = 0x7F; CHECK(jl_param_load(T, 4, d, n) == 3);                      /* value out of range */
+
+	/* power fails at every possible byte of a write: the old or the new record, never rubbish */
+	memset(eeprom, 0xFF, sizeof eeprom);
+	CHECK(jl_store_read(&io, &at, f, sizeof f) == 0);
+	for (k = 0; k < 100; k++) { d[k] = (uint8_t)k; e[k] = (uint8_t)(200 - k); }
+	writes_left = 1000000;
+	CHECK(jl_store_write(&io, &at, d, 100) && jl_store_read(&io, &at, f, sizeof f) == 100 && !memcmp(d, f, 100));
+	for (k = 0; k < 130; k++) {
+		bool done;
+		writes_left = k;
+		done = jl_store_write(&io, &at, k & 1 ? e : d, 100);
+		CHECK(done == (k >= 116));
+		n = jl_store_read(&io, &at, f, sizeof f);
+		CHECK(n == 100 && (!memcmp(d, f, 100) || !memcmp(e, f, 100)));
+		if (done) CHECK(!memcmp(k & 1 ? e : d, f, 100));
+	}
+	for (k = 0; k < 256; k++) CHECK(eeprom[k] == 0xFF);
+	for (k = 256 + 600; k < 2048; k++) CHECK(eeprom[k] == 0xFF);
+	writes_left = 100000;
+	CHECK(!jl_store_write(&io, &at, d, 285));
+}
+
+int main(void)
+{
+	test_vibe();
+	test_sensors();
+	test_param();
+	printf("sense and param: %d checks, %d failures\n", checks, failures);
+	return failures != 0;
+}

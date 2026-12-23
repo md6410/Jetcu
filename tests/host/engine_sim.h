@@ -17,6 +17,7 @@ typedef struct {
 	bool pump_stuck;     /* pump ignores the command and gives full fuel */
 	bool valve_stuck;    /* fuel valve does not close */
 	float extra_heat;
+	float air;           /* density of the air, 1 = standard */
 } engine_sim;
 
 static inline void sim_init(engine_sim *s, const jc_profile *p)
@@ -25,6 +26,7 @@ static inline void sim_init(engine_sim *s, const jc_profile *p)
 	*s = empty;
 	s->p = p;
 	s->egt = 15.0f;
+	s->air = 1.0f;
 }
 
 static inline void sim_step(engine_sim *s, const jc_outputs *o, float dt)
@@ -37,7 +39,9 @@ static inline void sim_step(engine_sim *s, const jc_outputs *o, float dt)
 	if (s->n < 0.02f)
 		need *= s->n / 0.02f;
 
-	if (fuel < 0.02f || s->flame_out) {
+	need *= s->air;                  /* the load of the compressor */
+
+	if (fuel < 0.02f * s->air || s->flame_out) {
 		s->lit = false;
 		s->heat_time = 0.0f;
 	} else if (!s->lit && o->igniter && !s->no_light && s->n > 0.03f) {
@@ -54,7 +58,7 @@ static inline void sim_step(engine_sim *s, const jc_outputs *o, float dt)
 	if (s->n < 0.0f)
 		s->n = 0.0f;
 
-	target = 15.0f + (s->lit ? 900.0f * fuel / (0.15f + 0.85f * s->n) + s->extra_heat : 0.0f);
+	target = 15.0f + (s->lit ? 900.0f * fuel / (s->air * (0.15f + 0.85f * s->n)) + s->extra_heat : 0.0f);
 	/* Without flame the metal only cools with the air that flows through. */
 	s->egt += (target - s->egt) * dt * (s->lit ? 1.0f : 0.02f + 3.0f * s->n);
 
@@ -74,6 +78,9 @@ static inline void sim_read(const engine_sim *s, jc_inputs *in)
 	in->bus_v.valid = true;
 	in->battery_v.value = 28.0f;
 	in->battery_v.valid = true;
+	in->air_pa.value = 101325.0f * s->air;
+	in->air_c.value = 15.0f;
+	in->air_pa.valid = in->air_c.valid = true;
 }
 
 #endif

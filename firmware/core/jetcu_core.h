@@ -14,10 +14,11 @@
 /* A gap between two steps longer than this stops the engine. */
 #define JC_MAX_STEP_MS 100u
 #define JC_FUEL_POINTS 6
+#define JC_AVOID_BANDS 4
 
 /* ---------------------------------------------------------------- faults */
 
-/* Codes sent on CAN, the same as in SheredLib/TypeDefs.h. 31 and 32 are new. */
+/* Codes sent on CAN, the same as in SheredLib/TypeDefs.h. 31 to 33, 45 and 46 are new. */
 typedef enum {
 	JC_FAULT_NONE = -1,
 	JC_FAULT_PROFILE = 15,
@@ -32,8 +33,11 @@ typedef enum {
 	JC_FAULT_SPEED_SIGNAL = 29,
 	JC_FAULT_EGT_SIGNAL = 31,
 	JC_FAULT_LOOP_STALL = 32,       /* jc_step() was not called in time */
+	JC_FAULT_VIBRATION = 33,
 	JC_FAULT_LINK_LOST = 43,        /* warning only, engine goes to idle */
-	JC_FAULT_COMMAND_REJECTED = 44  /* warning only, see start_block */
+	JC_FAULT_COMMAND_REJECTED = 44, /* warning only, see start_block */
+	JC_FAULT_VIBRATION_WARNING = 45,
+	JC_FAULT_AVOID_BAND = 46        /* warning: could not get through a speed range, went back below it */
 } jc_fault;
 
 /* --------------------------------------------------------------- profile */
@@ -43,6 +47,10 @@ typedef enum {
 typedef struct {
 	float rpm, min_fuel, max_fuel;
 } jc_fuel_point;
+
+typedef struct { float low, high; } jc_band;     /* RPM; 0, 0: not used */
+
+typedef enum { JC_VIBE_IGNORE = 0, JC_VIBE_WARN, JC_VIBE_IDLE, JC_VIBE_STOP } jc_vibration_action;
 
 /* Everything that differs between engines. Speeds in RPM, temperatures in
  * degrees C, times in seconds, fuel as a fraction 0..1 of full pump output. */
@@ -56,6 +64,7 @@ typedef struct {
 	float separator_rpm, separator_timeout_s, oil_timeout_s, oil_loss_s;
 
 	float crank_rpm, crank_timeout_s;          /* speed at which fuel is lit */
+	float preheat_s;                           /* igniter or glow plug on before the fuel, may be 0 */
 	float light_fuel, light_egt, light_rise, light_timeout_s;
 	float start_accel, starter_cutoff_rpm, start_timeout_s;
 	float idle_rpm, max_rpm, overspeed_rpm, overspeed_s;
@@ -71,6 +80,15 @@ typedef struct {
 	float kp_speed, ki_speed, kp_egt, ki_egt;  /* on errors scaled to 0..1 */
 	float setpoint_lead;                       /* RPM the setpoint may lead */
 	jc_fuel_point fuel[JC_FUEL_POINTS];
+
+	/* Speeds where the engine vibrates: passed quickly, never held. */
+	jc_band avoid[JC_AVOID_BANDS];
+	float avoid_dwell_s;                       /* longer than this inside: go back below. 0: no limit */
+	jc_vibration_action vibration_action;      /* what a trip level of the vibration does */
+
+	/* How much the fuel table and the start follow the air: 0 not at all, 1 like the
+	 * theory (fuel ~ pressure * sqrt(temperature)). The table is for 1013 hPa, 15 C. */
+	float air_gain;
 
 	float gen_min_v, gen_idle_max_v, gen_trip_v, gen_trip_s, gen_timeout_s;
 	float start_battery_min_v;
@@ -109,6 +127,11 @@ typedef struct {
 	float separator_rpm;
 	bool oil_pressure;
 	bool starter_fault, pump_fault, separator_fault;  /* from the motor drives */
+	int vibration;                  /* 0 good, 1 warning, 2 trip level */
+	jc_signal air_pa, air_c;        /* ambient pressure in Pa and inlet temperature */
+	/* For automatic tuning, only used while running: */
+	float hold_rpm;                 /* > 0: this speed instead of the throttle, also inside a band */
+	float fuel_offset;              /* added to the fuel, at most +-0.05 */
 } jc_inputs;
 
 typedef struct {
@@ -146,7 +169,7 @@ typedef enum {
 
 enum {
 	JC_T_RPM, JC_T_EGT, JC_T_OVERSPEED, JC_T_OVERTEMP, JC_T_UNDERSPEED, JC_T_FLAMEOUT,
-	JC_T_OIL, JC_T_SEPARATOR, JC_T_GENERATOR, JC_T_LINK, JC_T_COUNT
+	JC_T_OIL, JC_T_SEPARATOR, JC_T_GENERATOR, JC_T_LINK, JC_T_BAND, JC_T_COUNT
 };
 
 /* Read mode, step, trip and start_block. Leave the rest alone. */
@@ -171,9 +194,17 @@ typedef struct {
 	float fuel, setpoint, speed_i, egt_i;
 	float light_base_egt;
 	bool starter_done, separator_up, crank_ok, unburned_fuel;
+
+	float target;                  /* speed that is wanted now, after the avoid bands */
+	float air_fuel, air_speed;     /* factors for the fuel table: fuel and square root of theta */
+	bool above[JC_AVOID_BANDS];    /* side of each band that was chosen last */
+	bool retreat;
+	float retreat_throttle;
 } jc_engine;
 
 void jc_init(jc_engine *e, const jc_profile *profile);
+/* Call after a change of the profile, only while the engine is off. */
+void jc_profile_changed(jc_engine *e);
 void jc_step(jc_engine *e, const jc_inputs *in, uint32_t now_ms, jc_outputs *out);
 jc_start_block jc_can_start(const jc_engine *e, const jc_inputs *in);
 bool jc_fault_seen(const jc_engine *e, jc_fault code);

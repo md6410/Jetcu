@@ -7,6 +7,8 @@ trap 'rm -rf "$build"' EXIT
 sanitize="-fsanitize=address,undefined -fno-sanitize-recover=all"
 strict="-std=c99 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wdouble-promotion -Werror"
 test_flags="-std=gnu11 -Wall -Wextra -Wshadow -Werror"
+app="firmware/app/*.c firmware/app/sim/*.c"
+include="-Ifirmware/lib -Ifirmware/core -Ifirmware/app"
 core="firmware/core/jetcu_engine.c firmware/core/jetcu_profile.c firmware/core/profiles/*.c"
 
 echo "== pin assignment of board V7"
@@ -33,18 +35,25 @@ with_compiler() {
 	local cc=$1 extra=$sanitize f b="$build/$1"
 	mkdir "$b"
 	# The code for the ECU has to pass stricter checks than the tests.
-	for f in $core $(find firmware/lib -name '*.c'); do
-		"$cc" $strict -Ifirmware/lib -DJL_RT_FAKE -c "$f" -o "$b/x.o"
+	for f in $core $app $(find firmware/lib -name '*.c'); do
+		"$cc" $strict $include -DJL_RT_FAKE -c "$f" -o "$b/x.o"
 	done
 	echo 'int main(void){return 0;}' > "$b/empty.c"
 	"$cc" $sanitize "$b/empty.c" -o "$b/empty" 2>/dev/null || { extra=""; echo "($cc: without sanitizers, not installed)"; }
-	"$cc" $test_flags -O1 -g $extra -Ifirmware/core tests/host/test_core.c $core -lm -o "$b/core"
+	"$cc" $test_flags -O1 -g $extra $include tests/host/test_core.c $core -lm -o "$b/core"
 	"$cc" $test_flags -O2 -Ifirmware/lib tests/host/test_motor.c firmware/lib/motor/jl_*.c -lm -o "$b/motor"
 	"$cc" $test_flags -O1 -g $extra -Ifirmware/lib tests/host/test_motor.c firmware/lib/motor/jl_*.c -lm -o "$b/motor_safe"
 	"$cc" $test_flags -O2 -DJL_RT_FAKE -Ifirmware/lib tests/host/test_port.c firmware/lib/motor/jl_*.c \
 		firmware/lib/motor/port/rt1064/*.c -lm -o "$b/port"
+	"$cc" $test_flags -O1 -g $extra $include tests/host/test_comm.c firmware/lib/comm/*.c -lm -o "$b/comm"
+	"$cc" $test_flags -O1 -g $extra $include tests/host/test_sense.c firmware/lib/sense/*.c firmware/lib/param/*.c -lm -o "$b/sense"
+	"$cc" $test_flags -O2 $extra $include tests/host/test_app.c $app $core firmware/lib/{comm,param,sense,motor}/*.c -lm -o "$b/ecu"
 	{
 		echo "$b/core"
+		echo "$b/comm"
+		echo "$b/sense"
+		echo "python3 tests/check_mavlink.py $b/comm"
+		for f in table run bad_settings survey governor others fuzz; do echo "$b/ecu $f"; done
 		echo "$b/port"
 		for f in math config servo foc angle salient weak catch limits faults ident wrong sixstep; do echo "$b/motor $f"; done
 		for f in math config servo faults wrong catch; do echo "$b/motor_safe $f"; done

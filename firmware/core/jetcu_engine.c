@@ -1,4 +1,5 @@
 #include "jetcu_core.h"
+#include "base/jl_math.h"
 
 /* --------------------------------------------------------------- helpers */
 
@@ -47,6 +48,7 @@ static void enter(jc_engine *e, jc_mode mode)
 	e->mode_ms = e->step_ms = e->now_ms;
 	e->step = JC_STEP_OIL;
 	e->starter_done = false;
+	e->retreat = false;
 	e->separator_up = false;
 	e->fuel = 0.0f;
 	for (i = 0; i < JC_T_COUNT; i++)
@@ -96,6 +98,62 @@ static void read_signals(jc_engine *e, const jc_inputs *in)
 	e->egt_ok = usable(in->egt, -80.0f, 1500.0f);
 	if (e->egt_ok)
 		e->egt = in->egt.value;
+
+	/* Thin air needs less fuel. A lost sensor leaves the last factors in place. */
+	if (p->air_gain > 0.0f && usable(in->air_pa, 25000.0f, 120000.0f)) {
+		float theta = usable(in->air_c, -70.0f, 70.0f) ? (in->air_c.value + 273.15f) / 288.15f : 1.0f;
+		float root = jl_sqrt(theta);
+		e->air_fuel = 1.0f + p->air_gain * (in->air_pa.value / 101325.0f * root - 1.0f);
+		e->air_speed = 1.0f + p->air_gain * (root - 1.0f);
+	}
+}
+
+/* ------------------------------------------------------- speeds to avoid */
+
+/* A wanted speed inside a band goes to one of its ends. The end only changes when
+ * the wish moves clearly to the other side. */
+static float outside_bands(jc_engine *e, float target, float throttle)
+{
+	const jc_profile *p = e->profile;
+	int i;
+
+	for (i = 0; i < JC_AVOID_BANDS; i++) {
+		const jc_band *b = &p->avoid[i];
+		float x;
+		if (!(b->high > b->low) || b->high <= p->idle_rpm || b->low >= p->max_rpm)
+			continue;
+		if (e->retreat && target >= b->low && b->low > p->idle_rpm && e->rpm < b->high) {
+			if (throttle > e->retreat_throttle - 0.03f && throttle < e->retreat_throttle + 0.03f)
+				return b->low;       /* until the throttle is moved */
+			e->retreat = false;
+		}
+		if (target <= b->low || target >= b->high) {
+			e->above[i] = target >= b->high;
+			continue;
+		}
+		x = (target - b->low) / (b->high - b->low);
+		if (x > 0.6f)
+			e->above[i] = true;
+		else if (x < 0.4f)
+			e->above[i] = false;
+		if (b->low <= p->idle_rpm)
+			e->above[i] = true;      /* the idle speed moves up */
+		if (b->high >= p->max_rpm)
+			e->above[i] = false;     /* and the maximum down */
+		target = e->above[i] ? b->high : b->low;
+	}
+	return target;
+}
+
+static bool inside_band(const jc_profile *p, float rpm)
+{
+	int i;
+	for (i = 0; i < JC_AVOID_BANDS; i++) {
+		float edge = 0.1f * (p->avoid[i].high - p->avoid[i].low);
+		if (rpm > p->avoid[i].low + edge && rpm < p->avoid[i].high - edge)
+			return true;
+	}
+	return false;
 }
 
 /* --------------------------------------------------------------- governor */
@@ -153,7 +211,9 @@ static void governor(jc_engine *e, float target, float up, float down, float egt
 	by_speed = e->speed_i + p->kp_speed * speed_error;
 	by_egt = e->egt_i + p->kp_egt * egt_error;
 
-	fuel_range(p, e->rpm, &low, &high);
+	fuel_range(p, e->rpm / e->air_speed, &low, &high);
+	low = clampf(low * e->air_fuel, 0.0f, 1.0f);
+	high = clampf(high * e->air_fuel, 0.0f, 1.0f);
 	e->fuel = clampf(by_speed < by_egt ? by_speed : by_egt, low, high);
 	e->speed_i += dt * (p->ki_speed * speed_error + (e->fuel - by_speed) / TRACK_S);
 	e->egt_i += dt * (p->ki_egt * egt_error + (e->fuel - by_egt) / TRACK_S);
@@ -173,6 +233,9 @@ static bool protect(jc_engine *e, const jc_inputs *in)
 	bool fueled = e->mode == JC_RUN || (e->mode == JC_START && e->step >= JC_STEP_LIGHT);
 	bool oil_needed = e->mode == JC_RUN || (e->mode == JC_START && e->step > JC_STEP_OIL);
 	jc_fault f = JC_FAULT_NONE;
+
+	if (in->vibration >= 1 && p->vibration_action != JC_VIBE_IGNORE)
+		note(e, JC_FAULT_VIBRATION_WARNING);
 
 	/* Every timer is updated in every step, so none is skipped by an earlier one. */
 	bool overspeed = held(e, JC_T_OVERSPEED, e->rpm_ok && e->rpm > p->overspeed_rpm, p->overspeed_s);
@@ -210,6 +273,8 @@ static bool protect(jc_engine *e, const jc_inputs *in)
 		f = JC_FAULT_STARTER_GENERATOR;
 	else if (underspeed || flameout)
 		f = JC_FAULT_UNDERSPEED;
+	else if (in->vibration >= 2 && p->vibration_action == JC_VIBE_STOP)
+		f = JC_FAULT_VIBRATION;      /* its hold time has passed in the vibration analysis */
 
 	if (f == JC_FAULT_NONE)
 		return true;
@@ -250,7 +315,8 @@ static void step_start(jc_engine *e, const jc_inputs *in, jc_outputs *out)
 {
 	const jc_profile *p = e->profile;
 	bool separator_ready = !p->has_separator || in->separator_rpm >= 0.95f * p->separator_rpm;
-	float ramp;
+	/* Less air means less power for the acceleration, so take more time for it. */
+	float ramp, up = p->start_accel * e->air_fuel, idle = outside_bands(e, p->idle_rpm, 0.0f);
 
 	out->separator_rpm = p->has_separator ? p->separator_rpm : 0.0f;
 
@@ -274,7 +340,6 @@ static void step_start(jc_engine *e, const jc_inputs *in, jc_outputs *out)
 		out->starter_rpm = p->crank_rpm;
 		if (e->rpm_ok && e->rpm >= 0.95f * p->crank_rpm) {
 			e->light_base_egt = e->egt;
-			e->fuel = p->light_fuel;
 			next_step(e, JC_STEP_LIGHT);
 		} else if (passed(e->step_ms, e->now_ms, p->crank_timeout_s)) {
 			trip(e, JC_FAULT_STARTER_GENERATOR);
@@ -284,14 +349,19 @@ static void step_start(jc_engine *e, const jc_inputs *in, jc_outputs *out)
 	case JC_STEP_LIGHT:
 		out->starter_rpm = p->crank_rpm;
 		out->igniter = true;
+		if (!passed(e->step_ms, e->now_ms, p->preheat_s)) {
+			e->fuel = 0.0f;              /* only heat, no fuel yet */
+			e->light_base_egt = e->egt;
+			break;
+		}
 		e->unburned_fuel = true;
-		e->fuel = p->light_fuel;
+		e->fuel = clampf(p->light_fuel * e->air_fuel, 0.0f, 1.0f);
 		/* The rise is needed too: a warm engine is not a burning engine. */
 		if (e->egt_ok && e->egt >= p->light_egt && e->egt - e->light_base_egt >= p->light_rise) {
 			e->unburned_fuel = false;
-			governor_start(e, p->light_fuel, p->egt_limit_start);
+			governor_start(e, e->fuel, p->egt_limit_start);
 			next_step(e, JC_STEP_ACCEL);
-		} else if (passed(e->step_ms, e->now_ms, p->light_timeout_s)) {
+		} else if (passed(e->step_ms, e->now_ms, p->preheat_s + p->light_timeout_s)) {
 			trip(e, JC_FAULT_START_TIMEOUT);
 		}
 		break;
@@ -300,22 +370,22 @@ static void step_start(jc_engine *e, const jc_inputs *in, jc_outputs *out)
 		if (e->rpm_ok && e->rpm >= p->starter_cutoff_rpm)
 			e->starter_done = true;     /* stays off for the rest of this start */
 		if (!e->starter_done) {
-			ramp = p->crank_rpm + p->start_accel * (float)(uint32_t)(e->now_ms - e->step_ms) / 1000.0f;
+			ramp = p->crank_rpm + up * (float)(uint32_t)(e->now_ms - e->step_ms) / 1000.0f;
 			out->starter_rpm = clampf(ramp, p->crank_rpm, 1.05f * p->starter_cutoff_rpm);
 		}
-		governor(e, p->idle_rpm, p->start_accel, p->decel, p->egt_limit_start);
+		governor(e, idle, up, p->decel, p->egt_limit_start);
 		if (e->rpm_ok && e->rpm >= 0.98f * p->idle_rpm) {
 			if (p->has_generator)
 				next_step(e, JC_STEP_GENERATOR);
 			else
 				e->mode = JC_RUN;
-		} else if (passed(e->step_ms, e->now_ms, p->start_timeout_s)) {
+		} else if (passed(e->step_ms, e->now_ms, p->start_timeout_s / clampf(e->air_fuel, 0.4f, 1.0f))) {
 			trip(e, JC_FAULT_START_TIMEOUT);
 		}
 		break;
 
 	case JC_STEP_GENERATOR:
-		governor(e, p->idle_rpm, p->start_accel, p->decel, p->egt_limit_run);
+		governor(e, idle, up, p->decel, p->egt_limit_run);
 		if (in->bus_v.valid && in->bus_v.value >= p->gen_min_v && in->bus_v.value <= p->gen_idle_max_v)
 			e->mode = JC_RUN;
 		else if (passed(e->step_ms, e->now_ms, p->gen_timeout_s))
@@ -328,13 +398,37 @@ static void step_run(jc_engine *e, const jc_inputs *in, jc_outputs *out)
 {
 	const jc_profile *p = e->profile;
 	float throttle = in->throttle >= 0.0f ? clampf(in->throttle, 0.0f, 1.0f) : 0.0f;   /* NaN: idle */
+	float offset = 0.0f;
+	bool hold;
 
 	if (held(e, JC_T_LINK, !in->link_ok, p->link_timeout_s)) {
 		note(e, JC_FAULT_LINK_LOST);
 		throttle = 0.0f;
 	}
+	if (in->vibration >= 2 && p->vibration_action == JC_VIBE_IDLE)
+		throttle = 0.0f;
 	out->separator_rpm = p->has_separator ? p->separator_rpm : 0.0f;
-	governor(e, p->idle_rpm + throttle * (p->max_rpm - p->idle_rpm), p->accel, p->decel, p->egt_limit_run);
+
+	hold = in->link_ok && in->hold_rpm >= p->idle_rpm && in->hold_rpm <= p->max_rpm && in->vibration < 2;
+	if (hold) {                      /* a survey has to look into the bands as well */
+		e->target = in->hold_rpm;
+		e->timer[JC_T_BAND] = 0;
+	} else {
+		if (p->avoid_dwell_s > 0.0f && held(e, JC_T_BAND, inside_band(p, e->rpm), p->avoid_dwell_s) && !e->retreat) {
+			e->retreat = true;           /* the temperature limit or the load keeps it in there */
+			e->retreat_throttle = throttle;
+			note(e, JC_FAULT_AVOID_BAND);
+		}
+		e->target = outside_bands(e, p->idle_rpm + throttle * (p->max_rpm - p->idle_rpm), throttle);
+	}
+	governor(e, e->target, p->accel, p->decel, p->egt_limit_run);
+	if (hold)
+		offset = in->fuel_offset >= -0.05f && in->fuel_offset <= 0.05f ? in->fuel_offset : 0.0f;
+	if (offset != 0.0f && e->rpm_ok && e->egt_ok && e->egt < p->egt_limit_run) {
+		float low, high;
+		fuel_range(p, e->rpm / e->air_speed, &low, &high);
+		e->fuel = clampf(e->fuel + offset, low * e->air_fuel, clampf(high * e->air_fuel, 0.0f, 1.0f));
+	}
 	out->converter = p->has_generator && in->bus_v.valid && in->bus_v.value >= p->gen_min_v &&
 		in->bus_v.value <= p->gen_trip_v;
 }
@@ -428,7 +522,8 @@ static void interlock(const jc_engine *e, jc_outputs *out)
 	bool allowed = !e->profile_error && e->profile->confirmed && e->trip == JC_FAULT_NONE &&
 		(e->mode == JC_RUN || (e->mode == JC_START && e->step >= JC_STEP_LIGHT));
 
-	out->fuel_valve = allowed;
+	/* The valve stays closed while the igniter preheats. */
+	out->fuel_valve = allowed && (e->fuel > 0.0f || e->mode == JC_RUN || e->step != JC_STEP_LIGHT);
 	out->fuel = allowed && e->fuel > 0.0f ? clampf(e->fuel, 0.0f, 1.0f) : 0.0f;
 	if (!allowed)
 		out->igniter = false;
@@ -445,10 +540,22 @@ void jc_init(jc_engine *e, const jc_profile *profile)
 	static const jc_engine empty;
 	*e = empty;
 	e->profile = profile;
+	e->air_fuel = e->air_speed = 1.0f;
 	e->profile_error = jc_profile_error(profile);
 	e->trip = JC_FAULT_NONE;
 	if (e->profile_error)
 		note(e, JC_FAULT_PROFILE);
+}
+
+void jc_profile_changed(jc_engine *e)
+{
+	e->profile_error = jc_profile_error(e->profile);
+	if (e->profile->air_gain <= 0.0f)
+		e->air_fuel = e->air_speed = 1.0f;
+	if (e->profile_error)
+		note(e, JC_FAULT_PROFILE);
+	else
+		e->faults &= ~((uint64_t)1 << JC_FAULT_PROFILE);
 }
 
 void jc_step(jc_engine *e, const jc_inputs *in, uint32_t now_ms, jc_outputs *out)

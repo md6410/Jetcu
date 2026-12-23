@@ -1,0 +1,205 @@
+/*
+ * The complete ECU program without hardware: settings, engine logic, motors' settings,
+ * vibration, automatic tuning, protocols and the link to the web station.
+ *
+ * The board support fills ecu_measure, calls ecu_step() 100 times per second and does
+ * what ecu_drive says. The same program runs in the tests and in the demo of the web
+ * station, against a simulated engine.
+ */
+#ifndef ECU_APP_H
+#define ECU_APP_H
+
+#include "comm/jl_link.h"
+#include "comm/jl_turbine.h"
+#include "jetcu_core.h"
+#include "motor/jl_motor.h"
+#include "param/jl_param.h"
+#include "sense/jl_sensors.h"
+#include "sense/jl_vibe.h"
+
+#define ECU_VERSION 1            /* of the station messages, see docs/STATION_LINK.md */
+#define ECU_MOTORS 3             /* starter, pump, separator */
+#define ECU_FUEL_CURVE 5
+#define ECU_SURVEY 24
+#define ECU_EVENTS 32
+
+/* ---------------------------------------------------------------- settings */
+/* Everything is a float, because the table of ecu_params.c points into it. */
+typedef struct {
+	jc_profile engine;
+	float confirmed, has_separator, has_oil_switch, has_generator, vibration_action, thrust_max;
+
+	jl_motor_config motor[ECU_MOTORS];
+	float motor_pwm_khz[ECU_MOTORS], motor_dead_ns[ECU_MOTORS];
+	float pump_curve[ECU_FUEL_CURVE];        /* pump command at 0, 25, 50, 75, 100 % fuel, 0..1 */
+	float pump_rpm_max, pump_ml_min;
+
+	float out_v, out_i_max, out_i_reverse;   /* 28 V output of the converter */
+
+	float rpm_pulses, rpm_filter_ms, egt_offset, egt_gain, battery_gain, generator_gain;
+	float ntc_r25, ntc_beta, ntc_pullup, fuel_p_zero_v, fuel_p_bar_per_v, air_offset_pa;
+
+	float cmd_source, cmd_rc_low, cmd_rc_high, cmd_rc_start, cmd_adc_low, cmd_adc_high, cmd_curve, cmd_timeout_s;
+
+	float can_protocol, can_kbit, can_node, can_period_ms, serial_protocol, serial_baud, mav_system, mav_rate_hz;
+
+	jl_vibe_config vibe;
+	float vibe_on;
+
+	float tune_points, tune_top, tune_settle_s, tune_step, tune_response_s, tune_low, tune_high;
+} ecu_settings;
+
+enum { ECU_SOURCE_STATION = 0, ECU_SOURCE_PROTOCOL, ECU_SOURCE_RC, ECU_SOURCE_ANALOG };
+enum { ECU_CAN_OFF = 0, ECU_CAN_TJ100, ECU_CAN_JETCU, ECU_CAN_USER };
+enum { ECU_SERIAL_OFF = 0, ECU_SERIAL_SWIWIN, ECU_SERIAL_MAVLINK, ECU_SERIAL_USER };
+
+/* ---------------------------------------------------------------- hardware */
+
+typedef enum { ECU_IDENT_NONE = 0, ECU_IDENT_BUSY, ECU_IDENT_DONE, ECU_IDENT_FAILED } ecu_ident;
+
+typedef struct {
+	jc_signal rpm, egt;
+	jc_signal battery_v, generator_v, supply_i;
+	jc_signal t_inlet, t_board, t_motor[ECU_MOTORS], t_converter;
+	jc_signal air_pa, air_c, fuel_p_v, throttle_v, rc_us;
+	bool oil_pressure;
+	float motor_rpm[ECU_MOTORS], motor_i[ECU_MOTORS];
+	bool motor_fault[ECU_MOTORS];
+	float pump_v;
+	ecu_ident ident;                         /* answer to ecu_drive.identify */
+	float ident_r, ident_ld, ident_lq, ident_flux, ident_j;
+	uint16_t io_in;
+} ecu_measure;
+
+typedef struct {
+	bool fuel_valve, igniter, converter;
+	float motor_rpm[ECU_MOTORS];             /* 0: off */
+	int identify;                            /* 0, or 1 + number of the motor to measure */
+} ecu_drive;
+
+typedef struct {
+	void *ctx;
+	bool (*can)(void *ctx, uint32_t id, bool extended, const uint8_t *data, uint8_t len);
+	bool (*serial)(void *ctx, const uint8_t *data, uint32_t len);     /* false: no room now */
+	bool (*station)(void *ctx, const uint8_t *data, uint32_t len);
+	void (*settings)(void *ctx, const ecu_settings *s);               /* new settings are active */
+	jl_store_io store;                       /* 32 KB; read and write may be 0 */
+} ecu_io;
+
+/* ------------------------------------------------------------------ tuning */
+
+typedef enum { ECU_TUNE_NONE = 0, ECU_TUNE_SURVEY, ECU_TUNE_GOVERNOR, ECU_TUNE_MOTOR, ECU_TUNE_THROTTLE } ecu_tune_kind;
+typedef enum { ECU_TS_IDLE = 0, ECU_TS_BUSY, ECU_TS_DONE, ECU_TS_FAILED } ecu_tune_state;
+typedef struct { float rpm, fuel, egt, shaft; } ecu_point;
+
+typedef struct {
+	ecu_tune_kind kind;
+	ecu_tune_state state;
+	const char *text;
+	float progress;
+	int which, step;
+	float t, settled, sum[4];
+	int n;
+	bool top_reached;
+	ecu_point point[ECU_SURVEY];
+	jc_fuel_point fuel[JC_FUEL_POINTS];
+	jl_vibe_band band[JL_VIBE_BANDS];
+	int bands;
+	/* governor: sums of a least squares fit of x' = a x + b u + c u_before + d */
+	double s[4][5];
+	float x_old, u_old, sample_t, wait;
+	uint32_t noise;
+	float value[5];                          /* results: kp, ki, time constant, gain | r, ld, lq, flux, j | low, high */
+} ecu_tune;
+
+typedef struct { uint32_t second; int16_t code; } ecu_event;          /* code: fault, or -10 - phase */
+
+typedef struct {
+	ecu_settings edit, active;
+	const char *pending_error;               /* why edit is not active */
+	bool unsaved;
+
+	ecu_io io;
+	jc_engine engine;
+	jc_inputs in;
+	jc_outputs out;
+	jl_vibe vibe;
+	ecu_tune tune;
+	float sig[JL_S_COUNT];
+	uint32_t now_ms;
+
+	/* commands */
+	jc_command pulse;
+	uint32_t pulse_until;
+	float throttle, station_throttle, wire_throttle;
+	uint32_t station_ms, wire_ms;
+	bool station_seen, wire_seen;
+	int last_switch;
+	bool rc_low;
+	uint32_t rc_up_ms, rc_top_ms;
+	/* tests of single parts */
+	int test;
+	float test_value;
+	uint32_t test_until;
+
+	/* protocols */
+	jl_proto can, serial;
+	jl_canas canas;
+	jl_mavlink mavlink;
+	uint32_t mav_due;
+	jl_user_protocol user;
+	bool user_ok;
+	uint8_t blob[4096];                      /* a description on its way in */
+	uint32_t blob_len;
+
+	/* station */
+	jl_link link;
+	uint8_t seq;
+	uint32_t telemetry_ms, telemetry_due, param_at, param_end, signal_at, signal_end, event_at, map_at, blob_out;
+	uint32_t blob_out_len;
+	bool send_hello, send_tune, send_state;
+	int scope_left, scope_n;
+	int16_t scope[3 * 80];
+	uint32_t tune_due;
+
+	/* counters */
+	float run_s, total_h, starts, fuel_ml;
+	ecu_event event[ECU_EVENTS];
+	uint32_t events;
+	uint64_t faults_told;
+	jc_mode mode_told;
+	int phase_told;
+} ecu_app;
+
+/* ----------------------------------------------------------------- program */
+
+extern const char *const ecu_name;
+
+void ecu_init(ecu_app *a, const ecu_io *io);
+void ecu_step(ecu_app *a, const ecu_measure *m, uint32_t now_ms, ecu_drive *d);
+void ecu_acceleration(ecu_app *a, const float (*g)[3], int n, float rpm);     /* from the sensor task */
+
+void ecu_can_rx(ecu_app *a, uint32_t id, bool extended, const uint8_t *data, uint8_t len);
+void ecu_serial_rx(ecu_app *a, const uint8_t *data, uint32_t len);
+void ecu_station_rx(ecu_app *a, const uint8_t *data, uint32_t len);
+
+/* The table of all settings; it points into a->edit. */
+int ecu_param_count(void);
+const jl_param *ecu_params(ecu_app *a);
+jl_param_result ecu_set(ecu_app *a, const char *key, float value);
+void ecu_load_preset(ecu_app *a, int preset);        /* 0 small engine, 1 TJ100 */
+bool ecu_save(ecu_app *a);
+
+/* parts of the program, not for others */
+void ecu_apply(ecu_app *a);
+bool ecu_running(const ecu_app *a);
+void ecu_command(ecu_app *a, jc_command c);
+void ecu_tune_start(ecu_app *a, ecu_tune_kind kind, int which);
+void ecu_tune_step(ecu_app *a, const ecu_measure *m, float dt);
+const char *ecu_tune_accept(ecu_app *a);
+void ecu_tune_end(ecu_app *a);
+void ecu_link_step(ecu_app *a);
+void ecu_text(ecu_app *a, uint8_t level, const char *text);
+void ecu_protocols(ecu_app *a);
+
+#endif

@@ -9,7 +9,7 @@ cpu="-mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard"
 echo "== strict build for the Cortex-M7"
 for f in $(find firmware/lib firmware/core firmware/app -name '*.c' -not -path '*/esp32/*' 2>/dev/null); do
 	arm-none-eabi-gcc -std=c99 -O2 $cpu -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wdouble-promotion -Werror \
-		-Ifirmware/lib -Ifirmware/core -c "$f" -o "$build/x.o"
+		-Ifirmware/lib -Ifirmware/core -Ifirmware/app -c "$f" -o "$build/x.o"
 done
 echo "== instructions per control step"
 arm-none-eabi-gcc -std=gnu99 -O2 -fno-tree-loop-distribute-patterns $cpu -Ifirmware/lib -nostdlib \

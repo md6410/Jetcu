@@ -41,7 +41,7 @@ static void check_safe(void)
 
 	CHECK(r.out.fuel >= 0.0f && r.out.fuel <= 1.0f);
 	CHECK(!r.out.fuel_valve || (fueled_mode && r.e.trip == JC_FAULT_NONE));
-	CHECK(r.out.fuel_valve || (r.out.fuel == 0.0f && !r.out.igniter));
+	CHECK(r.out.fuel_valve || (r.out.fuel == 0.0f && (!r.out.igniter || r.profile.preheat_s > 0.0f)));
 	CHECK(!r.out.igniter || (r.e.mode == JC_START && r.e.step == JC_STEP_LIGHT) ||
 	      (r.e.mode == JC_START && r.e.step == JC_STEP_ACCEL));
 	CHECK(r.e.mode != JC_RUN || r.out.starter_rpm == 0.0f);
@@ -557,6 +557,168 @@ static void expect_bad_profile(jc_profile p)
 	CHECK(jc_fault_seen(&e, JC_FAULT_PROFILE));
 }
 
+static void start_engine(void)
+{
+	send(JC_CMD_START);
+	CHECK(until(JC_RUN, 90) >= 0.0f);
+	run(3);
+}
+
+static void test_preheat(void)
+{
+	int i, heat = 0;
+	begin("preheat");
+	r.profile.preheat_s = 4;
+	send(JC_CMD_START);
+	for (i = 0; i < 9000 && r.e.mode == JC_START; i++) {
+		tick(10);
+		if (r.out.igniter && !r.out.fuel_valve) {
+			heat++;
+			CHECK(r.out.fuel == 0.0f && r.out.starter_rpm > 0.0f);
+		}
+	}
+	CHECK(heat >= 398 && heat <= 402);
+	CHECK(r.e.mode == JC_RUN);
+	begin("preheat, no light");
+	r.profile.preheat_s = 4; r.sim.no_light = true;
+	send(JC_CMD_START);
+	until(JC_COOL, 90);
+	CHECK(r.e.trip == JC_FAULT_START_TIMEOUT);
+}
+
+static void test_avoid(void)
+{
+	const float idle = base->idle_rpm, span = base->max_rpm - idle;
+	int i, inside;
+	float t;
+
+	begin("avoid bands");
+	r.profile.avoid[0].low = idle + 0.30f * span; r.profile.avoid[0].high = idle + 0.42f * span;
+	r.profile.avoid[1].low = idle - 100; r.profile.avoid[1].high = idle + 0.08f * span;
+	r.profile.avoid[2].low = idle + 0.95f * span; r.profile.avoid[2].high = r.profile.max_rpm + 500;
+	r.profile.avoid_dwell_s = 3;
+	CHECK(jc_profile_error(&r.profile) == 0);
+	start_engine();
+	run(5);
+	CHECK(fabsf(r.in.rpm.value - r.profile.avoid[1].high) < 0.02f * span);     /* idle moved up */
+	for (i = 0; i <= 100; i++) {        /* slowly up and down: never held inside */
+		r.in.throttle = (float)(i <= 50 ? i : 100 - i) / 50.0f;
+		run(4);
+		t = r.in.rpm.value;
+		inside = t > r.profile.avoid[0].low + 0.015f * span && t < r.profile.avoid[0].high - 0.015f * span;
+		CHECK(!inside);
+		CHECK(t > r.profile.avoid[1].high - 0.02f * span && t < r.profile.avoid[2].low + 0.02f * span);
+	}
+	CHECK(!jc_fault_seen(&r.e, JC_FAULT_AVOID_BAND));
+	/* small movements of the stick around the middle do not make it jump to and fro */
+	r.in.throttle = 0.30f; run(5); r.in.throttle = 0.345f; run(5);
+	t = r.in.rpm.value;
+	for (i = 0; i < 20; i++) { r.in.throttle = i & 1 ? 0.34f : 0.37f; run(1); CHECK(fabsf(r.in.rpm.value - t) < 0.02f * span); }
+
+	/* a survey may look inside */
+	r.in.hold_rpm = idle + 0.36f * span; run(6);
+	CHECK(fabsf(r.in.rpm.value - r.in.hold_rpm) < 0.01f * span);
+	r.in.hold_rpm = 0;
+
+	/* Too hot to get through the band: back below it, and there it stays */
+	begin("avoid band, stuck");
+	r.profile.avoid[0].low = idle + 0.30f * span; r.profile.avoid[0].high = idle + 0.60f * span;
+	r.profile.avoid_dwell_s = 3;
+	start_engine();
+	r.in.throttle = 0.2f; run(5);
+	for (i = 0; i < 100 && !jc_fault_seen(&r.e, JC_FAULT_AVOID_BAND); i++) {
+		r.in.throttle = 0.9f;
+		/* the temperature that belongs to the middle of the band becomes the limit */
+		if (r.sim.n * r.profile.max_rpm > idle + 0.45f * span && r.profile.egt_limit_run == base->egt_limit_run) {
+			float n = (idle + 0.45f * span) / r.profile.max_rpm;
+			r.profile.egt_limit_run = 15 + 900 * (0.04f + 0.76f * n * n) / (0.15f + 0.85f * n);
+		}
+		run(0.2f);
+	}
+	CHECK(jc_fault_seen(&r.e, JC_FAULT_AVOID_BAND));
+	r.profile.egt_limit_run = base->egt_limit_run;
+	run(15);
+	CHECK(r.e.mode == JC_RUN && fabsf(r.in.rpm.value - r.profile.avoid[0].low) < 0.03f * span);
+	r.in.throttle = 0.8f; run(12);
+	CHECK(fabsf(r.in.rpm.value - (idle + 0.8f * span)) < 0.03f * span);
+}
+
+static void test_vibration(void)
+{
+	int action;
+	for (action = 0; action < 4; action++) {
+		begin("vibration");
+		r.profile.vibration_action = (jc_vibration_action)action;
+		start_engine();
+		r.in.throttle = 0.7f; run(8);
+		r.in.vibration = 1; run(1);
+		CHECK(r.e.mode == JC_RUN && jc_fault_seen(&r.e, JC_FAULT_VIBRATION_WARNING) == (action > 0));
+		r.in.vibration = 2; tick(10);
+		CHECK((r.e.mode == JC_COOL) == (action == JC_VIBE_STOP));
+		CHECK((r.e.trip == JC_FAULT_VIBRATION) == (action == JC_VIBE_STOP));
+		run(10);
+		if (action == JC_VIBE_IDLE)
+			CHECK(fabsf(r.in.rpm.value - base->idle_rpm) < 0.03f * base->max_rpm);
+		else if (action < JC_VIBE_IDLE)
+			CHECK(r.in.rpm.value > 1.2f * base->idle_rpm);
+	}
+}
+
+/* 3000 m and higher: the table of sea level is too rich, the corrected one fits */
+static void test_air(void)
+{
+	float hot[2];
+	int k;
+	for (k = 0; k < 2; k++) {
+		begin("thin air");
+		r.sim.air = 0.6f;
+		r.profile.air_gain = (float)k;
+		run(0.1f);
+		CHECK(fabsf(r.e.air_fuel - (k ? 0.6f : 1.0f)) < 0.001f);
+		send(JC_CMD_START);
+		until(JC_RUN, 120);
+		hot[k] = r.peak_egt;
+		if (k) {
+			CHECK(r.e.mode == JC_RUN);
+			r.in.throttle = 1; run(15);
+			CHECK(fabsf(r.in.rpm.value - base->max_rpm) < 0.02f * base->max_rpm);
+			CHECK(r.peak_egt < base->egt_trip);
+			r.in.throttle = 0; run(15);
+			CHECK(r.e.mode == JC_RUN);
+		}
+	}
+	CHECK(hot[1] < hot[0]);
+	begin("air sensor lost");
+	r.profile.air_gain = 1; r.sim.air = 0.8f; run(0.1f);
+	for (k = 0; k < 50; k++) {
+		sim_read(&r.sim, &r.in);
+		r.in.air_pa.valid = k & 1; r.in.air_pa.value = k & 1 ? NAN : 101325.0f;
+		r.now += 10; jc_step(&r.e, &r.in, r.now, &r.out);
+		CHECK(fabsf(r.e.air_fuel - 0.8f) < 0.001f);
+	}
+}
+
+static void test_tuning_inputs(void)
+{
+	float before;
+	begin("tuning inputs");
+	start_engine();
+	r.in.hold_rpm = base->idle_rpm + 0.5f * (base->max_rpm - base->idle_rpm);
+	run(10);
+	CHECK(fabsf(r.in.rpm.value - r.in.hold_rpm) < 0.01f * base->max_rpm);
+	before = r.in.rpm.value;
+	r.in.fuel_offset = 0.02f; run(0.4f);
+	CHECK(r.in.rpm.value > before);
+	r.in.fuel_offset = 5.0f; tick(10); r.in.fuel_offset = NAN; tick(10);     /* nonsense is ignored */
+	CHECK(r.out.fuel < 0.9f);
+	r.in.fuel_offset = 0;
+	r.in.hold_rpm = 10 * base->max_rpm; r.in.throttle = 0; run(10);
+	CHECK(fabsf(r.in.rpm.value - base->idle_rpm) < 0.02f * base->max_rpm);
+	r.in.hold_rpm = base->max_rpm; run(2);
+	r.in.link_ok = false; run(12);           /* the page is closed: back to idle */
+	CHECK(fabsf(r.in.rpm.value - base->idle_rpm) < 0.02f * base->max_rpm);
+}
+
 static void test_profiles(void)
 {
 	jc_profile p;
@@ -661,6 +823,11 @@ int main(void)
 			test_oil();
 		if (base->has_generator)
 			test_generator();
+		test_preheat();
+		test_avoid();
+		test_vibration();
+		test_air();
+		test_tuning_inputs();
 		test_profiles();
 		test_fault_frame();
 		test_random();

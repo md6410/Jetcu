@@ -57,6 +57,26 @@ const char *jc_profile_error(const jc_profile *p)
 	if (!(p->light_fuel <= 1.0f))
 		return "light fuel must not exceed 1";
 
+	if (!(p->preheat_s >= 0.0f && p->preheat_s <= 60.0f))
+		return "preheating time";
+	if (!(p->air_gain >= 0.0f && p->air_gain <= 1.0f))
+		return "air gain must be 0 to 1";
+	if (!(p->avoid_dwell_s >= 0.0f && p->avoid_dwell_s < 1000.0f))
+		return "time inside a speed band";
+	for (i = 0; i < JC_AVOID_BANDS; i++) {
+		const jc_band *b = &p->avoid[i];
+		int k;
+		if (b->low == 0.0f && b->high == 0.0f)
+			continue;
+		if (!(b->low > 0.0f && b->low < b->high && b->high < 1.0e9f))
+			return "speed band: low must be below high";
+		if (b->low <= p->idle_rpm && b->high >= p->max_rpm)
+			return "a speed band covers everything from idle to maximum";
+		for (k = 0; k < i; k++)
+			if (p->avoid[k].high > 0.0f && b->low <= p->avoid[k].high && p->avoid[k].low <= b->high)
+				return "speed bands overlap";
+	}
+
 	if (p->has_separator && !(positive(p->separator_rpm) && positive(p->separator_timeout_s)))
 		return "separator values missing";
 	if ((p->has_separator || p->has_oil_switch) && !positive(p->oil_loss_s))
