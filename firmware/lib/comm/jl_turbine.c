@@ -83,19 +83,30 @@ const jl_protocol jl_turbine_can = { "Jetcu CAN", true, 1, 500000, tc_messages, 
 
 /* =============================================================== TJ100 */
 
+/* Registers, cyclic messages, identifiers and speed as in the owner's V6.1 program
+ * (firmware/Keil/Lib/Controls/SyncData&Settings.c). Not compared with a factory ECU. */
 static const jl_as_register tj_registers[] = {
 	{ 20, JL_AS_FLOAT, JL_S_T_INLET, 1 }, { 21, JL_AS_SHORT, JL_S_EGT, 1 }, { 22, JL_AS_SHORT, JL_S_T_BOARD, 1 },
 	{ 23, JL_AS_SHORT, JL_S_T_CONVERTER, 1 }, { 30, JL_AS_FLOAT, JL_S_V_CONTROL, 1 }, { 31, JL_AS_FLOAT, JL_S_V_BATTERY, 1 },
 	{ 32, JL_AS_FLOAT, JL_S_V_GENERATOR, 1 }, { 40, JL_AS_ULONG, JL_S_RPM_STARTER, 1 }, { 41, JL_AS_ULONG, JL_S_RPM_PUMP, 1 },
-	{ 42, JL_AS_ULONG, JL_S_RPM_SEPARATOR, 1 }, { 43, JL_AS_ULONG, JL_S_RPM, 1 }, { 47, JL_AS_FLOAT, JL_S_RPM_PERCENT, 1 },
-	{ 53, JL_AS_ULONG, JL_S_STARTS, 1 }, { 54, JL_AS_ULONG, JL_S_RUN_SECONDS, 1 },
+	{ 42, JL_AS_ULONG, JL_S_RPM_SEPARATOR, 1 }, { 43, JL_AS_ULONG, JL_S_RPM, 1 },
+	{ 46, JL_AS_ULONG, JL_S_SETPOINT, 1 },            /* "Sw" in rpm: taken for the wanted speed */
+	{ 47, JL_AS_FLOAT, JL_S_RPM_PERCENT, 1 }, { 53, JL_AS_ULONG, JL_S_STARTS, 1 },
+	{ 54, JL_AS_ULONG, JL_S_TOTAL_HOURS, 3600 }, { 55, JL_AS_ULONG, JL_S_RUN_SECONDS, 1 },
 	{ 60, JL_AS_BCHAR, JL_S_CMD_START, 1 }, { 61, JL_AS_BCHAR, JL_S_CMD_STOP, 1 }, { 62, JL_AS_BCHAR, JL_S_CMD_SEPARATOR, 1 },
-	{ 63, JL_AS_BCHAR, JL_S_CMD_COOL, 1 }, { 64, JL_AS_BCHAR, JL_S_CMD_CRANK, 1 }, { 71, JL_AS_USHORT, JL_S_FAULT, 1 },
-	{ 100, JL_AS_FLOAT, JL_S_CMD_THROTTLE, 1 }, { 253, JL_AS_USHORT, JL_S_IO_OUT, 1 }, { 254, JL_AS_USHORT, JL_S_IO_IN, 1 }
+	{ 63, JL_AS_BCHAR, JL_S_CMD_COOL, 1 }, { 64, JL_AS_BCHAR, JL_S_CMD_CRANK, 1 }, { 76, JL_AS_UCHAR, JL_S_FAULT, 1 },
+	{ 100, JL_AS_FLOAT, JL_S_CMD_THROTTLE, 1 }, { 253, JL_AS_BCHAR, JL_S_IO_OUT, 1 }, { 254, JL_AS_BCHAR, JL_S_IO_IN, 1 }
 };
-static const uint8_t tj_cyclic[] = { 20, 21, 22, 43, 40, 41, 42, 30, 31, 254, 253, 71, 23, 0, 0, 32, 47 };
-const jl_as_def jl_tj100 = { tj_registers, tj_cyclic, (uint8_t)N(tj_registers), (uint8_t)N(tj_cyclic), 200,
-	{ { 128, 198 }, { 2000, 2030 } }, 103, 1, 50000 };
+/* The numbers of the V6.1 program. 45 "Yr" and the bits of 70 and 71 are not known: 0. */
+static const jl_as_fixed tj_fixed[] = {
+	{ 0, JL_AS_ACHAR4, 'A' }, { 1, JL_AS_LONG, 641013211u }, { 2, JL_AS_UCHAR2, 'B' }, { 3, JL_AS_UCHAR2, 2513 },
+	{ 5, JL_AS_ACHAR4, 5862 }, { 6, JL_AS_LONG, 2255441122u }, { 16, JL_AS_ULONG, 0 }, { 45, JL_AS_USHORT, 0 },
+	{ 56, JL_AS_ULONG, 0 }, { 70, JL_AS_BSHORT, 0 }, { 71, JL_AS_BSHORT, 0 }
+};
+static const jl_as_cyclic tj_cyclic[] = { { 20, 1 }, { 21, 0 }, { 22, 0 }, { 43, 0 }, { 40, 0 }, { 41, 0 }, { 42, 0 }, { 30, 10 },
+	{ 31, 10 }, { 254, 0 }, { 253, 0 }, { 71, 0 }, { 23, 0 }, { 45, 0 }, { 46, 0 }, { 32, 10 }, { 47, 1 } };
+const jl_as_def jl_tj100 = { tj_registers, tj_fixed, tj_cyclic, (uint8_t)N(tj_registers), (uint8_t)N(tj_fixed),
+	(uint8_t)N(tj_cyclic), 10, 200, { { 128, 198 }, { 2000, 2030 } }, 103, 1, 50000 };
 
 /* ======================================================== CANaerospace */
 
@@ -106,18 +117,25 @@ static bool is_command(uint16_t signal) { return signal >= JL_S_CMD_SWITCH && si
 static uint8_t as_size(uint8_t type)
 {
 	switch (type) {
-	case JL_AS_FLOAT: case JL_AS_LONG: case JL_AS_ULONG: return 4;
-	case JL_AS_SHORT: case JL_AS_USHORT: return 2;
+	case JL_AS_FLOAT: case JL_AS_LONG: case JL_AS_ULONG: case JL_AS_ACHAR4: return 4;
+	case JL_AS_SHORT: case JL_AS_USHORT: case JL_AS_BSHORT: case JL_AS_UCHAR2: return 2;
 	case JL_AS_CHAR: case JL_AS_UCHAR: case JL_AS_BCHAR: return 1;
 	default: return 0;
 	}
+}
+
+static uint8_t as_put(uint8_t *d, uint8_t size, uint32_t v)
+{
+	int k;
+	for (k = 0; k < size; k++)
+		d[k] = (uint8_t)(v >> 8 * (size - 1 - k));
+	return size;
 }
 
 static uint8_t as_write(uint8_t *d, uint8_t type, float v)
 {
 	uint8_t size = as_size(type);
 	word w;
-	int k;
 
 	if (type == JL_AS_FLOAT)
 		w.f = v;
@@ -127,13 +145,13 @@ static uint8_t as_write(uint8_t *d, uint8_t type, float v)
 		w.u = (uint32_t)(int32_t)(v < -32768.0f ? -32768.0f : (v > 32767.0f ? 32767.0f : v + (v < 0 ? -0.5f : 0.5f)));
 	else if (type == JL_AS_LONG || type == JL_AS_CHAR)
 		w.u = (uint32_t)(int32_t)(v < -2.1e9f ? -2.1e9f : (v > 2.1e9f ? 2.1e9f : v));
+	else if (type == JL_AS_BCHAR || type == JL_AS_BSHORT)
+		w.u = v > 0.0f && v < 65536.0f ? (uint32_t)v : 0u;       /* bits: the lowest ones */
 	else {
 		float high = size == 4 ? 4.2e9f : (size == 2 ? 65535.0f : 255.0f);
 		w.u = v <= 0.0f ? 0u : (uint32_t)(v >= high ? high : v + 0.5f);
 	}
-	for (k = 0; k < size; k++)
-		d[k] = (uint8_t)(w.u >> 8 * (size - 1 - k));
-	return size;
+	return as_put(d, size, w.u);
 }
 
 static const jl_as_register *as_find(const jl_as_def *def, uint8_t index)
@@ -145,19 +163,66 @@ static const jl_as_register *as_find(const jl_as_def *def, uint8_t index)
 	return 0;
 }
 
-static bool as_send(jl_canas *c, uint32_t id, uint8_t service, uint8_t code, const jl_as_register *r, float value)
+/* Type and value of a register, as it goes on the bus. 0: no such register. */
+static uint8_t as_register(jl_canas *c, uint8_t index, uint8_t scale, uint8_t *type, uint8_t *d)
 {
-	uint8_t d[8], len = 4;
+	const jl_as_def *def = c->def;
+	const jl_as_register *r = as_find(def, index);
+	int k;
+
+	if (r) {
+		float v = c->io.get(c->io.ctx, r->signal) * r->scale;
+		*type = r->type;
+		return scale ? as_write(d, JL_AS_SHORT, v * (float)scale) : as_write(d, r->type, v);
+	}
+	if (def->clock && index >= def->clock && index < def->clock + 6) {
+		*type = JL_AS_UCHAR;
+		d[0] = c->date[index - def->clock];
+		return 1;
+	}
+	for (k = 0; k < def->fixed_count; k++)
+		if (def->fixed[k].index == index) {
+			*type = def->fixed[k].type;
+			return as_put(d, as_size(*type), def->fixed[k].value);
+		}
+	return 0;
+}
+
+static bool as_send(jl_canas *c, uint32_t id, uint8_t service, uint8_t code, uint8_t type, const uint8_t *value, uint8_t size)
+{
+	uint8_t d[8];
+	int k;
 	d[0] = c->node;
-	d[1] = r ? r->type : JL_AS_NODATA;
+	d[1] = type;
 	d[2] = service;
 	d[3] = code;
-	if (r)
-		len = (uint8_t)(4 + as_write(d + 4, r->type, value * r->scale));
-	if (!c->io.send(c->io.ctx, id, false, d, len))
+	for (k = 0; k < size; k++)
+		d[4 + k] = value[k];
+	if (!c->io.send(c->io.ctx, id, false, d, (uint8_t)(4 + size)))
 		return false;
 	c->sent++;
 	return true;
+}
+
+static uint8_t days(const uint8_t date[6])
+{
+	static const uint8_t n[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+	return date[1] == 2 && date[0] % 4 == 0 ? 29 : (date[1] >= 1 && date[1] <= 12 ? n[date[1] - 1] : 31);
+}
+
+static void tick(uint8_t d[6])
+{
+	if (++d[5] < 60) return;
+	d[5] = 0;
+	if (++d[4] < 60) return;
+	d[4] = 0;
+	if (++d[3] < 24) return;
+	d[3] = 0;
+	if (++d[2] <= days(d)) return;
+	d[2] = 1;
+	if (++d[1] <= 12) return;
+	d[1] = 1;
+	d[0]++;
 }
 
 void jl_canas_init(jl_canas *c, const jl_as_def *def, const jl_proto_io *io, uint8_t node, uint16_t period_ms)
@@ -169,70 +234,87 @@ void jl_canas_init(jl_canas *c, const jl_as_def *def, const jl_proto_io *io, uin
 	c->node = node;
 	c->period_ms = period_ms;
 	c->last_fault = -1.0f;
+	c->date[1] = c->date[2] = 1;             /* unknown until somebody sets it */
 }
 
 void jl_canas_step(jl_canas *c, uint32_t now_ms)
 {
 	const jl_as_def *def = c->def;
-	static const jl_as_register event = { 0, JL_AS_USHORT, JL_S_FAULT, 1 };
+	uint8_t type, d[4], size;
 	float fault;
 
 	c->now_ms = now_ms;
 	if (!def)
 		return;
+	while (now_ms - c->second_ms >= 1000u) {
+		if (now_ms - c->second_ms > 86400000u)
+			c->second_ms = now_ms - 1000u;       /* first call */
+		c->second_ms += 1000u;
+		tick(c->date);
+	}
 	fault = c->io.get(c->io.ctx, JL_S_FAULT);
 	if (fault != c->last_fault) {
-		if (fault >= 0.0f && !as_send(c, def->event_id, 0, c->count++, &event, fault))
+		size = as_write(d, JL_AS_USHORT, fault);
+		if (fault >= 0.0f && !as_send(c, def->event_id, 0, c->count, JL_AS_USHORT, d, size))
 			return;
+		if (fault >= 0.0f)
+			c->count++;
 		c->last_fault = fault;
 	}
 	if (!c->period_ms || !def->cyclic_count || (int32_t)(now_ms - c->due) < 0)
 		return;
 	/* One message each time, all of them within the period. */
-	{
-		const jl_as_register *r = as_find(def, def->cyclic[c->next]);
-		if (r && !as_send(c, (uint32_t)def->cyclic_base + c->next, 0, 0, r, c->io.get(c->io.ctx, r->signal)))
+	size = as_register(c, def->cyclic[c->next].index, def->cyclic[c->next].scale, &type, d);
+	if (size) {
+		if (!as_send(c, (uint32_t)def->cyclic_base + c->next, 0, c->count, type, d, size))
 			return;
-		c->next = (uint8_t)((c->next + 1) % def->cyclic_count);
-		c->due += c->period_ms / def->cyclic_count;
-		if ((int32_t)(now_ms - c->due) > c->period_ms)
-			c->due = now_ms;
+		c->count++;
 	}
+	c->next = (uint8_t)((c->next + 1) % def->cyclic_count);
+	c->due += c->period_ms / def->cyclic_count + (c->next ? 0u : (uint32_t)c->period_ms % def->cyclic_count);
+	if ((int32_t)(now_ms - c->due) > c->period_ms)
+		c->due = now_ms;
 }
 
+/* A write with the right type and length is taken if the register allows it. In any case the
+ * answer holds the value that the register has now. */
 bool jl_canas_rx(jl_canas *c, uint32_t id, const uint8_t *data, uint8_t len)
 {
 	const jl_as_def *def = c->def;
 	const jl_as_register *r;
 	bool request = false;
+	uint8_t type, d[4], size;
 	int k;
 
 	for (k = 0; def && k < 2; k++)       /* a request has an even, its answer the next odd identifier */
 		request = request || (id >= def->request[k][0] && id <= def->request[k][1] && (id & 1u) == 0);
-	if (!request || len < 4 || (data[0] != 0 && data[0] != c->node))
+	if (!request || len < 4 || len > 8 || (data[0] != 0 && data[0] != c->node))
 		return false;
-	r = as_find(def, data[3]);
-	if (!r)
+	size = as_register(c, data[3], 0, &type, d);
+	if (!size)
 		return false;
-	c->received++;
-	c->last_rx_ms = c->now_ms;
-	if (data[2] == def->write_service || is_command(r->signal)) {
-		uint8_t size = as_size(data[1]);
+	if (data[2] == def->write_service) {
 		word w;
-		if (!is_command(r->signal) || data[1] != r->type || len < 4 + size)
+		if (data[1] != type || len != 4 + size)
 			return false;
 		w.u = 0;
 		for (k = 0; k < size; k++)
 			w.u = w.u << 8 | data[4 + k];
-		if (r->type != JL_AS_FLOAT)
+		if (type != JL_AS_FLOAT)
 			w.f = (float)w.u;
 		if (!(w.f - w.f == 0.0f))
 			return false;
-		c->io.set(c->io.ctx, r->signal, w.f / r->scale);
-		(void)as_send(c, id + 1u, data[2], data[3], r, w.f / r->scale);
-		return true;
+		r = as_find(def, data[3]);
+		if (r && is_command(r->signal)) {
+			c->io.set(c->io.ctx, r->signal, w.f / r->scale);
+			(void)as_write(d, type, w.f);
+		} else if (!r && def->clock && data[3] >= def->clock && data[3] < def->clock + 6) {
+			c->date[data[3] - def->clock] = d[0] = data[4];
+		}
 	}
-	return as_send(c, id + 1u, data[2], data[3], r, c->io.get(c->io.ctx, r->signal));
+	c->received++;
+	c->last_rx_ms = c->now_ms;
+	return as_send(c, id + 1u, data[2], data[3], type, d, size);
 }
 
 /* ============================================================== MAVLink */

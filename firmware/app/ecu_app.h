@@ -39,7 +39,7 @@ typedef struct {
 	float rpm_pulses, rpm_filter_ms, egt_offset, egt_gain, battery_gain, generator_gain;
 	float ntc_r25, ntc_beta, ntc_pullup, fuel_p_zero_v, fuel_p_bar_per_v, air_offset_pa;
 
-	float cmd_source, cmd_rc_low, cmd_rc_high, cmd_rc_start, cmd_adc_low, cmd_adc_high, cmd_curve, cmd_timeout_s;
+	float cmd_source, cmd_rc_low, cmd_rc_high, cmd_rc_start, cmd_adc_low, cmd_adc_high, cmd_curve, cmd_timeout_s, cmd_switch;
 
 	float can_protocol, can_kbit, can_node, can_period_ms, serial_protocol, serial_baud, mav_system, mav_rate_hz;
 
@@ -55,13 +55,15 @@ enum { ECU_SERIAL_OFF = 0, ECU_SERIAL_SWIWIN, ECU_SERIAL_MAVLINK, ECU_SERIAL_USE
 
 /* ---------------------------------------------------------------- hardware */
 
+#define ECU_IN_SWITCH 1u         /* io_in: pin 1 of the aircraft connector is connected to ground */
+
 typedef enum { ECU_IDENT_NONE = 0, ECU_IDENT_BUSY, ECU_IDENT_DONE, ECU_IDENT_FAILED } ecu_ident;
 
 typedef struct {
 	jc_signal rpm, egt;
 	jc_signal battery_v, generator_v, supply_i;
 	jc_signal t_inlet, t_board, t_motor[ECU_MOTORS], t_converter;
-	jc_signal air_pa, air_c, fuel_p_v, throttle_v, rc_us;
+	jc_signal air_pa, air_c, fuel_p_v, throttle_v, rc_us;    /* throttle_v: at the connector, 0 to 10 V */
 	bool oil_pressure;
 	float motor_rpm[ECU_MOTORS], motor_i[ECU_MOTORS];
 	bool motor_fault[ECU_MOTORS];
@@ -79,6 +81,7 @@ typedef struct {
 
 typedef struct {
 	void *ctx;
+	/* If the station uses the CAN bus, whole messages of up to 66 frames come at once. */
 	bool (*can)(void *ctx, uint32_t id, bool extended, const uint8_t *data, uint8_t len);
 	bool (*serial)(void *ctx, const uint8_t *data, uint32_t len);     /* false: no room now */
 	bool (*station)(void *ctx, const uint8_t *data, uint32_t len);
@@ -138,6 +141,10 @@ typedef struct {
 	int last_switch;
 	bool rc_low;
 	uint32_t rc_up_ms, rc_top_ms;
+	float knob;                              /* last good position of the throttle knob */
+	bool knob_bad;
+	bool sw_raw, sw_closed, sw_known;
+	uint32_t sw_ms;
 	/* tests of single parts */
 	int test;
 	float test_value;

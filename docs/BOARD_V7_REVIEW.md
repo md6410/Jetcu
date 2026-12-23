@@ -95,5 +95,5 @@ start every motor with very short pulses and check that the three currents add u
 | Pumps, starter: real current, resistance, inductance | Measurement |
 | Inlet temperature and fuel pressure sensors | Type. A 10 kΩ NTC and 0 to 5 V are assumed |
 | Thermocouple | Its junction must be insulated from the sheath. The MAX31856 only works between 0.5 and 1.4 V above ground |
-| 12 V pin of the aircraft connector | Goes to the autopilot (owner). Enough for a signal, not for supplying anything: at most about 20 mA. V6.1 had 10 V there. The autopilot input must be made for 12 V: a 3.3 V or 5 V input would get up to 15 mA through its protection diode |
+| Knob for starting by hand | Its resistance. Pin 4 only feeds this knob, nothing else (owner). With 5 to 10 kΩ it gets 10 to 10.6 V at full, like on V6.1. The input measures up to 18 V, so 12 V behind the 560 Ω is fine, and the throttle calibration takes the rest |
 | Gate resistors, damping, 47 nF | First board, with an oscilloscope |

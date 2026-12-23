@@ -100,6 +100,8 @@ EXPORT(change) void change(int what, float v)
 	case 11: sim.load = v; break;
 	case 12: sim.rc_us = v; break;
 	case 13: sim.battery = v; break;
+	case 14: sim.knob_v = v; break;
+	case 15: sim.closed = v > 0.5f; break;
 	default: break;
 	}
 }

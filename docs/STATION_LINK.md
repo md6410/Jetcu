@@ -8,7 +8,8 @@ byte first everywhere. Texts end with 0. Damaged frames are dropped; the page as
 
 **If the serial line fails,** the same bytes travel in CAN messages of up to 8 bytes with extended identifiers: `1FFFFFF1` to the
 ECU, `1FFFFFF0` to the station. These are the least important ones on the bus. The ESP32 joins the bus only in this case, and
-only with the speed that the ECU told it before.
+only with the speed that the ECU told it before (50, 100, 125, 250, 500, 800 or 1000 kbit/s). At the 50 kbit/s of the TJ100 this
+is slow: two pictures per second, and about ten seconds until the page has read all settings.
 
 ## ECU to station
 

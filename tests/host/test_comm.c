@@ -254,7 +254,8 @@ static void test_canaerospace(void)
 
 	memset(&s, 0, sizeof s);
 	s.s[JL_S_FAULT] = -1; s.s[JL_S_RPM] = 54321; s.s[JL_S_EGT] = 650; s.s[JL_S_V_BATTERY] = 27.5f; s.s[JL_S_T_INLET] = -5.5f;
-	jl_canas_init(&c, &jl_tj100, &i, 1, 200);
+	jl_canas_init(&c, &jl_tj100, &i, 16, 200);
+	CHECK(jl_tj100.baud == 50000);
 	CHECK(jl_canas_rx(&c, 128, q, 4));
 	CHECK(s.frames == 1 && s.frame[0].id == 129 && s.frame[0].len == 8);
 	CHECK(s.frame[0].d[1] == 4 && s.frame[0].d[3] == 43 && (s.frame[0].d[4] << 24 | s.frame[0].d[5] << 16 | s.frame[0].d[6] << 8 | s.frame[0].d[7]) == 54321);
@@ -267,15 +268,31 @@ static void test_canaerospace(void)
 
 	/* throttle 62.5 %, start; a measured value cannot be written */
 	{
-		uint8_t w[8] = { 1, 2, 103, 100, 0x42, 0x7A, 0, 0 }, st[5] = { 1, 11, 103, 60, 1 }, bad[8] = { 1, 4, 103, 43, 0, 0, 0, 1 };
-		uint8_t nan_[8] = { 1, 2, 103, 100, 0x7F, 0xC0, 0, 0 };
+		uint8_t w[8] = { 16, 2, 103, 100, 0x42, 0x7A, 0, 0 }, st[5] = { 16, 11, 103, 60, 1 }, bad[8] = { 16, 4, 103, 43, 0, 0, 0, 1 };
+		uint8_t nan_[8] = { 16, 2, 103, 100, 0x7F, 0xC0, 0, 0 };
 		CHECK(jl_canas_rx(&c, 130, w, 8)); NEAR(s.s[JL_S_CMD_THROTTLE], 62.5, 0);
 		CHECK(jl_canas_rx(&c, 130, st, 5)); NEAR(s.s[JL_S_CMD_START], 1, 0);
-		CHECK(!jl_canas_rx(&c, 130, bad, 8) && s.s[JL_S_RPM] == 54321);
+		s.frames = 0;                            /* not written, but answered with the real value */
+		CHECK(jl_canas_rx(&c, 130, bad, 8) && s.s[JL_S_RPM] == 54321 && s.frame[0].id == 131 && s.frame[0].d[6] == (54321 >> 8 & 255));
+		st[2] = 100; s.s[JL_S_CMD_START] = 0; CHECK(jl_canas_rx(&c, 130, st, 5) && s.s[JL_S_CMD_START] == 0);   /* only service 103 writes */
 		CHECK(!jl_canas_rx(&c, 130, nan_, 8) && s.s[JL_S_CMD_THROTTLE] == 62.5f);
 		CHECK(!jl_canas_rx(&c, 130, w, 7));
 	}
+	/* fixed numbers and the clock, as in the V6.1 program */
+	{
+		uint8_t year[5] = { 16, 10, 103, 10, 26 }, date[5] = { 12, 31, 23, 59, 59 };
+		s.frames = 0; q[3] = 1; CHECK(jl_canas_rx(&c, 128, q, 4) && s.frame[0].d[1] == 3 && s.frame[0].len == 8);
+		CHECK(((uint32_t)s.frame[0].d[4] << 24 | s.frame[0].d[5] << 16 | s.frame[0].d[6] << 8 | s.frame[0].d[7]) == 641013211u);
+		jl_canas_step(&c, 100000);
+		CHECK(jl_canas_rx(&c, 2000, year, 5));
+		for (k = 0; k < 5; k++) { year[3] = (uint8_t)(11 + k); year[4] = date[k]; CHECK(jl_canas_rx(&c, 2000, year, 5)); }
+		jl_canas_step(&c, 101000); s.frames = 0;
+		for (k = 0; k < 6; k++) { q[3] = (uint8_t)(10 + k); CHECK(jl_canas_rx(&c, 128, q, 4)); CHECK(s.frame[k].d[1] == 10 && s.frame[k].len == 5 && s.frame[k].d[4] == (k == 0 ? 27 : k < 3 ? 1 : 0)); }
+		s.s[JL_S_TOTAL_HOURS] = 2; s.frames = 0; q[3] = 54; CHECK(jl_canas_rx(&c, 128, q, 4) && s.frame[0].d[6] == (7200 >> 8) && s.frame[0].d[7] == (7200 & 255));
+	}
+	s.s[JL_S_IO_OUT] = 0x105;
 	s.frames = 0; s.n = 0;
+	jl_canas_init(&c, &jl_tj100, &i, 16, 200);
 	for (t = 0; t < 1000; t++)
 		jl_canas_step(&c, t);
 	{
@@ -283,6 +300,12 @@ static void test_canaerospace(void)
 		for (k = 0; k < s.frames; k++) {
 			CHECK(s.frame[k].id >= 200 && s.frame[k].id < 217);
 			if (s.frame[k].id == 201) egt = (s.frame[k].d[4] << 8 | s.frame[k].d[5]) == 650 && s.frame[k].d[1] == 6;
+			/* the length of every message, one more each time in byte 3; volts x 10, FLOAT with 16 bits */
+			{ static const uint8_t len[17] = { 2, 2, 2, 4, 4, 4, 4, 2, 2, 1, 1, 2, 2, 2, 4, 2, 2 }; CHECK(s.frame[k].len == 4 + len[s.frame[k].id - 200]); }
+			CHECK(s.frame[k].d[0] == 16 && s.frame[k].d[2] == 0 && s.frame[k].d[3] == (k & 255));
+			if (s.frame[k].id == 208) CHECK(s.frame[k].d[1] == 2 && (s.frame[k].d[4] << 8 | s.frame[k].d[5]) == 275);
+			if (s.frame[k].id == 200) CHECK(s.frame[k].d[1] == 2 && (int16_t)(s.frame[k].d[4] << 8 | s.frame[k].d[5]) <= -5);
+			if (s.frame[k].id == 210) CHECK(s.frame[k].d[4] == 5);
 			if (s.frame[k].id == 203) speed = s.frame[k].d[7] == (54321 & 255);
 		}
 		CHECK(egt && speed);

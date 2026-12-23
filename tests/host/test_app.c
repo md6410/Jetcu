@@ -206,6 +206,7 @@ static void test_bad_settings(void)
 	ecu_set(&a, "engine.confirmed", 1);
 	start(); NEAR(m.rpm.value, 30000, 500);
 	{ uint8_t q = 6; monitored = 0; tell(0x89, &q, 1); run(9); CHECK(monitored > 40); run(2); i_old = monitored; run(2); CHECK(monitored == i_old); }
+	CHECK(ecu_can_kbit(&a) == 50 && a.active.can_node == 16);
 	can_frames = 0; run(1); CHECK(can_frames > 50 && can_id[0] >= 200 && can_id[0] < 217);
 	{   /* the factory way: write the throttle and STOP over CAN */
 		uint8_t stop[5] = { 0, 11, 103, 61, 1 };
@@ -352,6 +353,25 @@ static void test_others(void)
 		CHECK(ecu_save(&a)); power_on(); CHECK(a.user_ok && !a.pending_error);
 	}
 	ecu_set(&a, "comm.serial", ECU_SERIAL_MAVLINK); serial_n = 0; run(2); CHECK(serial_n == 10 * JL_EFI_STATUS_LEN);
+
+	/* by hand: a knob between 10 V and ground, and a switch */
+	fresh(); ecu_set(&a, "command.source", ECU_SOURCE_ANALOG); run(1);
+	s.knob_v = 10; run(0.05); CHECK(a.knob_bad); s.knob_v = 0; run(0.1); CHECK(!a.knob_bad);
+	#define TURN(to, seconds) do { float from_ = s.knob_v; int k_, n_ = (int)((seconds) * 20); for (k_ = 1; k_ <= n_; k_++) { s.knob_v = from_ + ((to) - from_) * k_ / n_; run(0.05); } } while (0)
+	TURN(10, 0.5); run(1.5); CHECK(a.engine.mode == JC_OFF); TURN(0, 0.5); run(0.1); CHECK(a.engine.mode == JC_START);
+	CHECK(until(JC_RUN, 60)); NEAR(m.rpm.value, 45000, 1500); TURN(4.9, 1); run(12); NEAR(m.rpm.value, 97500, 1500); NEAR(a.sig[JL_S_V_CONTROL], 4.9, 0.01);
+	s.knob_v = 0; run(8); NEAR(m.rpm.value, 45000, 1500); CHECK(a.engine.mode == JC_RUN);      /* signal wire broken: idle */
+	s.knob_v = 6.3f; run(8); NEAR(m.rpm.value, 45000, 1500);     /* ground wire broken: stays at idle */
+	TURN(0, 0.5); TURN(3, 1); run(10); CHECK(m.rpm.value > 60000);
+	control(JC_CMD_STOP); run(0.1); CHECK(a.engine.mode == JC_COOL);
+	fresh(); ecu_set(&a, "command.source", ECU_SOURCE_ANALOG); ecu_set(&a, "command.switch", 2); CHECK(ecu_save(&a));
+	s.closed = true; power_on(); run(1); CHECK(a.active.cmd_switch == 2 && a.sw_closed && a.engine.mode == JC_OFF);   /* closed at power-up */
+	s.closed = false; run(0.2); s.knob_v = 2; run(0.1); s.closed = true; run(0.3); CHECK(a.engine.mode == JC_OFF);     /* knob not at zero */
+	s.closed = false; s.knob_v = 0; run(0.2); s.closed = true; run(0.02); s.closed = false; run(0.02); CHECK(a.engine.mode == JC_OFF); run(0.2);
+	control(JC_CMD_START); run(0.1); CHECK(a.engine.mode == JC_OFF);   /* open switch: nobody starts */
+	run(1); s.closed = true; run(0.2); CHECK(a.engine.mode == JC_START); CHECK(until(JC_RUN, 60));
+	s.closed = false; run(0.1); CHECK(a.engine.mode == JC_COOL);
+	s.closed = false; s.knob_v = 0;
 
 	/* the speed of the bus */
 	fresh();

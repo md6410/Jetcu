@@ -64,7 +64,7 @@ export function protocolPage(ecu) {
   label(); edit(); let k = 0;
   return {
     el: h('div.page.wrap', h('h2', t('ارتباط با دستگاه‌های دیگر', 'Other devices')), h('div.panel', h('h3', t('پروتکل‌ها', 'Protocols')), rows,
-      h('p.note', t('پروتکل TJ100 از سندهای منتشرشده و پروتکل Swiwin از کد رسمی سال ۲۰۲۰ نوشته شده؛ هیچ‌کدام هنوز با دستگاه واقعی آزمایش نشده‌اند.', 'The TJ100 protocol is written from published documents and the Swiwin protocol from the official code of 2020; neither has been tried with a real device yet.')),
+      h('p.note', t('پروتکل TJ100 از برنامه‌ی V6.1 خودتان و پروتکل Swiwin از کد رسمی سال ۲۰۲۰ نوشته شده؛ هیچ‌کدام هنوز با دستگاه واقعی آزمایش نشده‌اند.', 'The TJ100 protocol is the one of the V6.1 program and the Swiwin protocol from the official code of 2020; neither has been tried with a real device yet.')),
       h('div.row', h('button', { type: 'button', onclick: () => ask(GET.SWIWIN, 'show') }, t('دیدن پیام‌های Swiwin', 'Show the Swiwin messages')), h('button', { type: 'button', onclick: () => ask(GET.JETCU, 'show') }, t('دیدن پیام‌های Jetcu', 'Show the Jetcu messages'))), viewer),
     h('div.panel', h('h3', t('پیام‌های روی سیم', 'On the wires')), h('p.note', t('هر چیزی که روی CAN و سریال رد می‌شود. برای شناختن یک دستگاه ناشناس هم به درد می‌خورد.', 'Everything that passes on CAN and serial; also good for getting to know an unknown device.')), watch, h('div.scroll', h('table', h('thead', h('tr', [t('سیم', 'Wire'), t('جهت', 'Direction'), 'ID', t('داده', 'Data'), t('فاصله', 'Interval'), t('تعداد', 'Count')].map(x => h('th', x)))), wires))),
     h('div.panel', h('h3', t('پروتکل خودتان', 'Your own protocol')), editor)),

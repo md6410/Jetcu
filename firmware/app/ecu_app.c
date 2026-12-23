@@ -280,7 +280,7 @@ uint32_t ecu_can_kbit(const ecu_app *a)
 		return 0;
 	if (s->can_kbit >= 10.0f)
 		return (uint32_t)s->can_kbit;
-	return a->can.def ? a->can.def->baud / 1000u : 500u;
+	return (a->canas.def ? a->canas.def->baud : a->can.def ? a->can.def->baud : 500000u) / 1000u;
 }
 
 void ecu_can_rx(ecu_app *a, uint32_t id, bool extended, const uint8_t *data, uint8_t len)
@@ -291,8 +291,8 @@ void ecu_can_rx(ecu_app *a, uint32_t id, bool extended, const uint8_t *data, uin
 		return;
 	}
 	ecu_monitor(a, extended ? ECU_BUS_EXTENDED : 0, id, data, len);
-	if (a->canas.def && !extended)
-		(void)jl_canas_rx(&a->canas, id, data, len);
+	if (a->canas.def && !extended && jl_canas_rx(&a->canas, id, data, len))
+		a->wire_ms = a->now_ms;              /* a master that only reads is alive too */
 	(void)jl_proto_can(&a->can, id, extended, data, len);
 }
 
@@ -320,8 +320,26 @@ static void step_protocols(ecu_app *a)
 
 static float span(float v, float low, float high) { return jl_clamp((v - low) / (high - low), 0.0f, 1.0f); }
 
-/* With one RC channel: full stick for a second and back to zero within three seconds
- * starts the engine, and a pulse clearly below the lowest position (trim down) stops it. */
+/* With one stick or knob: full for a second and back to zero within three seconds starts
+ * the engine. */
+static void start_gesture(ecu_app *a, float t)
+{
+	const ecu_settings *s = &a->active;
+
+	if (a->engine.mode != JC_OFF || a->tune.state == ECU_TS_BUSY) {
+		a->rc_up_ms = 0;             /* not while the stick is being calibrated */
+	} else if (t >= s->cmd_rc_start) {
+		if (!a->rc_up_ms)
+			a->rc_up_ms = a->now_ms | 1u;
+		a->rc_top_ms = a->now_ms;
+	} else if (a->rc_up_ms && t < 0.05f) {
+		if (a->rc_top_ms - a->rc_up_ms >= 1000u && a->now_ms - a->rc_top_ms < 3000u)
+			ecu_command(a, JC_CMD_START);
+		a->rc_up_ms = 0;
+	}
+}
+
+/* An RC pulse clearly below the lowest position (trim down) stops it. */
 static void rc_gesture(ecu_app *a, float us, float t)
 {
 	const ecu_settings *s = &a->active;
@@ -335,17 +353,52 @@ static void rc_gesture(ecu_app *a, float us, float t)
 		return;
 	}
 	a->rc_low = false;
-	if (a->engine.mode != JC_OFF || a->tune.state == ECU_TS_BUSY) {
-		a->rc_up_ms = 0;             /* not while the stick is being calibrated */
-	} else if (t >= s->cmd_rc_start) {
-		if (!a->rc_up_ms)
-			a->rc_up_ms = a->now_ms | 1u;
-		a->rc_top_ms = a->now_ms;
-	} else if (a->rc_up_ms && t < 0.05f) {
-		if (a->rc_top_ms - a->rc_up_ms >= 1000u && a->now_ms - a->rc_top_ms < 3000u)
-			ecu_command(a, JC_CMD_START);
-		a->rc_up_ms = 0;
+	start_gesture(a, t);
+}
+
+/* The switch on pin 1 to ground. A switch that is closed at power-up starts nothing. */
+static void read_switch(ecu_app *a, const ecu_measure *m, float t)
+{
+	bool closed = (m->io_in & ECU_IN_SWITCH) != 0;
+
+	if (closed != a->sw_raw) {
+		a->sw_raw = closed;
+		a->sw_ms = a->now_ms;
 	}
+	if (a->now_ms - a->sw_ms < 50u || (a->sw_known && closed == a->sw_closed))
+		return;
+	if (a->sw_known && (int)a->active.cmd_switch > 0) {
+		if (!closed)
+			ecu_command(a, JC_CMD_STOP);
+		else if ((int)a->active.cmd_switch == 2 && (int)a->active.cmd_source == ECU_SOURCE_ANALOG) {
+			if (t < 0.05f)
+				ecu_command(a, JC_CMD_START);
+			else
+				ecu_text(a, 2, "start refused: turn the throttle to zero first");
+		}
+	}
+	a->sw_known = true;
+	a->sw_closed = closed;
+}
+
+/* A knob between 10 V and ground. If its ground wire breaks, the voltage jumps up, which
+ * would be a sudden full throttle. No hand is that quick, so a jump is not followed until
+ * the knob is back where it was or at zero. A broken signal wire reads zero: idle. */
+static bool read_knob(ecu_app *a, jc_signal v, float *t)
+{
+	const ecu_settings *s = &a->active;
+
+	if (!v.valid || !(v.value > -1.0f && v.value < 16.0f))
+		return false;
+	*t = span(v.value, s->cmd_adc_low, s->cmd_adc_high);
+	if (*t > a->knob + 0.3f)
+		a->knob_bad = true;
+	else if (a->knob_bad && (*t < 0.05f || (*t < a->knob + 0.05f && *t > a->knob - 0.05f)))
+		a->knob_bad = false;
+	if (a->knob_bad)
+		return false;
+	a->knob = *t;
+	return true;
 }
 
 static void read_commands(ecu_app *a, const ecu_measure *m)
@@ -371,12 +424,14 @@ static void read_commands(ecu_app *a, const ecu_measure *m)
 			rc_gesture(a, m->rc_us.value, t);
 		break;
 	default:
-		ok = m->throttle_v.valid && m->throttle_v.value > 0.05f && m->throttle_v.value < 4.95f;
-		t = span(m->throttle_v.value, s->cmd_adc_low, s->cmd_adc_high);
+		ok = read_knob(a, m->throttle_v, &t);
+		if (ok)
+			start_gesture(a, t);
 		break;
 	}
 	if (!jl_finite(t))
 		ok = false;
+	read_switch(a, m, ok ? t : 1.0f);
 	if (ok) {                                /* curve: -1 flat at the start .. 1 steep at the start */
 		t = t + s->cmd_curve * t * (1.0f - t);
 		a->throttle = jl_clamp(t, 0.0f, 1.0f);
@@ -384,6 +439,10 @@ static void read_commands(ecu_app *a, const ecu_measure *m)
 	a->in.throttle = a->throttle;
 	a->in.link_ok = ok;
 	a->in.command = (int32_t)(a->pulse_until - a->now_ms) > 0 ? a->pulse : JC_CMD_NONE;
+	if (a->in.command == JC_CMD_START && (int)s->cmd_switch > 0 && !(a->sw_known && a->sw_closed)) {
+		a->in.command = a->pulse = JC_CMD_NONE;
+		ecu_text(a, 2, "start refused: the switch is open");
+	}
 	if (a->in.command == JC_CMD_START && a->pending_error) {
 		a->in.command = JC_CMD_NONE;         /* what is on the screen is not what would run */
 		ecu_text(a, 2, "start refused: the settings contain an error");
@@ -427,7 +486,7 @@ static void publish(ecu_app *a, const ecu_measure *m, float dt)
 	g[JL_S_P_AMBIENT] = 0.001f * or0(m->air_pa); g[JL_S_ALTITUDE] = m->air_pa.valid ? jl_air_altitude(jl_max(m->air_pa.value, 20000.0f)) : 0.0f;
 	g[JL_S_AIR_FACTOR] = a->engine.air_fuel;
 	g[JL_S_P_FUEL] = m->fuel_p_v.valid ? jl_max((m->fuel_p_v.value - s->fuel_p_zero_v) * s->fuel_p_bar_per_v, 0.0f) : 0.0f;
-	g[JL_S_V_BATTERY] = or0(a->in.battery_v); g[JL_S_V_GENERATOR] = or0(a->in.bus_v); g[JL_S_V_CONTROL] = 0.05f * g[JL_S_THROTTLE];
+	g[JL_S_V_BATTERY] = or0(a->in.battery_v); g[JL_S_V_GENERATOR] = or0(a->in.bus_v); g[JL_S_V_CONTROL] = m->throttle_v.valid ? m->throttle_v.value : 0.1f * g[JL_S_THROTTLE];
 	g[JL_S_V_PUMP] = m->pump_v; g[JL_S_I_SUPPLY] = or0(m->supply_i);
 	g[JL_S_RPM_STARTER] = m->motor_rpm[0]; g[JL_S_I_STARTER] = m->motor_i[0]; g[JL_S_RPM_PUMP] = m->motor_rpm[1];
 	g[JL_S_I_PUMP] = m->motor_i[1]; g[JL_S_RPM_SEPARATOR] = m->motor_rpm[2]; g[JL_S_I_SEPARATOR] = m->motor_i[2];

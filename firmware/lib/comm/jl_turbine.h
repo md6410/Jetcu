@@ -48,14 +48,19 @@ extern const jl_protocol jl_turbine_can;
 /* ------------------------------------------------------------ CANaerospace */
 
 typedef enum { JL_AS_NODATA = 0, JL_AS_FLOAT = 2, JL_AS_LONG = 3, JL_AS_ULONG = 4, JL_AS_SHORT = 6, JL_AS_USHORT = 7,
-	JL_AS_CHAR = 9, JL_AS_UCHAR = 10, JL_AS_BCHAR = 11 } jl_as_type;
+	JL_AS_BSHORT = 8, JL_AS_CHAR = 9, JL_AS_UCHAR = 10, JL_AS_BCHAR = 11, JL_AS_UCHAR2 = 19, JL_AS_ACHAR4 = 25 } jl_as_type;
 
 typedef struct { uint8_t index, type; uint16_t signal; float scale; } jl_as_register;   /* wire = value * scale */
+typedef struct { uint8_t index, type; uint32_t value; } jl_as_fixed;                   /* registers that never change */
+/* scale 0: sent as in the register. Else a FLOAT register goes out as 16 bits, value * scale. */
+typedef struct { uint8_t index, scale; } jl_as_cyclic;
 
 typedef struct {
 	const jl_as_register *registers;     /* CMD_ signals are written, all others read */
-	const uint8_t *cyclic;               /* registers sent by themselves */
-	uint8_t register_count, cyclic_count;
+	const jl_as_fixed *fixed;
+	const jl_as_cyclic *cyclic;          /* registers sent by themselves */
+	uint8_t register_count, fixed_count, cyclic_count;
+	uint8_t clock;                       /* first of six registers: year, month, day, hour, minute, second; 0: none */
 	uint16_t cyclic_base;                /* identifier of the first cyclic message */
 	uint16_t request[2][2];              /* ranges of request identifiers; the answer has the next one */
 	uint8_t write_service;
@@ -72,6 +77,8 @@ typedef struct {
 	uint16_t period_ms;
 	uint32_t due, last_rx_ms, now_ms, received, sent;
 	float last_fault;
+	uint8_t date[6];                     /* set over the bus, then goes on by itself */
+	uint32_t second_ms;
 } jl_canas;
 
 void jl_canas_init(jl_canas *c, const jl_as_def *def, const jl_proto_io *io, uint8_t node, uint16_t period_ms);

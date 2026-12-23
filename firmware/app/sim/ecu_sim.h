@@ -15,6 +15,8 @@ typedef struct {
 	float rub;                               /* g at half the shaft speed */
 	float bearing;                           /* g of noise */
 	float rc_us;
+	float knob_v;                /* throttle knob at the connector */
+	bool closed;                 /* switch on pin 1 */
 	float battery;                           /* V at rest */
 
 	/* state */

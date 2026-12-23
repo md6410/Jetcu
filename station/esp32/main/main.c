@@ -91,6 +91,7 @@ static void take_bytes(jl_link *l, const uint8_t *d, int n)
 static void can_open(bool on)
 {
 	static const struct { uint32_t kbit; twai_timing_config_t t; } speed[] = {
+		{ 50, TWAI_TIMING_CONFIG_50KBITS() }, { 100, TWAI_TIMING_CONFIG_100KBITS() },
 		{ 125, TWAI_TIMING_CONFIG_125KBITS() }, { 250, TWAI_TIMING_CONFIG_250KBITS() },
 		{ 500, TWAI_TIMING_CONFIG_500KBITS() }, { 800, TWAI_TIMING_CONFIG_800KBITS() }, { 1000, TWAI_TIMING_CONFIG_1MBITS() },
 	};

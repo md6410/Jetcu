@@ -49,7 +49,8 @@ Done on the PC: [library](../firmware/lib/README.md), [ECU program](../firmware/
 2. Converter control, on the converter test board.
 3. Motor control on a small motor at the bench, then with the real starter and pump.
 4. ESP32 program on the module.
-5. Factory document of the TJ100 CAN messages, and a try with a real Swiwin ECU.
+5. TJ100 CAN messages are those of the V6.1 program. Open: meaning of register 45 ("Yr") and of the bits in 70 and 71, real
+   serial numbers. And a try with a real Swiwin ECU.
 
 ## 5. Bench, then engine
 

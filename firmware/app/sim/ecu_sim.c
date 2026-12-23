@@ -77,6 +77,8 @@ void ecu_sim_step(ecu_sim *s, const ecu_settings *p, const ecu_drive *d, float d
 	m->t_motor[2] = sig(s->metal + 2.0f, true);
 	m->fuel_p_v = sig(p->fuel_p_zero_v + s->pump / p->pump_rpm_max * 1.6f, true);
 	m->rc_us = sig(s->rc_us, true);
+	m->throttle_v = sig(s->knob_v, true);
+	m->io_in = s->closed ? ECU_IN_SWITCH : 0;
 	m->oil_pressure = s->separator > 0.5f * p->engine.separator_rpm && p->engine.separator_rpm > 0.0f && !s->oil_dead;
 	m->motor_rpm[0] = d->motor_rpm[0] > 0.0f && !s->starter_dead ? n * p->engine.max_rpm : 0.0f;
 	m->motor_rpm[1] = s->pump;

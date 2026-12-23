@@ -10,7 +10,7 @@ tuning, protocols and the messages to the web station. The same files run in the
 |---|---|
 | `ecu_app.h` | `ecu_init()`, `ecu_step()` 100 times per second, and what goes in and out |
 | `ecu_app.c` | Commands from station, bus, RC signal or analog input; all measured values; saving |
-| `ecu_params.c` | The table of 267 settings and two presets |
+| `ecu_params.c` | The table of 268 settings and two presets |
 | `ecu_tune.c` | Automatic runs, see below |
 | `ecu_link.c` | [Messages to the station](../../docs/STATION_LINK.md) |
 | `sim/` | Simulated engine with faults: imbalance, rubbing, worn bearing, flame-out, lost sensors |
@@ -39,5 +39,12 @@ Results are proposals until they are accepted, and that is only possible with th
   as set.
 - **Air pressure and inlet temperature** correct the fuel limits and the start ramp. If a sensor is lost while running, the last
   correction stays.
+
+## By hand
+
+A knob between pin 4 (10 V) and ground (pin 7) of the aircraft connector, its slider at pin 3. Set the command source to the
+analog input and run the throttle calibration once. The engine starts with one second at full and back to zero, or with a switch
+from pin 1 to ground (`command.switch`); opening that switch stops it. If the ground wire of the knob breaks, the voltage would
+jump up: such a jump is not followed, the engine goes to idle. A broken signal wire also means idle.
 
 STOP is accepted from every source, START only from the chosen one.

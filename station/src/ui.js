@@ -123,7 +123,7 @@ export function control(ecu, p, { bare = false } = {}) {
 }
 const CHOICE = {
   Ignore: 'کاری نکن', Warn: 'فقط هشدار', 'Go to idle': 'برود به دور آرام', 'Stop the engine': 'موتور خاموش شود', 'Six-step (ESC)': 'شش‌پله‌ای (ESC)',
-  Automatic: 'خودکار', Continuous: 'پیوسته', Clamped: 'کم‌کلید', 'Web station': 'ایستگاه وب', 'CAN or serial': 'CAN یا سریال', 'RC signal': 'سیگنال RC', 'Analog input': 'ورودی ولتاژ',
+  Automatic: 'خودکار', Continuous: 'پیوسته', Clamped: 'کم‌کلید', 'Not used': 'استفاده نمی‌شود', 'Opening stops': 'باز شدن: خاموش', 'Closing starts, opening stops': 'بسته شدن: روشن، باز شدن: خاموش', 'Web station': 'ایستگاه وب', 'CAN or serial': 'CAN یا سریال', 'RC signal': 'سیگنال RC', 'Analog input': 'ورودی ولتاژ',
   Off: 'خاموش', 'Own protocol': 'پروتکل خودم',
 };
 export const choice = c => app.lang === 'fa' ? CHOICE[c] || c : c;

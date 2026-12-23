@@ -341,8 +341,9 @@ const char *ecu_tune_accept(ecu_app *a)
 	}
 	case ECU_TUNE_THROTTLE:
 		if ((int)a->active.cmd_source == ECU_SOURCE_ANALOG) {
-			put(a, "command.adc_low", t->value[0] + 0.02f);
-			put(a, "command.adc_high", t->value[1] - 0.02f);
+			float edge = 0.02f * (t->value[1] - t->value[0]);
+			put(a, "command.adc_low", t->value[0] + edge);
+			put(a, "command.adc_high", t->value[1] - edge);
 		} else {
 			put(a, "command.rc_low", t->value[0] + 10.0f);
 			put(a, "command.rc_high", t->value[1] - 10.0f);

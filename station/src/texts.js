@@ -169,9 +169,10 @@ export const PARAMS = {
   'command.source': ['منبع فرمان', 'فقط این منبع می‌تواند موتور را روشن کند. توقف از همه‌جا قبول می‌شود.', 'Command source', 'Only this one can start the engine. STOP is accepted from everywhere.'],
   'command.rc_low': ['کمترین پالس RC', '', 'Lowest RC pulse', ''],
   'command.rc_high': ['بیشترین پالس RC', '', 'Highest RC pulse', ''],
-  'command.rc_start': ['گاز لازم برای استارت با RC', 'یک ثانیه گاز کامل و برگشت به صفر، موتور را روشن می‌کند.', 'RC start position', 'One second at full and back to zero starts the engine.'],
-  'command.adc_low': ['کمترین ولتاژ گاز', '', 'Lowest throttle voltage', ''],
-  'command.adc_high': ['بیشترین ولتاژ گاز', '', 'Highest throttle voltage', ''],
+  'command.rc_start': ['گاز لازم برای استارت با RC یا ولوم', 'یک ثانیه گاز کامل و برگشت به صفر، موتور را روشن می‌کند.', 'Start position of RC or knob', 'One second at full and back to zero starts the engine.'],
+  'command.adc_low': ['ولتاژ ولوم در گاز صفر', 'ولوم بین پایه‌ی ۱۰ ولت و زمین وصل می‌شود. کالیبره‌ی خودکار این را پر می‌کند.', 'Knob voltage at zero throttle', 'The knob sits between the 10 V pin and ground. The calibration fills this in.'],
+  'command.adc_high': ['ولتاژ ولوم در گاز کامل', '', 'Knob voltage at full throttle', ''],
+  'command.switch': ['کلید پایه‌ی ۱', 'کلیدی که پایه‌ی ۱ را به زمین وصل می‌کند. باز شدنش موتور را خاموش می‌کند. بسته شدنش فقط وقتی منبع فرمان ولوم است و ولوم روی صفر است موتور را روشن می‌کند.', 'Switch on pin 1', 'A switch from pin 1 to ground. Opening it stops the engine. Closing it starts the engine only if the knob is the command source and stands at zero.'],
   'command.curve': ['شکل گاز', 'منفی: اول آرام. مثبت: اول تند.', 'Throttle curve', 'Negative is gentle at the start, positive is quick.'],
   'command.timeout_s': ['مهلت قطع ارتباط', 'اگر فرمان این مدت قطع شود، موتور به دور آرام می‌رود.', 'Link timeout', 'Without commands for this long the engine goes to idle.'],
 
@@ -253,6 +254,8 @@ export const BLOCKS = [
 export const SENTENCES = {
   'a value is missing or not positive': 'یک مقدار خالی یا صفر است',
   'start refused: the settings contain an error': 'استارت رد شد: تنظیمات خطا دارد',
+  'start refused: turn the throttle to zero first': 'استارت رد شد: اول ولوم را روی صفر بگذارید',
+  'start refused: the switch is open': 'استارت رد شد: کلید پایه‌ی ۱ باز است',
   'the commands come from another source, see the settings': 'منبع فرمان چیز دیگری است؛ در تنظیمات «منبع فرمان» را ببینید',
   'the engine has to run at idle first': 'اول باید موتور در دور آرام کار کند',
   'motors are measured with the engine off': 'شناسایی موتورها فقط با موتور خاموش انجام می‌شود',

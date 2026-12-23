@@ -23,7 +23,7 @@ sends and receives. A new protocol needs no new code, and a table can also come 
 | Ready in `jl_turbine.h` | Based on | State |
 |---|---|---|
 | `jl_swiwin`: Swiwin "ZK", serial | Swiwin's published program of 2020 | not tried with a real ECU |
-| `jl_tj100` with `jl_canas`: CANaerospace registers | public documents only | register numbers and bit rate **not confirmed** by the factory |
+| `jl_tj100` with `jl_canas`: CANaerospace registers | the owner's V6.1 program: same registers, messages, node 16, 50 kbit/s | not compared with a factory ECU |
 | `jl_turbine_can`: simple messages for own devices, 500 kbit/s | our own | tested on the PC |
 | MAVLink `EFI_STATUS` for autopilots | MAVLink definition | checked against the official Python library |
 

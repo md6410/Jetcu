@@ -9,7 +9,7 @@ ESP32-S3 of board V7 and needs no internet. The page is about 300 KB.
 | Charts | Up to 10 minutes of any value, recording to a file |
 | Vibration | Map over speed, speeds to avoid, comparison with the healthy engine, spectrum |
 | Set-up | Ten steps from the preset to the healthy map, with the automatic runs |
-| Settings | All 267 settings with explanations, curves to drag, import and export |
+| Settings | All 268 settings with explanations, curves to drag, import and export |
 | Protocols | Choice for CAN and serial, editor for own protocols, what is on the wires now |
 | Events, Station | Faults and changes with time; Wi-Fi name and password |
 
