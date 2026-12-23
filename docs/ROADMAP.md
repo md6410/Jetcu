@@ -34,10 +34,17 @@ manual before any profile is used on a real engine.
 
 ## 4. Board V7
 
-Proposal for the power stage: [`BOARD_V7_POWER.md`](BOARD_V7_POWER.md).
+Selected parts and structure: [`BOARD_V7_POWER.md`](BOARD_V7_POWER.md). In this order:
 
-Fix H1 to H17. Needed before the layout: generator voltage at idle and at maximum speed, starter current, the pump and
-separator motors, and the sensors that are really used.
+1. Pin assignment of the RT1064 and schematic.
+2. Converter test board, including the battery disconnection test.
+3. FOC for one pump, then the starter, first against a simulated motor on the PC.
+4. Complete board. It also has to fix H1 to H21.
+
+## Web station (ESP32-S3)
+
+Status, settings and full control over CAN and serial, using the same messages as the factory ECU. It needs the confirmed CAN
+protocol. The page can be built and tested against the engine simulator before the board exists.
 
 ## 5. Bench, then engine
 

@@ -29,6 +29,22 @@ What happens at every power-up:
    loop lowers the duty, which pumps the input higher, which lowers the duty again. It only stops at 10 % duty, ten times the
    battery voltage. The transistors are rated 150 V, and the starter bridge is on the same bus.
 
+### When the battery is disconnected
+
+The owner reports that the low side MOSFET burned whenever the supply on the consumer side was lost suddenly, and that the board only
+survived with the battery connected. The code and circuit explain this:
+
+1. **Almost no output capacitance.** `BUCK_OUT` and +28 have about 50 µF together. Without the battery, 20 A in `L1` lift the
+   output to roughly 45 V to 60 V. `D3` (27 V) and the 40 V pump MOSFETs are on that line.
+2. **The loop answers with the low side.** Above 28 V the code lowers the duty to as little as 10 %, so the low side
+   is on for 90 % of the time. The current reverses through it. The measured value is up to 100 ms old (F5), so this goes on long after
+   the voltage has changed.
+3. **The gate supply collapses.** It comes from the same 28 V line. The FD6288Q blocks only below 4.3 V, but the IPB044N15N5
+   needs about 5.6 V just to switch. In between, a MOSFET is half on and overheats (H20).
+4. **Below 10 V input the low side is switched fully on** (F4), which shorts the output through `L1`.
+
+A battery hides the first three points, because it holds the voltage steady.
+
 ## B. Pump and separator inverters (Q6, Q7): fail at motor start
 
 1. **Both transistors of a half bridge conduct together (H18).** Each gate has 16 Ω and no turn-off diode. With about

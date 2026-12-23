@@ -1,112 +1,168 @@
-# Board V7: power stage proposal
+# Board V7: hardware selection
 
-Requirements from the owner: about 100 V from the generator, 28 V at 30 A for the aircraft plus the pumps, two-phase converter,
-FOC for the pumps and if possible for the starter.
+**A selection on paper, not a tested design.** Losses and currents are calculated, not simulated or measured. MOSFET, inductor,
+gate driver and amplifier data was read in the datasheets. The pin assignment of the RT1064 is the next step and can still
+change details.
 
-**A proposal, not a finished design.** Numbers are calculated, not simulated or measured. Data of the MOSFETs IPB068N20NM6,
-the inductors, the UCC21540 and the MCF8329HS was checked in their datasheets. The LTC7810 and BSC028N06NS data comes from product and
-distributor pages and still has to be checked.
+## Requirements from the owner
 
-## Decisions that depend on the engine
-
-| Question | Why it matters |
-|---|---|
-| At which speed are the 100 V reached, and is it measured with or without load? | Sets every voltage rating. Assumed here: 100 V at 60000 RPM, so 50 V at idle |
-| How much power can the generator give? | 30 A at 28 V is 840 W, plus pumps about 1.1 kW. PBS lists 650 W for the TJ100, which is about 21 A in total after losses |
-| Battery voltage and highest starter current | See "Starting" |
-| Voltage, current, speed and pole pairs of each pump | Sets the pump bridges and the FOC controller |
-
-## Were the old MOSFETs wrong for 100 V?
-
-Partly, and it is not the main reason for the failures (see [`MOSFET_FAILURES.md`](MOSFET_FAILURES.md)).
-
-- Starter and converter: IPB044N15N5, 150 V. At 100 V this leaves too little room for ringing, overspeed and load
-  dump. Use 200 V.
-- Pump and separator: TPHR8504PL, 40 V on the 28 V bus. Too low. Use 60 V, and keep the 28 V bus below 45 V in every case.
-
-New MOSFETs alone would fail as well, as long as the faults in that document are present.
+- Generator: up to 80 V in normal use, 100 V must be allowed at the input.
+- Output: 28 V at 30 A, plus the consumption of the pumps. Starting from a 28 V battery.
+- One i.MX RT1064 controls everything: starter, pump, separator, converter. No motor or converter controller chips.
+- FOC for the pumps and, if possible, the starter. As little heat as possible.
+- The board must survive losing the battery at any moment. V6.1 burned its low side MOSFETs in that case.
+- An ESP32-S3 with a web station, connected by CAN and by serial. On CAN the ECU behaves exactly like the factory one.
 
 ## Structure
 
 ```
-generator/starter <-> bridge, 200 V, FOC <-> 100 V bus -> two-phase buck, own controller -> 28 V bus -> load, battery
-                                               ^                                              |      -> pump bridges, 60 V, FOC
-                                               +-- switched start path with current limit <---+
+                              100 V bus                        28 V bus
+starter/generator <-> bridge <----+----> two-phase converter <----+----> main switch <----> battery, aircraft
+                                  |      (works in both           +----> pump bridge
+                                  |       directions)             +----> separator bridge
+                              capacitors                          +----> 12 V, 5 V, 3.3 V, igniter, valves
 ```
 
-Three changes of principle:
+- **Generating:** the starter bridge rectifies, the converter steps down to 28 V.
+- **Starting:** the converter high sides are held on, so the battery feeds the 100 V bus through the two inductors. This replaces a separate
+  start path. The high sides need a very short pause about every 0.5 ms to recharge their gate supply.
+- **Main switch:** two MOSFETs back to back. If a converter high side fails as a short, this switch keeps 80 V away from the
+  aircraft.
 
-1. **The converter gets its own controller chip and does not depend on firmware.** It limits current in every cycle and
-   never pumps energy back from the battery. The processor only enables it and reads its state.
-2. **The starter gets its own path from the battery.** It no longer runs through body diodes and `L1` (H9).
-3. **Every bridge switches itself off in hardware** on overcurrent, without waiting for software.
+What stays outside the processor is only what a processor cannot do: gate drivers, current amplifiers, comparators and power
+supplies. None of them holds a program or makes a control decision.
 
-## Two-phase converter
+## MOSFETs
 
-Designed for 40 A in total (30 A plus pumps), 20 A per phase, 40 V to 125 V input.
+| Place | Part | Number | Why |
+|---|---|---|---|
+| Starter bridge | IPT025N15NM6, 150 V, 2.5 mΩ | 6 | Lowest conduction loss, which counts during the start |
+| Converter | IPT034N15NM6, 150 V, 3.4 mΩ | 4 | Lowest total loss, because its charges are smaller |
+| Pump, separator | BSC016N06NS, 60 V, 1.6 mΩ | 12 | 60 V instead of 40 V at about the same heat |
+| Main switch | ISC007N06NM6, 60 V, 0.75 mΩ | 2 | About 2 W at 35 A |
 
-| Item | Value | Reason |
+**150 V or 200 V?** An earlier version of this page chose 200 V for a permanent 100 V. With 80 V in normal use, 150 V parts
+are the better choice and stay cooler. The condition is that the bus is limited to 110 V in hardware and the layout keeps
+ringing below about 30 V. This has to be measured on the converter test board.
+
+Estimated converter loss, MOSFETs of both phases, 35 A output, 80 kHz:
+
+| Part | 50 V bus | 80 V bus | 100 V bus |
+|---|---|---|---|
+| **IPT034N15NM6** | 8 W | **11 W** | 13 W |
+| IPT025N15NM6 | 9 W | 13 W | 16 W |
+| IPB044N15N5 (V6.1) | 8 W | 12 W | 14 W |
+| IPT067N20NM6, 200 V | 11 W | 14 W | 17 W |
+
+The old IPB044N15N5 was not a bad part. It failed because of the circuit and the firmware.
+
+## The body diode as three-phase rectifier
+
+| | IPB044N15N5 (V6.1) | IPT025N15NM6 (V7) | Needed at 1 kW |
+|---|---|---|---|
+| Continuous diode current, case at 25 °C | 174 A | 263 A | 13 A at 80 V, 21 A at 50 V |
+| Forward voltage, typical / maximum | 0.86 V / 1.1 V | 0.86 V / 1.0 V | |
+
+Both diodes can do the job. The problem is heat, not strength, so the MOSFET is switched on in parallel while its diode conducts:
+
+| Bus | Diodes only | MOSFETs switched on |
 |---|---|---|
-| Controller | LTC7810: two phases, 4.5 V to 140 V, 150 V maximum, current mode, pulse skipping | Fits the task in one chip. The bus must stay below 140 V |
-| MOSFET, 2 high and 2 low | IPB068N20NM6: 200 V, 6.8 mΩ, 73 nC | One high and one low side per phase, nothing in parallel |
-| Frequency | 100 kHz | At 150 kHz losses rise by about a third |
-| Inductor per phase | Coilcraft AGP4233-223ME: 22 µH, 2.95 mΩ, 32.8 A at 10 % inductance drop, 34 A RMS at 40 °C rise | Ripple 9 A at 100 V, peak 25 A in normal use, so the current limit has to be below 32 A. AGP4233-153ME (15 µH, 45 A) leaves more room at 13 A ripple. Too small: VER2923 and SER2918H with 15 µH or 22 µH |
-| Estimated MOSFET loss | about 28 W at 100 V and 40 A | Needs a heat path to the housing |
-| Input ceramic or film | 20 µF to 40 µF effective at 100 V, rated 200 V or more, at the MOSFETs | Two phases cut the ripple current from about 18 A to 10 A RMS |
-| Input bulk | about 400 µF, 160 V or more | Takes 1 ms of full power after a sudden load drop, from 100 V to 125 V |
-| Output | about 100 µF ceramic plus 1000 µF, 50 V or more | Remaining ripple about 6 A at 100 kHz |
+| 50 V | 31 W | 3 W |
+| 80 V | 19 W | 1 W |
 
-**Overvoltage on the 100 V bus.** A permanent magnet generator cannot be switched off. If the load disappears or the engine
-overspeeds, the bus rises. Above about 125 V, a comparator must act without software: either switch on a brake resistor, or
-short the generator with all three low side MOSFETs. The second needs no extra parts, but only works if the MOSFETs
-can carry the short-circuit current of the generator. A TVS alone is not enough.
+The bridge starts on the diodes and switches the MOSFETs on only above a minimum current, and off again before the current
+reverses. If the processor stops, the diodes carry on.
 
-**If the generator really gives only 650 W,** the output has to be limited to what it can supply, with the battery
-covering the peaks. Two phases of 12 A are then enough, and the inductors become much smaller.
+## Frequencies
 
-## Starter-generator bridge
+All are multiples of 20 kHz, so that current is measured at quiet moments.
 
-| Item | Value |
+| Stage | PWM | Why |
+|---|---|---|
+| Converter | 80 kHz per phase, shifted by half a period | MOSFET loss at 80 V: 9 W at 60 kHz, 11 W at 80 kHz, 13 W at 100 kHz, 18 W at 150 kHz. Below 80 kHz the ripple current gets too large for the inductor |
+| Pump, separator | 40 kHz | The old settings imply up to 2.33 kHz electrical (20000 RPM, 7 pole pairs). 20 kHz would be too coarse |
+| Starter, starting | 20 kHz | Lowest switching loss at high current |
+| Starter, generating | no PWM, once per electrical turn | Lowest loss |
+
+V6.1 ran its motors at 96 kHz, which only produced heat.
+
+## Inductors, capacitors and measurement
+
+| Item | Choice |
 |---|---|
-| MOSFET | 6 x IPB068N20NM6, or the same class in a TOLL package. More in parallel only if the starter current requires it |
-| Gate driver | Half-bridge driver with adjustable dead time, for example 3 x UCC21540 (isolated, 4 A / 6 A, dead time in ns = 10 x resistor in kΩ). Separate on and off resistors |
-| Current | A sensor in each of two phases, plus a comparator to the PWM fault input |
-| Voltage | Dividers for 0 to 150 V. The present input divider (`R4`/`R3`) ends at 113 V, and the back-EMF dividers would give 10 V at 110 V |
-| Control | Own FOC on the RT1064. While generating, the bridge works as a rectifier: about 4 W instead of 22 W in the diodes |
+| Inductors | 2 x Coilcraft AGP4233-223ME, 22 µH, 2.95 mΩ, 32.8 A. At 80 V and 35 A: ripple 10 A, peak 23 A. Current limit 30 A per phase |
+| 100 V bus | At least 30 µF ceramic or film (effective at 100 V, rated 200 V) next to the MOSFETs, plus 2 x 220 µF, 160 V. Ripple current 8 A RMS |
+| 28 V bus | At least 2000 µF low-ESR plus 100 µF ceramic, 50 V. V6.1 had about 50 µF |
+| Each pump bridge | At least 20 µF ceramic plus 470 µF, 50 V, after the fuse |
+| Converter current | 0.5 mΩ per phase on the 28 V side, INA241A |
+| Motor currents | Low side shunts, two or three phases per motor |
+| Bus divider | 100 kΩ / 2.2 kΩ, which reaches 153 V |
+| Gate driver | UCC21540 for all 11 half bridges. It blocks below about 8 V gate supply and sets the dead time with a resistor |
+| Auxiliary supplies | Input rating at least 60 V. The TPSM63603 of V6.1 takes 36 V |
 
-If the firmware stops, the body diodes still rectify, so the generator keeps supplying the converter.
+The FD6288Q is dropped. It only blocks below 4.3 V, while the MOSFETs need more than 6 V to be fully on. In
+between they conduct halfway and burn.
 
-**Starting.** With 100 V at 60000 RPM, the starter itself produces 23 V at 14000 RPM, the speed at which the old settings
-switch it off. A 24 V battery cannot push current into it there. Either the starter is switched off earlier, near 10000 RPM (17 V),
-or it needs a step-up converter. This has to be settled before the layout.
+## Protection without software
 
-## Pump bridges
+Comparators act on the PWM fault inputs of the RT1064, which switch the outputs off without the processor. The four built-in
+comparators are not enough for all of these, so two simple comparator chips are added.
 
-| Option | For | Against |
-|---|---|---|
-| **A. FOC chip per pump, MCF8329HS** (recommended) | Complete sensorless FOC with gate driver, dead time and overcurrent protection. 60 V. The repository already has a driver for its relative MCF8329A | Limit 2.5 kHz electrical |
-| B. Own FOC on the RT1064 | Full control, one code base | Three FOC loops at once, more sensors, and a software fault stops fuel or oil |
+| Event | Reaction |
+|---|---|
+| Overcurrent in a motor or converter phase | That stage off within about 1 µs |
+| Reverse current in the converter while generating | Low side off, so the battery is never pumped into the 100 V bus |
+| 100 V bus above 110 V | Converter off, generator shorted by the three low sides |
+| 28 V bus above 36 V | Same, and main switch open |
+| 12 V gate supply below 10 V | All bridges off, before the gate voltage gets too low |
+| Processor stops | Watchdog reset. Pull-down resistors hold every gate off |
 
-The old settings imply 7 pole pairs and 20000 RPM, which is 2.33 kHz. The MCF8329A (1.8 kHz) would stop at about 15400 RPM. The MCF8329HS
-fits, but with only 7 % margin, so the real pole count must be checked. Whether the existing driver suits the HS version is not
-checked either.
+Shorting the generator only works if the MOSFETs can carry its short-circuit current. That must be measured first.
 
-MOSFETs: 60 V, 2 mΩ to 4 mΩ, gate charge below about 70 nC, for example BSC028N06NS. At each bridge at least 20 µF ceramic
-and 470 µF bulk, after the fuse.
+### Losing the battery
 
-## Order of work
+The converter then supplies the board alone:
 
-1. Answers to the questions at the top.
-2. Schematic of the converter, checked in LTspice with load steps and load drop. Then a **separate converter test board**.
-3. FOC for one pump on an evaluation board of the chip, with the real pump.
-4. Starter FOC against a simulated motor on the PC, then on a bridge with a current-limited supply.
-5. Only then the complete board V7.
+1. The 2000 µF absorb the energy of the inductors. The calculated rise is about 1 V.
+2. Current is only allowed towards the output, so the low side cannot discharge the bus or pump energy back.
+3. The auxiliary supplies run from the 28 V bus, so gate supply and processor stay alive.
+4. If the generator is not running, the 28 V bus falls and all bridges switch off cleanly.
+
+**Acceptance test:** disconnect the battery 100 times at full load, at no load and during a start, without damage.
+
+## ESP32-S3
+
+- Module ESP32-S3-WROOM-1 (N16R8) with its own CAN transceiver on the ECU's CAN bus, and a serial line to the RT1064.
+- It uses the same CAN messages as any other controller, so it can also be connected to a factory ECU.
+- The engine never depends on it. If the ESP32 stops, the RT1064 continues or shuts down by its own rules.
+- The present firmware contains a CANaerospace-style register and message table. Whether it matches the factory ECU is not confirmed.
+  Its bit rate, 50 kbit/s in the code, also needs to be checked.
+
+## Expected heat
+
+About 25 W at 80 V and 35 A: converter MOSFETs 11 W, inductors 2 W plus core loss, rectifier 1 W, both pump bridges about 5 W at
+10 A, main switch 2 W, the rest supplies and shunts. During a start at 100 A, the starter bridge alone takes about 65 W
+for a few seconds. The MOSFETs need a heat path through the board to the aluminium housing.
+
+## Limits to keep in mind
+
+- **Generator power.** 30 A at 28 V plus pumps is about 1 kW. PBS lists 650 W for the TJ100. The hardware can deliver 30 A,
+  but the firmware has to limit the current to what the generator gives.
+- **Starting.** At 80 V for 60000 RPM, the starter produces 19 V at 14000 RPM. That is within reach of a 28 V battery.
+- **One processor for everything** means that a firmware fault stops the pumps too. The protection above keeps it from burning the
+  board, not the engine from stopping.
+
+## Still to be measured on the parts at hand
+
+| Part | Measure |
+|---|---|
+| Starter | Resistance between two wires, voltage and frequency between two wires at a known speed, inductance |
+| Pump, separator | The same, plus current at working pressure |
+| Igniter, valves | Voltage and current |
 
 ## Sources
 
-- [LTC7810](https://www.analog.com/en/products/ltc7810.html)
-- [MCF8329A](https://www.ti.com/product/MCF8329A), [MCF8329HS](https://www.ti.com/product/MCF8329HS)
-- [FD6288](https://shop.mev-elektronik.com/wp-content/uploads/FD6288.pdf), [UCC21540](https://ti.com/lit/pdf/slusde1)
-- [IPB068N20NM6](https://www.mouser.com/datasheet/2/196/Infineon_IPB068N20NM6_DataSheet_v02_00_EN-3398029.pdf)
-- [AGP4233](https://www.coilcraft.com/pdfs/agp4233.pdf), [VER2923](https://www.coilcraft.com/pdfs/ver2923.pdf), [SER2918H-223KL](https://uk.farnell.com/coilcraft/ser2918h-223kl/inductor-22uh-28a-pwr-15mhz/dp/2288918)
+- MOSFETs: [IPT025N15NM6](https://www.infineon.com/ja/part/IPT025N15NM6), [IPT034N15NM6](https://www.infineon.com/assets/row/public/documents/24/49/infineon-ipt034n15nm6-datasheet-cn.pdf),
+  [BSC016N06NS](https://www.infineon.com/assets/row/public/documents/24/49/infineon-bsc016n06ns-datasheet-cn.pdf), [ISC007N06NM6](https://www.infineon.com/assets/row/public/documents/24/49/infineon-isc007n06nm6-datasheet-en.pdf)
+- [AGP4233](https://www.coilcraft.com/pdfs/agp4233.pdf), [UCC21540](https://www.ti.com/lit/gpn/ucc21540), [INA241A](https://www.ti.com/lit/gpn/ina241a), [FD6288](https://shop.mev-elektronik.com/wp-content/uploads/FD6288.pdf)
 - [TJ100, PBS](https://pbs.cz:443/getmedia/3bf0621d-4146-4c90-b8d0-08a875fe6380/PBS_Turbojet-engine_TJ100_EN.pdf.aspx?ext=.pdf)
