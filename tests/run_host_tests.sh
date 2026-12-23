@@ -1,32 +1,62 @@
 #!/usr/bin/env bash
-# Builds and runs the engine logic tests on a PC with gcc and clang.
+# Builds and runs all tests that need no hardware, with gcc and with clang.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
-flags="-std=c99 -O1 -g -Wall -Wextra -Wpedantic -Wshadow -Werror"
 sanitize="-fsanitize=address,undefined -fno-sanitize-recover=all"
+strict="-std=c99 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wdouble-promotion -Werror"
+test_flags="-std=gnu11 -Wall -Wextra -Wshadow -Werror"
 core="firmware/core/jetcu_engine.c firmware/core/jetcu_profile.c firmware/core/profiles/*.c"
+
 echo "== pin assignment of board V7"
 python3 tests/check_pins.py
-
 echo "== schematic of board V7"
 python3 tests/check_schematic.py
-
 echo "== worst-case limits of board V7"
 python3 tests/check_margins.py | grep -E "^!!|problems"
 
-found=0
-for cc in gcc clang; do
-	command -v "$cc" >/dev/null || continue
-	found=1
-	echo "== $cc"
-	# The code for the ECU also has to pass the stricter conversion checks.
-	for f in $core; do "$cc" -std=c99 -Wall -Wextra -Wconversion -Wdouble-promotion -Werror -c "$f" -o "$build/x.o"; done
-	extra=$sanitize
-	echo 'int main(void){return 0;}' > "$build/empty.c"
-	"$cc" $sanitize "$build/empty.c" -o "$build/empty" 2>/dev/null || { extra=""; echo "   (without sanitizers, not installed for $cc)"; }
-	"$cc" $flags $extra -Ifirmware/core tests/host/test_core.c $core -lm -o "$build/test_$cc"
-	"$build/test_$cc"
-done
-[ "$found" = 1 ] || { echo "gcc or clang is needed"; exit 1; }
+# Runs the commands of stdin side by side; shows the last line of each, or all of it if it fails.
+together() {
+	local line pids="" bad=0 n=0 out
+	while read -r line; do
+		n=$((n + 1)); out="$1.$n"
+		( if $line > "$out" 2>&1; then echo "$(basename "${line%% *}"): $(tail -1 "$out")"
+		  else cat "$out"; exit 1; fi ) &
+		pids="$pids $!"
+	done
+	for line in $pids; do wait "$line" || bad=1; done
+	return $bad
+}
+
+with_compiler() {
+	local cc=$1 extra=$sanitize f b="$build/$1"
+	mkdir "$b"
+	# The code for the ECU has to pass stricter checks than the tests.
+	for f in $core $(find firmware/lib -name '*.c'); do
+		"$cc" $strict -Ifirmware/lib -DJL_RT_FAKE -c "$f" -o "$b/x.o"
+	done
+	echo 'int main(void){return 0;}' > "$b/empty.c"
+	"$cc" $sanitize "$b/empty.c" -o "$b/empty" 2>/dev/null || { extra=""; echo "($cc: without sanitizers, not installed)"; }
+	"$cc" $test_flags -O1 -g $extra -Ifirmware/core tests/host/test_core.c $core -lm -o "$b/core"
+	"$cc" $test_flags -O2 -Ifirmware/lib tests/host/test_motor.c firmware/lib/motor/jl_*.c -lm -o "$b/motor"
+	"$cc" $test_flags -O1 -g $extra -Ifirmware/lib tests/host/test_motor.c firmware/lib/motor/jl_*.c -lm -o "$b/motor_safe"
+	"$cc" $test_flags -O2 -DJL_RT_FAKE -Ifirmware/lib tests/host/test_port.c firmware/lib/motor/jl_*.c \
+		firmware/lib/motor/port/rt1064/*.c -lm -o "$b/port"
+	{
+		echo "$b/core"
+		echo "$b/port"
+		for f in math config servo foc angle salient weak catch limits faults ident wrong sixstep; do echo "$b/motor $f"; done
+		for f in math config servo faults wrong catch; do echo "$b/motor_safe $f"; done
+	} | together "$b/out"
+	echo "== $cc: all passed"
+}
+
+compilers=""
+for cc in gcc clang; do command -v "$cc" >/dev/null && compilers="$compilers $cc"; done
+[ -n "$compilers" ] || { echo "gcc or clang is needed"; exit 1; }
+pids=""
+for cc in $compilers; do with_compiler "$cc" & pids="$pids $!"; done
+bad=0
+for p in $pids; do wait "$p" || bad=1; done
+[ $bad = 0 ] && echo "== all tests passed" || { echo "== FAILED"; exit 1; }

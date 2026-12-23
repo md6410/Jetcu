@@ -1,0 +1,144 @@
+/*
+ * Counts how many instructions one control step costs on a Cortex-M7, in QEMU.
+ * Under "-icount shift=0" one instruction takes 1 ns, and the 25 MHz SysTick of the
+ * simulated board therefore counts blocks of 40. Not clock cycles: a real M7 does up
+ * to two instructions per clock, and waits for memory. Run by tests/run_target_tests.sh.
+ */
+#include "motor/jl_motor.h"
+#include <stdint.h>
+extern int main(void);
+extern uint32_t _estack;
+void reset(void)
+{
+	*(volatile uint32_t *)0xE000ED88 = 0xF << 20;
+	__asm volatile("dsb\nisb");
+	main();
+	for (;;)
+		;
+}
+void hang(void)
+{
+	for (;;)
+		;
+}
+__attribute__((section(".vec"), used)) const void *const vec[] = {
+	&_estack, (void *)reset, (void *)hang, (void *)hang, (void *)hang, (void *)hang, (void *)hang};
+static __attribute__((noinline)) int semi(int op, const void *p)
+{
+	register int r0 __asm("r0") = op;
+	register const void *r1 __asm("r1") = p;
+	__asm volatile("bkpt 0xab" : "+r"(r0) : "r"(r1) : "memory", "cc");
+	return r0;
+}
+static void puts_(const char *s) { semi(4, s); }
+static void num(uint32_t n)
+{
+	char b[12];
+	int k = 11;
+	b[k] = 0;
+	do {
+		b[--k] = (char)('0' + n % 10);
+		n /= 10;
+	} while (n);
+	puts_(b + k);
+}
+static void quit(void) { semi(0x18, (void *)0x20026); }
+void *memset(void *p, int c, unsigned n)
+{
+	char *q = p;
+	while (n--)
+		*q++ = (char)c;
+	return p;
+}
+void *memcpy(void *p, const void *s, unsigned n)
+{
+	char *q = p;
+	const char *r = s;
+	while (n--)
+		*q++ = *r++;
+	return p;
+}
+#define V(i) in.i[i]
+static jl_motor m;
+static uint32_t now(void) { return *(volatile uint32_t *)0xE000E018; }
+int main(void)
+{
+	*(volatile uint32_t *)0xE000E014 = 0xFFFFFF;
+	*(volatile uint32_t *)0xE000E018 = 0;
+	*(volatile uint32_t *)0xE000E010 = 5;
+	for (int mode = 0; mode < 2; mode++) {
+		jl_motor_config c;
+		memset(&c, 0, sizeof c);
+		c.mode = (float)mode;
+		c.pole_pairs = 4;
+		c.r = 0.035f;
+		c.ld = c.lq = 22e-6f;
+		c.flux = 0.00085f;
+		c.j = 6e-6f;
+		c.i_max = 25;
+		c.i_brake = 5;
+		c.i_trip = 32;
+		c.v_min = 9;
+		c.v_max = 40;
+		c.duty_max = 0.94f;
+		c.rpm_max = mode ? 18000 : 30000;
+		c.align_s = 0.001f;
+		c.i_start = 10;
+		c.open_accel = 8000;
+		c.open_rpm = 2500;
+		c.open_max_s = 0.5f;
+		c.retries = 2;
+		c.accel = c.decel = 60000;
+		c.speed_bw = 15;
+		c.observer_gain = 1;
+		c.advance_deg = 5;
+		c.start_duty = 0.1f;
+		jl_motor_board b = {25e-6f, 25e-6f, 0.3e-6f, 1.5e-6f, 41.0f, true};
+		jl_motor_init(&m, &c, &b);
+		puts_(m.config_error ? "config bad\n" : "");
+		jl_motor_speed(&m, 8000);
+		jl_motor_sample in;
+		memset(&in, 0, sizeof in);
+		in.vbus = 28;
+		jl_motor_output o;
+		uint32_t worst = 0, sum = 0, n = 0;
+		float th = 0;
+		for (int k = 0; k < 20000; k++) {
+			if (k > 6000 && m.state != JL_MOTOR_RUN) {
+				m.state = JL_MOTOR_RUN;
+				m.fault = 0;
+				m.ctrl = JL_CTRL_SPEED;
+			}
+			float s_, c_;
+			th += 0.05f;
+			if (th > 3.14159f)
+				th -= 6.283185f;
+			jl_sincos(th, &s_, &c_);
+			in.i[0] = 5 * c_;
+			in.i[1] = 5 * (-0.5f * c_ + 0.866f * s_);
+			in.i[2] = -in.i[0] - in.i[1];
+			in.v[0] = 14 + 8 * c_;
+			in.v[1] = 14 + 8 * (-0.5f * c_ + 0.866f * s_);
+			in.v[2] = 14 + 8 * (-0.5f * c_ - 0.866f * s_);
+			uint32_t t0 = now();
+			jl_motor_step(&m, &in, &o);
+			uint32_t d = (t0 - now()) & 0xFFFFFF;
+			if (k > 6010) {
+				sum += d;
+				n++;
+				if (d > worst)
+					worst = d;
+			}
+		}
+		puts_(mode ? "sixstep " : "foc ");
+		puts_("average ");
+		num(sum * 40 / n);
+		puts_(" worst ");
+		num(worst * 40);
+		puts_(" instructions, state ");
+		num((uint32_t)m.state);
+		puts_("\n");
+	}
+	quit();
+	return 0;
+}
