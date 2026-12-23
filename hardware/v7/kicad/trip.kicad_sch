@@ -6,7 +6,7 @@
   (title_block
     (title "Hardware trip, works without any code")
     (date "2026-12-23")
-    (rev "V7 draft 3")
+    (rev "V7 draft 4")
     (company "Jetcu")
     (comment 1 "Not built, not tested. See docs/BOARD_V7_SCHEMATIC.md"))
   (lib_symbols

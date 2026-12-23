@@ -11,7 +11,7 @@ import os
 from sch import Project, Q, box, dump, prop, renumber, symbol, uid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REV, DATE = "V7 draft 3", "2026-12-23"
+REV, DATE = "V7 draft 4", "2026-12-23"
 
 R8, C8, C6 = "Resistor_SMD:R_0805_2012Metric", "Capacitor_SMD:C_0805_2012Metric", "Capacitor_SMD:C_0603_1608Metric"
 C10, C1206, C2220 = "Capacitor_SMD:C_1210_3225Metric", "Capacitor_SMD:C_1206_3216Metric", "Capacitor_SMD:C_2220_5750Metric"
@@ -25,12 +25,18 @@ for l, n in [("Device", "R"), ("Device", "C"), ("Device", "C_Polarized"), ("Devi
              ("Device", "D_Zener"), ("Device", "Thermistor_NTC"), ("Device", "Crystal"), ("Device", "Crystal_GND24"), ("Device", "FerriteBead"),
              ("Diode", "US1D"), ("Diode", "MBR0540"), ("Diode", "SS110"), ("Diode", "BAT54C"), ("Diode", "BAV70"), ("Device", "Polyfuse"), ("Connector", "TestPoint"), ("Transistor_BJT", "BC846"), ("Transistor_FET", "2N7002"),
              ("Amplifier_Current", "INA241A2xD"), ("Comparator", "LMV339"), ("Regulator_Linear", "AP2112K-3.3"),
-             ("Power_Management", "LM5060"), ("Sensor_Temperature", "MAX31856"), ("74xx", "74HC4051"), ("RF_Module", "ESP32-S3-WROOM-1"),
+             ("Power_Management", "LM5060"), ("Sensor_Temperature", "MAX31856"), ("Sensor_Temperature", "MAX31865xAP"), ("74xx", "74HC4051"), ("RF_Module", "ESP32-S3-WROOM-1"),
              ("Power_Protection", "USBLC6-2SC6"), ("Memory_EEPROM", "CAT24C256"),
              ("Connector", "USB_C_Receptacle_USB2.0_16P"), ("Connector_Generic", "Conn_01x01"), ("Connector_Generic", "Conn_01x02"),
-             ("Connector_Generic", "Conn_01x03"), ("Connector_Generic", "Conn_01x06"), ("Connector_Generic", "Conn_01x07"), ("Jumper", "SolderJumper_2_Open"),
+             ("Connector_Generic", "Conn_01x03"), ("Connector_Generic", "Conn_01x06"), ("Connector_Generic", "Conn_01x07"), ("Connector_Generic", "Conn_01x08"), ("Jumper", "SolderJumper_2_Open"),
              ("power", "GND"), ("power", "+3V3"), ("power", "+3.3VA"), ("power", "+5V"), ("power", "+12V"), ("power", "PWR_FLAG")]:
     P.use(symbol(l, n))
+
+# The library calls SDO of the MAX31856 an output. It is off while CS is high, like the one of the MAX31865 on the same line
+for unit in P.sym["MAX31856"]:
+    for pin in unit if isinstance(unit, list) and unit[0] == "symbol" else []:
+        if isinstance(pin, list) and pin[0] == "pin" and ["number", "11"] == [str(x) for x in next(y for y in pin if isinstance(y, list) and y[0] == "number")[:2]]:
+            pin[1] = "tri_state"
 
 
 def fet(kind, new, footprint, table):
@@ -666,7 +672,7 @@ for k, x in ((2, 56), (3, 160), (4, 264)):
 s = P.sheet("analog", "Sensors and memory")
 s.text("Slow signals through one multiplexer", 12, 12, 2.5)
 u = s.add("74HC4051", "74HC4051", 44, 34, prefix="U", fp="Package_SO:TSSOP-16_4.4x5mm_P0.65mm", text=((2, -10, "left"), (4, 11, "left")))
-MUX = ("T_STARTER", "T_CONV", "T_PUMP", "THROTTLE_S", "FUEL_P_S", "T_INLET_S", "MON_12V", "MON_5V")
+MUX = ("T_STARTER", "T_CONV", "T_PUMP", "THROTTLE_S", "FUEL_P_S", "GND", "MON_12V", "MON_5V")
 s.net(u, dict(zip(("13", "14", "15", "12", "1", "5", "2", "4"), MUX)), 2)
 s.net(u, {"3": "MUX_OUT", "11": "MUX_S0", "10": "MUX_S1", "9": "MUX_S2", "6": "GND", "7": "GND", "8": "GND", "16": "+3V3A"}, 1)
 r = s.h(R, "100R", 24, 60, "MUX_OUT", fp=R8)
@@ -696,8 +702,8 @@ ntc(s, 166, 20, "T_PUMP", "At the pump MOSFETs")
 divider(s, 206, 20, "+12V", "MON_12V", rt="39k", rb="10k", c="100n")
 divider(s, 238, 20, "P5V_SENS", "MON_5V", rt="10k", rb="10k", c="100n")
 s.text("Connector to the engine sensors", 12, 78, 2.5)
-j = s.add("Conn_01x07", "Sensors", 26, 92, prefix="J", fp="Connector_JST:JST_XH_B7B-XH-A_1x07_P2.50mm_Vertical", text=((-2, -9, "left"), (-2, 9.5, "left")))
-s.net(j, {"1": "TC_P", "2": "TC_N", "3": "T_INLET", "4": "GND", "5": "FUEL_P", "6": "P5V_SENS", "7": "GND"}, 3)
+j = s.add("Conn_01x08", "Sensors", 26, 92, prefix="J", fp="Connector_JST:JST_XH_B8B-XH-A_1x08_P2.50mm_Vertical", text=((-2, -9, "left"), (-2, 11.5, "left")))
+s.net(j, {"1": "TC_P", "2": "TC_N", "3": "RTD_F", "4": "RTD_P", "5": "RTD_N", "6": "FUEL_P", "7": "P5V_SENS", "8": "GND"}, 3)
 d = s.h("SS110", "SS110", 54, 85, "+5V", flip=True)
 f = s.h("Polyfuse", "0.1A 60V", 63, 85, right="P5V_SENS", prefix="F", fp="Fuse:Fuse_1812_4532Metric")
 s.wire((57, 85), (60, 85))
@@ -707,10 +713,19 @@ s.v(C, "100n 100V", 76, 100, "P5V_SENS", "GND", fp=C1206)
 divider(s, 92, 84, "FUEL_P", "FUEL_P_S", rt="10k", rb="15k", c="100n")
 s.text("Pressure sensor 0 to 5 V", 88, 104)
 s.text("A cable shorted to 28 V or to ground stops here.\nMON_5V measures the voltage that the sensor really gets.", 238, 40)
-s.v(R, "10k", 126, 86, "+3V3A", "T_INLET", fp=R8)
-s.h(R, "10k", 146, 86, "T_INLET", "T_INLET_S", fp=R8)
-s.v(C, "100n", 166, 90, "T_INLET_S", "GND", fp=C8)
-s.text("Inlet air: 10k NTC assumed. Change the 10k when the\nsensor of the engine is known.", 122, 104)
+s.text("Inlet air: low resistance sensor (as PT100)", 114, 48, 2.5)
+u = s.add("MAX31865xAP", "MAX31865AAP+", 164, 88, prefix="U", fp="Package_SO:SSOP-20_5.3x7.2mm_P0.65mm")
+s.net(u, {"1": None, "2": "+3V3", "3": "TC_AVDD", "4": "RTD_BIAS", "5": "RTD_BIAS", "6": "RTD_REF", "7": "RTD_REF", "8": "RTD_F", "9": "RTD_F", "10": "RTD_P", "11": "RTD_N", "12": "RTD_N",
+          "13": "GND", "14": "SPI2_MOSI", "15": "SPI2_SCK", "16": "RTD_CS", "17": "SPI2_MISO", "18": "GND", "19": "GND"}, 2)
+P.open.add((u.ref, "20"))
+s.v(R, "1k 0.1%", 118, 68, "RTD_BIAS", "RTD_REF", fp=R8)
+s.v(C, "100n", 132, 68, "RTD_P", "RTD_N", fp=C8)
+s.h("SolderJumper_2_Open", "Two wires", 124, 82, "RTD_F", "RTD_P", prefix="JP", fp="Jumper:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm")
+s.v(R, "10k", 146, 68, "RTD_F", "RTD_P", fp=R8)
+s.v(C, "100n", 118, 97, "+3V3", "GND", fp=C8)
+s.v(C, "100n", 130, 97, "TC_AVDD", "GND", fp=C8)
+s.v(R, "10k", 142, 97, "+3V3", "RTD_CS", fp=R8)
+s.text("Less than 2 mA, and only while measuring. Jumper closed: two wires.\nOpen: three wires, two of them at the same end (RTD_F, RTD_P).", 114, 52)
 s.text("Exhaust gas thermocouple, with cold junction and fault detection", 190, 50, 2.5)
 u = s.add("MAX31856", "MAX31856MUD+", 252, 80, prefix="U", text=((6, -12.6, "left"), (6, -11, "left")))
 s.net(u, {"4": "TC_PF", "3": "TC_NF", "2": "TC_NF", "5": "TC_AVDD", "8": "+3V3", "1": "GND", "14": "GND", "7": None, "13": None, "9": "TC_CS", "10": "SPI2_SCK", "11": "SPI2_MISO", "12": "SPI2_MOSI"}, 2)
@@ -728,8 +743,9 @@ flag(s, 296, 100, "TC_AVDD")
 s.text("Use a probe whose junction is insulated from its sheath.", 190, 55)
 s.text("Clamps and ESD protection", 92, 158, 2.5)
 clamp(s, 112, 174, "BAV70", "THROTTLE_S", "FUEL_P_S", "+3V3A")
-clamp(s, 158, 174, "BAV70", "T_INLET_S", "MON_5V", "+3V3A")
-esd(s, 204, 170, "T_INLET", "FUEL_P")
+clamp(s, 158, 174, "BAV70", "MON_5V", "MON_5V", "+3V3A")
+esd(s, 204, 170, "RTD_F", "RTD_P")
+esd(s, 76, 172, "RTD_N", "FUEL_P")
 s.text("Motion sensor", 12, 118, 2.5)
 u = s.add("ICM-42688-P", "ICM-42688-P", 46, 134, prefix="U")
 s.net(u, {"12": "ICM_CS", "13": "ICM_SCK", "14": "ICM_MOSI", "1": "ICM_MISO", "9": "ICM_INT", "4": None, "8": "ICM_VCC", "5": "ICM_VCC", "6": "GND"}, 2)
@@ -949,6 +965,7 @@ ORDER = {
     "2.2u 250V": "X7T or X7R. At 100 V at least 1.2 uF must remain", "10u 50V": "X7R. At 28 V at least 4 uF must remain", "4.7u 100V": "X7R",
     "470u 50V": "Low ESR, 105 C, 5000 h or more, ripple current 2 A or more", "220u 160V": "105 C, 5000 h or more", "100u 63V": "Low ESR, 105 C",
     "7A": "6125, 63 V or more, breaking capacity 100 A or more", "0.1A 60V": "Resettable fuse, 1812, 0.1 A hold, 60 V", "600R 1A": "600 Ohm at 100 MHz, 1 A",
+    "1k 0.1%": "0.1 %, 25 ppm/K or better: it is the reference of the inlet temperature", "MAX31865AAP+": "SSOP-20, -40 to 125 C",
     "4.7p": "C0G", "10p": "C0G", "100p": "C0G", "100p C0G": "C0G", "4.7u VLCF5028T-4R7N1R5-2": "Footprint of V6.1, the one named here is a placeholder",
     "UCC21540DW": "UCC21540DWR, the 8 V version. Not UCC21540A", "TPS2553DBVR": "Not TPS2553DBVR-1, which stays off after an overload", "1n C0G": "C0G", "10n C0G": "C0G", "10k NTC": "10 k at 25 C, B 3435 or as in the firmware table, 125 C",
 }

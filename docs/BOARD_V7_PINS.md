@@ -26,7 +26,7 @@ Routing for the hardware trip: TRIP_ST, TRIP_FP, TRIP_SP, TRIP_BK go to FAULT0 o
 | Debug | DBG_TX `K14`, DBG_RX `L14`, SWDIO `E14`, SWDCLK `F12` | As on V6.1, so the serial loader in the boot ROM keeps working |
 | Outputs | FUEL_VALVE `A7`, IGNITION `C7`, MAIN_SW_EN `C13`, GATE_12V_EN `B12`, PRECHARGE `M11`, RPM_OUT `D11`, WDOG_B `D14` | `A7` and `C7` were swapped at the pads on V6.1 (H6) |
 | Inputs | SW_IN `L5`, FUSE_FP `B14`, FUSE_SP `B13`, FUSE_VALVE `A13`, FUSE_IGN `F1`, PG_3V3 `H1`, PG_5V `B1`, PG_12V `C14` | As on V6.1 |
-| SPI2 | SPI2_SCK `L4`, SPI2_MOSI `P3`, SPI2_MISO `N4`, SPI2_CS `L3`, TC_CS `E12` | Thermocouple converter with fault detection (H15, H16) |
+| SPI2 | SPI2_SCK `L4`, SPI2_MOSI `P3`, SPI2_MISO `N4`, SPI2_CS `L3`, TC_CS `E12`, RTD_CS `D13` | Thermocouple converter with fault detection (H15, H16), converter for the resistance sensor in the inlet |
 | IMU | ICM_SCK `J4`, ICM_CS `J3`, ICM_MOSI `J1`, ICM_MISO `K1`, ICM_INT `C11` | Only the interrupt moves |
 | I2C | I2C2_SDA `P4`, I2C2_SCL `P5`, EE_SDA `N3`, EE_SCL `P2` | Power monitor, pressure sensor, EEPROM |
 | LED | LED `A5` | As on V6.1 |
@@ -87,7 +87,7 @@ be measured.
 
 ## Slow analog inputs (AN_MUX)
 
-Temperature of starter bridge, converter and pump bridges, throttle, fuel pressure, inlet temperature, 12 V and 5 V.
+Temperature of starter bridge, converter and pump bridges, throttle, fuel pressure, ground, 12 V and 5 V.
 
 ## Measuring times
 

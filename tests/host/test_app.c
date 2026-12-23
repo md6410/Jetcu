@@ -391,6 +391,9 @@ static void test_others(void)
 	/* thin air: corrected by the pressure sensor */
 	fresh(); s.air_pa = 70000; s.air_c = -5; start(); old = m.egt.value; CHECK(old < 760);
 	throttle = 1; run(20); NEAR(m.rpm.value, 150000, 2000); NEAR(a.sig[JL_S_ALTITUDE], 3000, 60);
+	NEAR(a.sig[JL_S_T_INLET], -5, 0.1);
+	/* the wire of the inlet sensor breaks: the engine keeps running, the value is not used */
+	s.inlet_lost = true; run(1); CHECK(!a.in.air_c.valid); CHECK(a.sig[JL_S_T_INLET] == 0); CHECK(a.engine.mode == JC_RUN);
 }
 
 /* Rubbish from the network must not break anything or start the engine */

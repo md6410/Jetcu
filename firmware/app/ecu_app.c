@@ -478,7 +478,7 @@ static void publish(ecu_app *a, const ecu_measure *m, float dt)
 	g[JL_S_SETPOINT] = a->engine.mode == JC_RUN ? a->engine.target : 0.0f;
 	g[JL_S_THROTTLE] = 100.0f * a->in.throttle; g[JL_S_FUEL] = 100.0f * a->out.fuel;
 	g[JL_S_PHASE] = (float)phase(a); g[JL_S_FAULT] = (float)a->engine.trip; g[JL_S_START_BLOCK] = (float)a->engine.start_block;
-	g[JL_S_T_INLET] = or0(m->t_inlet); g[JL_S_T_STARTER] = or0(m->t_motor[0]); g[JL_S_T_PUMP] = or0(m->t_motor[1]);
+	g[JL_S_T_INLET] = or0(a->in.air_c); g[JL_S_T_STARTER] = or0(m->t_motor[0]); g[JL_S_T_PUMP] = or0(m->t_motor[1]);
 	g[JL_S_T_CONVERTER] = or0(m->t_converter); g[JL_S_T_BOARD] = or0(m->t_board);
 	g[JL_S_P_AMBIENT] = 0.001f * or0(m->air_pa); g[JL_S_ALTITUDE] = m->air_pa.valid ? jl_air_altitude(jl_max(m->air_pa.value, 20000.0f)) : 0.0f;
 	g[JL_S_AIR_FACTOR] = a->engine.air_fuel;
@@ -550,6 +550,18 @@ static jc_signal scaled(jc_signal s, float gain, float offset)
 	return s;
 }
 
+/* Broken wire and short circuit give a temperature that no inlet has */
+static jc_signal inlet(jc_signal ohm, const ecu_settings *s)
+{
+	jc_signal t = { 0.0f, false };
+
+	if (ohm.valid && jl_finite(ohm.value)) {
+		t.value = jl_rtd_celsius(ohm.value, s->rtd_r0, s->rtd_a, s->rtd_b) + s->inlet_offset;
+		t.valid = t.value > -70.0f && t.value < 100.0f;
+	}
+	return t;
+}
+
 void ecu_step(ecu_app *a, const ecu_measure *m, uint32_t now_ms, ecu_drive *d)
 {
 	static const ecu_drive nothing;
@@ -570,7 +582,7 @@ void ecu_step(ecu_app *a, const ecu_measure *m, uint32_t now_ms, ecu_drive *d)
 	a->in.pump_fault = m->motor_fault[1];
 	a->in.separator_fault = m->motor_fault[2];
 	a->in.air_pa = scaled(m->air_pa, 1.0f, s->air_offset_pa);
-	a->in.air_c = m->t_inlet;                /* the pressure sensor only knows the temperature of the board */
+	a->in.air_c = inlet(m->r_inlet, s);                /* the pressure sensor only knows the temperature of the board */
 	a->in.vibration = s->vibe_on > 0.5f ? (a->vibe.state >= JL_VIBE_TRIP_LEVEL ? 2 : (a->vibe.state != JL_VIBE_GOOD)) : 0;
 	a->in.hold_rpm = a->in.fuel_offset = 0.0f;
 

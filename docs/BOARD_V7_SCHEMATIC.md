@@ -25,7 +25,7 @@ Altium or is continued by hand in KiCad, the script is retired.
 
 | Check | Result |
 |---|---|
-| `python3 tests/check_schematic.py`: netlist read by KiCad against the intended connections and `pins.csv` | 838 parts, 2340 pins, no difference |
+| `python3 tests/check_schematic.py`: netlist read by KiCad against the intended connections and `pins.csv` | 844 parts, 2371 pins, no difference |
 | Electrical rules check of KiCad 7.0.11, run in the program | 0 errors, 0 warnings |
 | The same check on damaged copies of the drawing (wires removed, signals exchanged) | 24 of 24 found |
 | `python3 tests/check_margins.py`: limits recalculated from the values in the schematic, worst case | 0 problems |
@@ -42,6 +42,7 @@ They find wrong connections and wrong values of the limits. They do not find a w
 | 74HC4051, 2 pieces | Slow signals, phase voltages of pump and separator |
 | TPS3823-33 | Reset at 2.93 V and by the watchdog. Replaces two chips of V6.1 |
 | MAX31856 | Thermocouple with cold junction and broken wire detection |
+| MAX31865 | Inlet air: low resistance sensor, two or three wires. 1 kΩ 0.1 % reference |
 | AP2112K-3.3 | Clock domain of the processor |
 | TPS2553 | Current limit for the supply of the ESP32 |
 | ESD2CAN36, BAT54C, BAV70 | Protect the connector lines against 28 V and static discharge |
@@ -104,6 +105,11 @@ blown fuse, or the main switch open, which opens in exactly this fault.
    The TPH1R306PL comes in two packages, SOP Advance and SOP Advance(N), with slightly different pads. The TPHR8504PL of V6.1 must be checked against the one that is bought.
 3. **100 V ceramics.** 26 x 2.2 µF, 250 V. How much remains at 100 V has to be read in the datasheet of the part that is bought. At least 30 µF are needed.
 4. **Precharge resistors.** 2 x 47 Ω, 2512. Each takes about 1 J in half a second. The part that is bought must allow this pulse.
-5. **Inlet temperature and fuel pressure sensors** are assumed (10 kΩ NTC, 0 to 5 V). The real sensors of the engine are not known.
+5. **Fuel pressure sensor** is assumed (0 to 5 V).
+   **Inlet air sensor** (owner: low resistance, linear, must get little current): 1 kΩ in series limits the current to less than 2 mA, and the firmware
+   switches it on for 80 ms per second. 10 to 800 Ω fit; a PT100 is the standard setting. Its resistance at a known temperature is still needed.
+   Jumper JP1001 closed for two wires, open for three. Wiring, limits and
+   registers were compared with the MAX31865 datasheet (rev. 3): three-wire circuit, reference 350 Ω to 10 kΩ, inputs protected up to ±45 V. 10 kΩ between
+   RTD_F and RTD_P keep the value right when the RTD_P wire breaks.
 6. **Battery cable fuse.** About 60 A, outside the board.
 7. **Starting through the converter.** The high sides need a 2 µs low side pulse about every millisecond. To be proven on the converter test board.

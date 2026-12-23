@@ -1,6 +1,7 @@
 /*
- * Drivers without hardware access of their own: ICM-42688-P (acceleration, SPI) and
- * BMP390 / BMP390L (air pressure, I2C or SPI). The program gives two functions that
+ * Drivers without hardware access of their own: ICM-42688-P (acceleration, SPI),
+ * BMP390 / BMP390L (air pressure, I2C or SPI) and MAX31865 (PT100 and other resistance
+ * temperature sensors, SPI). The program gives two functions that
  * read and write registers. Written from the data sheets, NOT TRIED on real parts.
  */
 #ifndef JL_SENSORS_H
@@ -31,6 +32,20 @@ bool jl_bmp390_start(const jl_reg_bus *bus, jl_bmp390 *c);
 void jl_bmp390_calibration(jl_bmp390 *c, const uint8_t raw[21]);
 void jl_bmp390_convert(const jl_bmp390 *c, uint32_t raw_p, uint32_t raw_t, float *pascal, float *celsius);
 bool jl_bmp390_read(const jl_reg_bus *bus, const jl_bmp390 *c, float *pascal, float *celsius);
+
+/* --------------------------------------------------------------- MAX31865 */
+/* The sensor gets current only during a measurement, about 80 ms, so that it does not
+ * warm itself. Never waits. Always the three-wire setting; a sensor with two wires has
+ * both "force" and "sense +" at the same wire. SPI mode 1 or 3, write address = 0x80 + register.
+ * A sensor against ground cannot be told from a good one. */
+typedef struct { uint8_t step; float t, ohm, age_s; bool good; } jl_max31865;
+
+/* rref: reference resistor in ohm. period_s: from one measurement to the next.
+ * True when a new value was read. good: the value can be used, age_s is its age. */
+bool jl_max31865_step(const jl_reg_bus *bus, jl_max31865 *m, float rref, float period_s, float dt);
+
+/* R = r0 * (1 + a T + b T^2); b = 0 for a linear sensor. PT100: 100, 3.9083e-3, -5.775e-7 */
+float jl_rtd_celsius(float ohm, float r0, float a, float b);
 
 /* -------------------------------------------------------------------- air */
 /* Holds the last good value, and says whether it can be trusted. */

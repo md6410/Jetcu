@@ -37,6 +37,7 @@ typedef struct {
 	float out_v, out_i_max, out_i_reverse;   /* 28 V output of the converter */
 
 	float rpm_pulses, rpm_filter_ms, egt_offset, egt_gain, battery_gain, generator_gain;
+	float rtd_r0, rtd_a, rtd_b, inlet_offset; /* resistance sensor in the inlet air */
 	float ntc_r25, ntc_beta, ntc_pullup, fuel_p_zero_v, fuel_p_bar_per_v, air_offset_pa;
 
 	float cmd_source, cmd_rc_low, cmd_rc_high, cmd_rc_start, cmd_adc_low, cmd_adc_high, cmd_curve, cmd_timeout_s, cmd_switch;
@@ -62,7 +63,8 @@ typedef enum { ECU_IDENT_NONE = 0, ECU_IDENT_BUSY, ECU_IDENT_DONE, ECU_IDENT_FAI
 typedef struct {
 	jc_signal rpm, egt;
 	jc_signal battery_v, generator_v, supply_i;
-	jc_signal t_inlet, t_board, t_motor[ECU_MOTORS], t_converter;
+	jc_signal r_inlet;                       /* resistance of the inlet sensor in ohm */
+	jc_signal t_board, t_motor[ECU_MOTORS], t_converter;
 	jc_signal air_pa, air_c, fuel_p_v, throttle_v, rc_us;    /* throttle_v: at the connector, 0 to 10 V */
 	bool oil_pressure;
 	float motor_rpm[ECU_MOTORS], motor_i[ECU_MOTORS];

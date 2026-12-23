@@ -159,6 +159,8 @@ static const entry table[] = {
 	NUM("sensor.rpm_pulses", "", rpm_pulses, 1, 0.1f, 100, S), NUM("sensor.rpm_filter_ms", "ms", rpm_filter_ms, 5, 0, 200, S | A),
 	NUM("sensor.egt_offset", "C", egt_offset, 0, -100, 100, S), NUM("sensor.egt_gain", "", egt_gain, 1, 0.5f, 2, S | A),
 	NUM("sensor.battery_gain", "", battery_gain, 1, 0.8f, 1.2f, S), NUM("sensor.generator_gain", "", generator_gain, 1, 0.8f, 1.2f, S),
+	NUM("sensor.rtd_r0", "ohm", rtd_r0, 100, 10, 800, S), NUM("sensor.rtd_a", "1/K", rtd_a, 3.9083e-3f, 1e-3f, 1e-2f, S),
+	NUM("sensor.rtd_b", "1/K2", rtd_b, -5.775e-7f, -5e-6f, 5e-6f, S | A), NUM("sensor.inlet_offset", "C", inlet_offset, 0, -30, 30, S),
 	NUM("sensor.ntc_r25", "ohm", ntc_r25, 10000, 100, 1000000, S), NUM("sensor.ntc_beta", "K", ntc_beta, 3435, 1000, 6000, S),
 	NUM("sensor.ntc_pullup", "ohm", ntc_pullup, 10000, 100, 1000000, S | A),
 	NUM("sensor.fuel_p_zero", "V", fuel_p_zero_v, 0.5f, 0, 5, S), NUM("sensor.fuel_p_gain", "bar/V", fuel_p_bar_per_v, 2.5f, 0, 100, S),

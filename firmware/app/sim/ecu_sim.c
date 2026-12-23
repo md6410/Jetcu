@@ -67,7 +67,7 @@ void ecu_sim_step(ecu_sim *s, const ecu_settings *p, const ecu_drive *d, float d
 	m->generator_v = sig(s->generator_dead ? 0.0f : 80.0f * n, true);
 	m->battery_v = sig(d->converter && !s->generator_dead ? p->out_v : s->battery - 0.03f * amps, true);
 	m->supply_i = sig(amps, true);
-	m->t_inlet = sig(s->air_c, true);
+	m->r_inlet = sig(p->rtd_r0 * (1.0f + s->air_c * (p->rtd_a + p->rtd_b * s->air_c)), !s->inlet_lost);
 	m->air_pa = sig(s->air_pa + 4.0f * rnd(s), true);
 	m->air_c = sig(s->air_c + 12.0f, true);
 	m->t_board = sig(s->metal, true);

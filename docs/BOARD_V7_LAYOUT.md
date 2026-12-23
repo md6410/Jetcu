@@ -3,8 +3,8 @@
 For the owner, who draws the board. Schematic: [`hardware/v7/jetcu_v7.pdf`](../hardware/v7/jetcu_v7.pdf). Parts and what to buy: [`hardware/v7/bom.csv`](../hardware/v7/bom.csv).
 The numbers are engineering estimates, not measured on a board.
 
-**Into Altium:** File > Import Wizard > KiCad, project `hardware/v7/kicad/jetcu_v7.kicad_pro`. This was not tried here. Afterwards compare the number of parts (838) and nets
-(429) with [`intended_nets.csv`](../hardware/v7/kicad/intended_nets.csv). Take the footprints from V6.1 wherever the part is the same, they are proven.
+**Into Altium:** File > Import Wizard > KiCad, project `hardware/v7/kicad/jetcu_v7.kicad_pro`. This was not tried here. Afterwards compare the number of parts (844) and nets
+(433) with [`intended_nets.csv`](../hardware/v7/kicad/intended_nets.csv). Take the footprints from V6.1 wherever the part is the same, they are proven.
 
 ## Before placing
 
@@ -77,6 +77,7 @@ All parts with a large loss (IPT067N20NM6, TPH1R306PL, inductors, 2512 shunts) b
 - Take three separate branches from the output of the 3.3 V module: processor, ferrite of +3V3A, ESP32.
 - RT1064: one small ceramic at every supply ball group from the other side. The 4.7 µH and its capacitors within 10 mm. Crystals within 5 mm, ground below, no other line there.
 - MAX31856 and its connector away from anything warm: its cold junction is measured in the chip. Also away from the 12 V module.
+- MAX31865: the 1 kΩ reference and the 100 nF across the sensor directly at the chip. RTD_F, RTD_P and RTD_N side by side to the connector.
 - ICM-42688-P in a calm corner near a mounting hole. Not next to inductors.
 - BMP390L away from heat. The housing needs a small hole.
 

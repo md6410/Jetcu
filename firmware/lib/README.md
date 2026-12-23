@@ -9,7 +9,7 @@ Only `port/` knows a certain microcontroller.
 | `motor/` | Brushless motor control: FOC or six-step (ESC), without position sensor, with motor identification | `base` |
 | `comm/` | Protocols as tables for CAN and serial, ready ones for turbines, frames with check value | `base` |
 | `param/` | Table of settings with limits, and safe storage in two places | `comm` |
-| `sense/` | Vibration of a machine with one shaft, drivers for ICM-42688-P and BMP390 | `base` |
+| `sense/` | Vibration of a machine with one shaft, drivers for ICM-42688-P, BMP390 and MAX31865 | `base` |
 | `motor/port/rt1064/` | Runs up to four motors on an i.MX RT1060 / RT1064 | `motor` |
 
 Build with `-I firmware/lib` and compile the `.c` files of the folders you use.

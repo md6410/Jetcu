@@ -10,7 +10,7 @@
 typedef struct {
 	/* can be changed at any time */
 	float air_pa, air_c, load;               /* load: extra resistance, 0 normal */
-	bool no_light, flame_out, starter_dead, pump_dead, rpm_lost, egt_lost, oil_dead, generator_dead;
+	bool no_light, flame_out, starter_dead, pump_dead, rpm_lost, egt_lost, inlet_lost, oil_dead, generator_dead;
 	float imbalance;                         /* 1 = healthy */
 	float rub;                               /* g at half the shaft speed */
 	float bearing;                           /* g of noise */

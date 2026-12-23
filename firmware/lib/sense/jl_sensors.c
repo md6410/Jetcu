@@ -126,3 +126,71 @@ void jl_air_update(jl_air *a, bool valid, float pascal, float celsius, float dt)
 			a->good = false;
 	}
 }
+
+/* --------------------------------------------------------------- MAX31865 */
+#define RTD_IDLE 0x11u           /* three wires, 50 Hz filter, no current */
+#define RTD_BIAS 0x80u
+#define RTD_ONCE 0x20u
+#define RTD_CLEAR 0x02u
+
+bool jl_max31865_step(const jl_reg_bus *b, jl_max31865 *m, float rref, float period_s, float dt)
+{
+	uint8_t d[2], c = 0;
+	uint32_t raw;
+	bool ok = true, got = false;
+
+	m->t += dt;
+	m->age_s += dt;
+	switch (m->step) {
+	case 0:                                  /* current on */
+		ok = b->write(b->ctx, 0x00, RTD_IDLE | RTD_CLEAR | RTD_BIAS);
+		m->t = 0.0f;
+		m->step = 1;
+		break;
+	case 1:
+		if (m->t < 0.010f)
+			break;
+		ok = b->write(b->ctx, 0x00, RTD_IDLE | RTD_BIAS | RTD_ONCE);
+		m->t = 0.0f;
+		m->step = 2;
+		break;
+	case 2:
+		if (m->t < 0.070f)
+			break;
+		ok = b->read(b->ctx, 0x00, &c, 1) && b->read(b->ctx, 0x01, d, 2);
+		ok = b->write(b->ctx, 0x00, RTD_IDLE) && ok;
+		ok = ok && c == (RTD_IDLE | RTD_BIAS);   /* finished, and the chip was not reset */
+		if (ok) {
+			raw = (uint32_t)d[0] << 8 | d[1];
+			ok = !(raw & 1u) && raw > 0x0100u && raw < 0xFE00u;    /* fault, short circuit, broken wire */
+			if (ok) {
+				m->ohm = (float)(raw >> 1) * rref / 32768.0f;
+				m->age_s = 0.0f;
+				got = true;
+			}
+			m->good = ok;
+		} else {
+			m->good = false;
+		}
+		m->t = 0.0f;
+		m->step = 3;
+		return got;
+	default:
+		if (m->t >= period_s - 0.080f)
+			m->step = 0;
+		break;
+	}
+	if (!ok) {
+		m->good = false;
+		m->t = 0.0f;
+		m->step = 3;
+	}
+	return false;
+}
+
+float jl_rtd_celsius(float ohm, float r0, float a, float b)
+{
+	float c = ohm / r0 - 1.0f, root = a * a + 4.0f * b * c;
+
+	return 2.0f * c / (a + jl_sqrt(jl_max(root, 0.0f)));
+}

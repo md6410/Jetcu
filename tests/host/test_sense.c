@@ -137,6 +137,56 @@ static bool rd(void *c, uint8_t r, uint8_t *d, uint16_t n)
 static bool wr(void *c, uint8_t r, uint8_t v) { (void)c; reg[r] = v; return !dead; }
 static void wt(void *c, uint32_t ms) { (void)c; (void)ms; }
 
+/* MAX31865 with a sensor of real_ohm at 1000 ohm. The result comes 65 ms after the start */
+static struct { uint8_t cfg; float ohm; int bias_steps, writes; bool dead, reset; } rtd;
+static bool rtd_rd(void *c, uint8_t r, uint8_t *d, uint16_t n)
+{
+	uint32_t v = (uint32_t)jl_clamp(rtd.ohm * 32768.0f / 1000.0f + 0.5f, 0.0f, 32767.0f) << 1;
+	(void)c;
+	if (rtd.dead) { memset(d, 0, n); return true; }      /* nobody drives the line */
+	if (r == 0 && n == 1) d[0] = rtd.reset ? 0 : (uint8_t)(rtd.cfg & ~0x22u);
+	else if (r == 1 && n == 2) { d[0] = (uint8_t)(v >> 8); d[1] = (uint8_t)v; }
+	else return false;
+	return true;
+}
+static bool rtd_wr(void *c, uint8_t r, uint8_t v) { (void)c; if (r) return false; rtd.cfg = v; rtd.writes++; return true; }
+
+static int rtd_run(jl_max31865 *m, float seconds)
+{
+	jl_reg_bus bus = { 0, rtd_rd, rtd_wr, wt };
+	int got = 0, k, n = (int)(seconds * 1000.0f);
+	for (k = 0; k < n; k++) {
+		got += jl_max31865_step(&bus, m, 1000.0f, 1.0f, 0.001f);
+		rtd.bias_steps += (rtd.cfg & 0x80u) != 0;
+	}
+	return got;
+}
+
+static void test_rtd(void)
+{
+	jl_max31865 m = { 0 };
+	float t;
+
+	/* platinum, IEC 60751 */
+	NEAR(jl_rtd_celsius(100.0f, 100, 3.9083e-3f, -5.775e-7f), 0, 1e-4);
+	NEAR(jl_rtd_celsius(119.40f, 100, 3.9083e-3f, -5.775e-7f), 50, 0.02);
+	NEAR(jl_rtd_celsius(138.51f, 100, 3.9083e-3f, -5.775e-7f), 100, 0.02);
+	NEAR(jl_rtd_celsius(84.27f, 100, 3.9083e-3f, -5.775e-7f), -40, 0.05);
+	NEAR(jl_rtd_celsius(55.0f, 50, 4e-3f, 0), 25, 1e-4);    /* linear */
+	for (t = -60; t <= 100; t += 7) NEAR(jl_rtd_celsius(100 * (1 + t * (3.9083e-3f - 5.775e-7f * t)), 100, 3.9083e-3f, -5.775e-7f), t, 0.01);
+
+	rtd.ohm = 107.79f;
+	CHECK(rtd_run(&m, 10) == 10); CHECK(m.good); NEAR(m.ohm, 107.79, 0.02); CHECK(m.age_s < 1.1f);
+	CHECK(rtd.bias_steps > 700 && rtd.bias_steps < 900);    /* current for 8 % of the time */
+	CHECK((rtd.cfg & 0x80u) == 0 && (rtd.cfg & 0x10u));
+	rtd.ohm = 1e9f; CHECK(rtd_run(&m, 3) == 0); CHECK(!m.good);           /* broken wire */
+	rtd.ohm = 0.5f; CHECK(rtd_run(&m, 3) == 0); CHECK(!m.good);           /* short circuit */
+	rtd.ohm = 100; CHECK(rtd_run(&m, 3) >= 2); CHECK(m.good);             /* recovers */
+	rtd.dead = true; CHECK(rtd_run(&m, 3) == 0); CHECK(!m.good); rtd.dead = false;
+	rtd.reset = true; CHECK(rtd_run(&m, 3) == 0); CHECK(!m.good); rtd.reset = false;
+	CHECK(rtd_run(&m, 3) >= 2); CHECK(m.good);
+}
+
 static void test_sensors(void)
 {
 	jl_reg_bus bus = { 0, rd, wr, wt };
@@ -243,6 +293,7 @@ int main(void)
 {
 	test_vibe();
 	test_sensors();
+	test_rtd();
 	test_param();
 	printf("sense and param: %d checks, %d failures\n", checks, failures);
 	return failures != 0;

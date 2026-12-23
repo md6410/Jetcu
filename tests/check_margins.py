@@ -130,10 +130,24 @@ def check(b, show=print):
         test(f + ": clamp current at 47 V", 0, (47 - 3.6) / b.r(top_, f) * 1e3, 0, 5, "mA")
     k = b.r("X_SW", "SW_IN"), b.r("+3V3", "SW_IN")
     test("Switch input: low level", 0, v33[1] * k[0] / sum(k), 0, 0.3 * v33[0])
-    for n, out in (("X_SW", "SW_IN"), ("X_RPM", "RPM_OUT"), ("X_THR", "THROTTLE_S"), ("FUEL_P", "FUEL_P_S"), ("T_INLET", "T_INLET_S"), ("P5V_SENS", "MON_5V")):
+    for n, out in (("X_SW", "SW_IN"), ("X_RPM", "RPM_OUT"), ("X_THR", "THROTTLE_S"), ("FUEL_P", "FUEL_P_S"), ("P5V_SENS", "MON_5V")):
         r = b.r(n, out)
         test("%s shorted to 33 V: current" % n, 0, 33 / r * 1e3, 0, 10, "mA")
         test("%s shorted to 33 V: heat in the resistor" % n, 0, 33 ** 2 / r, 0, 0.25 if n in ("X_SW", "X_RPM") else 0.125, "W")
+    # Inlet sensor at the MAX31865: 2.06 V bias at the most, sensors of 50 to 200 ohm, -60 to 100 C
+    rref = b.r("RTD_BIAS", "RTD_REF")
+    for r0 in (50, 100, 200):
+        lo, hi = r0 * 0.76, r0 * 1.39
+        i = 2.06 / (rref * 0.999 + lo)
+        test("Inlet sensor %d ohm: current" % r0, 0, i * 1e3, 0, 2.1, "mA")
+        test("Inlet sensor %d ohm: heat, average" % r0, 0, max(i * i * lo, (2.06 / (rref + hi)) ** 2 * hi) * 0.08 * 1e3, 0, 0.1, "mW", "current during 8 % of the time")
+        test("Inlet sensor %d ohm: one step" % r0, 0, rref / 32768 / (r0 * 0.00385), 0, 0.25, "C")
+        test("Inlet sensor %d ohm: range" % r0, lo / rref * 100, hi / rref * 100, 1, 95, "%")
+    # 10 k across the two wires at the same end: hardly any error, and a broken RTD_P wire still gives a right value
+    r = b.r("RTD_F", "RTD_P")
+    test("Inlet sensor: error by the resistor across the wires", 0, 10 * 10 / r / 0.385, 0, 0.1, "C", "10 ohm per wire")
+    test("Inlet sensor: error with a broken wire", 0, 2 * 14e-9 * r / (1.95 / (rref + 139)) / 0.385, 0, 1, "C", "14 nA input current at 100 C, cable not counted")
+    test("Inlet sensor: reference", rref, rref, 350, 10e3, "ohm", "datasheet")
     r = b.r(".X12_D", "X_12V")
     test("X_12V shorted to ground: heat in the resistor", 0, rail["+12V"][1] ** 2 / r, 0, 0.5, "W", "1 W part")
 
