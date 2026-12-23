@@ -1,0 +1,6 @@
+# Keil and Altium files are kept byte for byte.
+firmware/** -text
+hardware/JetcuV6.1/** -text
+*.SchDoc binary
+*.PcbDoc binary
+*.rar binary

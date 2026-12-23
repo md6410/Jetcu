@@ -1,0 +1,54 @@
+# Jetcu
+
+An engine control unit (ECU) for small turbojet engines, meant to become open source once it works.
+
+The design target is the PBS TJ100. It is one of the more demanding small engines to control, because it has a
+starter-generator, a fuel pump and an oil separator, each with its own motor or power stage. An ECU that can run it
+should also run simpler engines, with the parts they do not have switched off.
+
+> **Not ready to run an engine.** The current firmware cannot start one, and the V6.1 board has faults that can
+> destroy it. Read [`docs/REVIEW.md`](docs/REVIEW.md) before applying power, and do not connect fuel.
+
+## What the board does (V6.1)
+
+| Block | Parts |
+|---|---|
+| Processor | NXP i.MX RT1064 (Cortex-M7), internal flash, RTX5 |
+| Starter-generator inverter | 3 half bridges, IPB044N15N5 (150 V), FD6288Q driver |
+| Fuel pump and oil separator inverters | 3 half bridges each, TPHR8504PL (40 V), FD6288Q driver, 10 mΩ shunt |
+| Generator to 28 V converter | Synchronous buck, 2 + 2 IPB044N15N5, FD6288Q driver |
+| Sensors | EGT and inlet temperature amplifier (AD8552), ACS37800 output current, ICM-42688-P |
+| Outputs | Fuel valve and igniter (high side switches), CAN (TCAN1462), RPM output |
+
+## Folders
+
+| Folder | What it is |
+|---|---|
+| `firmware/Keil/` | Keil project `FramwareV1.0.uvprojx`, targets `EVK_RT1064` (the board) and `ARD RT1024` |
+| `firmware/SheredLib/` | Shared code (PID, filters, CRC). The project refers to it as `..\SheredLib`, so keep the two side by side |
+| `hardware/JetcuV6.1/` | Altium project: schematics and PCB |
+| `hardware/netlist/` | Parts and nets as text, made by `tools/altium_extract.py`, readable without Altium |
+| `docs/REVIEW.md` | Review of the firmware and hardware, by severity |
+| `docs/ROADMAP.md` | The proposed order of work |
+| `Frameware.rar`, `JetcuV6.1.rar` | The original archives, unchanged |
+
+`firmware/` holds the ECU code only. The archive also contains drivers from an earlier autopilot project (GPS, INS,
+camera, magnetometer and others), LPC1768 and LPC4078 support, the CANopen example and build output. The last
+successful build used none of them.
+
+## Building
+
+Open `firmware/Keil/FramwareV1.0.uvprojx` in Keil µVision 5 and select `EVK_RT1064`. The last recorded build used
+MDK 5.40 with Arm Compiler 6.22 and these packs:
+
+- `ARM.CMSIS` 6.2.0
+- `ARM.CMSIS-RTX` 5.9.0
+- `NXP.MIMXRT1064_DFP` 25.06.00
+- `Keil.iMXRT1064_MWP` 1.6.0
+
+The project has not been rebuilt since it was moved into this layout. All 50 project files that build depended on
+are present.
+
+## License
+
+Not chosen yet. Until a license is added, nobody else has permission to reuse this code or hardware.

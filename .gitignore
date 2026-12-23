@@ -1,0 +1,19 @@
+# Keil build output and per-user files
+Objects/
+Listings/
+*.uvguix.*
+*.bak
+JLinkLog*.txt
+*.base@*
+*.update@*
+
+# Altium working files
+History/
+__Previews/
+Project Logs for */
+*.PrjPcbStructure
+
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

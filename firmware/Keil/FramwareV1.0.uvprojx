@@ -1,0 +1,1934 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<Project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="project_projx.xsd">
+
+  <SchemaVersion>2.1</SchemaVersion>
+
+  <Header>### uVision Project, (C) Keil Software</Header>
+
+  <Targets>
+    <Target>
+      <TargetName>EVK_RT1064</TargetName>
+      <ToolsetNumber>0x4</ToolsetNumber>
+      <ToolsetName>ARM-ADS</ToolsetName>
+      <pArmCC>6220000::V6.22::ARMCLANG</pArmCC>
+      <pCCUsed>6220000::V6.22::ARMCLANG</pCCUsed>
+      <uAC6>1</uAC6>
+      <TargetOption>
+        <TargetCommonOption>
+          <Device>MIMXRT1064DVL6A</Device>
+          <Vendor>NXP</Vendor>
+          <PackID>NXP.MIMXRT1064_DFP.25.06.00</PackID>
+          <PackURL>https://mcuxpresso.nxp.com/cmsis_pack/repo/</PackURL>
+          <Cpu>IRAM(0x20000000,0x020000) IRAM2(0x00000000,0x020000) IROM(0x70000000,0x400000) IROM2(0x00200000,0x020000) XRAM(0x20280000,0x040000) XRAM2(0x20200000,0x080000) CPUTYPE("Cortex-M7") FPU3(DFPU) CLOCK(12000000) ELITTLE</Cpu>
+          <FlashUtilSpec></FlashUtilSpec>
+          <StartupFile></StartupFile>
+          <FlashDriverDll>UL2CM3(-S0 -C0 -P0 -FD20000000 -FC8000 -FN1 -FF0MIMXRT1064_QSPI_4KB_SEC -FS070000000 -FL0400000 -FP0($$Device:MIMXRT1064DVL6A$devices\MIMXRT1064\arm\MIMXRT1064_QSPI_4KB_SEC.FLM))</FlashDriverDll>
+          <DeviceId>0</DeviceId>
+          <RegisterFile>$$Device:MIMXRT1064DVL6A$devices\MIMXRT1064\fsl_device_registers.h</RegisterFile>
+          <MemoryEnv></MemoryEnv>
+          <Cmp></Cmp>
+          <Asm></Asm>
+          <Linker></Linker>
+          <OHString></OHString>
+          <InfinionOptionDll></InfinionOptionDll>
+          <SLE66CMisc></SLE66CMisc>
+          <SLE66AMisc></SLE66AMisc>
+          <SLE66LinkerMisc></SLE66LinkerMisc>
+          <SFDFile>$$Device:MIMXRT1064DVL6A$devices\MIMXRT1064\MIMXRT1064.xml</SFDFile>
+          <bCustSvd>0</bCustSvd>
+          <UseEnv>0</UseEnv>
+          <BinPath></BinPath>
+          <IncludePath></IncludePath>
+          <LibPath></LibPath>
+          <RegisterFilePath></RegisterFilePath>
+          <DBRegisterFilePath></DBRegisterFilePath>
+          <TargetStatus>
+            <Error>0</Error>
+            <ExitCodeStop>0</ExitCodeStop>
+            <ButtonStop>0</ButtonStop>
+            <NotGenerated>0</NotGenerated>
+            <InvalidFlash>1</InvalidFlash>
+          </TargetStatus>
+          <OutputDirectory>.\Objects\</OutputDirectory>
+          <OutputName>JetcuV1.0</OutputName>
+          <CreateExecutable>1</CreateExecutable>
+          <CreateLib>0</CreateLib>
+          <CreateHexFile>0</CreateHexFile>
+          <DebugInformation>0</DebugInformation>
+          <BrowseInformation>0</BrowseInformation>
+          <ListingPath>.\Listings\</ListingPath>
+          <HexFormatSelection>1</HexFormatSelection>
+          <Merge32K>0</Merge32K>
+          <CreateBatchFile>0</CreateBatchFile>
+          <BeforeCompile>
+            <RunUserProg1>0</RunUserProg1>
+            <RunUserProg2>0</RunUserProg2>
+            <UserProg1Name></UserProg1Name>
+            <UserProg2Name></UserProg2Name>
+            <UserProg1Dos16Mode>0</UserProg1Dos16Mode>
+            <UserProg2Dos16Mode>0</UserProg2Dos16Mode>
+            <nStopU1X>0</nStopU1X>
+            <nStopU2X>0</nStopU2X>
+          </BeforeCompile>
+          <BeforeMake>
+            <RunUserProg1>0</RunUserProg1>
+            <RunUserProg2>0</RunUserProg2>
+            <UserProg1Name></UserProg1Name>
+            <UserProg2Name></UserProg2Name>
+            <UserProg1Dos16Mode>0</UserProg1Dos16Mode>
+            <UserProg2Dos16Mode>0</UserProg2Dos16Mode>
+            <nStopB1X>0</nStopB1X>
+            <nStopB2X>0</nStopB2X>
+          </BeforeMake>
+          <AfterMake>
+            <RunUserProg1>0</RunUserProg1>
+            <RunUserProg2>0</RunUserProg2>
+            <UserProg1Name>fromelf.exe --bin obj\&lt;proj_name&gt;.axf --output obj\&lt;proj_name&gt;.bin</UserProg1Name>
+            <UserProg2Name></UserProg2Name>
+            <UserProg1Dos16Mode>0</UserProg1Dos16Mode>
+            <UserProg2Dos16Mode>0</UserProg2Dos16Mode>
+            <nStopA1X>0</nStopA1X>
+            <nStopA2X>0</nStopA2X>
+          </AfterMake>
+          <SelectedForBatchBuild>0</SelectedForBatchBuild>
+          <SVCSIdString></SVCSIdString>
+        </TargetCommonOption>
+        <CommonProperty>
+          <UseCPPCompiler>0</UseCPPCompiler>
+          <RVCTCodeConst>0</RVCTCodeConst>
+          <RVCTZI>0</RVCTZI>
+          <RVCTOtherData>0</RVCTOtherData>
+          <ModuleSelection>0</ModuleSelection>
+          <IncludeInBuild>1</IncludeInBuild>
+          <AlwaysBuild>0</AlwaysBuild>
+          <GenerateAssemblyFile>0</GenerateAssemblyFile>
+          <AssembleAssemblyFile>0</AssembleAssemblyFile>
+          <PublicsOnly>0</PublicsOnly>
+          <StopOnExitCode>3</StopOnExitCode>
+          <CustomArgument></CustomArgument>
+          <IncludeLibraryModules></IncludeLibraryModules>
+          <ComprImg>1</ComprImg>
+        </CommonProperty>
+        <DllOption>
+          <SimDllName>SARMCM3.DLL</SimDllName>
+          <SimDllArguments> -REMAP -MPU</SimDllArguments>
+          <SimDlgDll>DCM.DLL</SimDlgDll>
+          <SimDlgDllArguments>-pCM7</SimDlgDllArguments>
+          <TargetDllName>SARMCM3.DLL</TargetDllName>
+          <TargetDllArguments> -MPU</TargetDllArguments>
+          <TargetDlgDll>TCM.DLL</TargetDlgDll>
+          <TargetDlgDllArguments>-pCM7</TargetDlgDllArguments>
+        </DllOption>
+        <DebugOption>
+          <OPTHX>
+            <HexSelection>1</HexSelection>
+            <HexRangeLowAddress>0</HexRangeLowAddress>
+            <HexRangeHighAddress>0</HexRangeHighAddress>
+            <HexOffset>0</HexOffset>
+            <Oh166RecLen>16</Oh166RecLen>
+          </OPTHX>
+        </DebugOption>
+        <Utilities>
+          <Flash1>
+            <UseTargetDll>1</UseTargetDll>
+            <UseExternalTool>0</UseExternalTool>
+            <RunIndependent>0</RunIndependent>
+            <UpdateFlashBeforeDebugging>1</UpdateFlashBeforeDebugging>
+            <Capability>1</Capability>
+            <DriverSelection>4096</DriverSelection>
+          </Flash1>
+          <bUseTDR>1</bUseTDR>
+          <Flash2>BIN\UL2CM3.DLL</Flash2>
+          <Flash3>"" ()</Flash3>
+          <Flash4></Flash4>
+          <pFcarmOut></pFcarmOut>
+          <pFcarmGrp></pFcarmGrp>
+          <pFcArmRoot></pFcArmRoot>
+          <FcArmLst>0</FcArmLst>
+        </Utilities>
+        <TargetArmAds>
+          <ArmAdsMisc>
+            <GenerateListings>0</GenerateListings>
+            <asHll>1</asHll>
+            <asAsm>1</asAsm>
+            <asMacX>1</asMacX>
+            <asSyms>1</asSyms>
+            <asFals>1</asFals>
+            <asDbgD>1</asDbgD>
+            <asForm>1</asForm>
+            <ldLst>0</ldLst>
+            <ldmm>1</ldmm>
+            <ldXref>1</ldXref>
+            <BigEnd>0</BigEnd>
+            <AdsALst>1</AdsALst>
+            <AdsACrf>1</AdsACrf>
+            <AdsANop>0</AdsANop>
+            <AdsANot>0</AdsANot>
+            <AdsLLst>1</AdsLLst>
+            <AdsLmap>1</AdsLmap>
+            <AdsLcgr>1</AdsLcgr>
+            <AdsLsym>1</AdsLsym>
+            <AdsLszi>1</AdsLszi>
+            <AdsLtoi>1</AdsLtoi>
+            <AdsLsun>1</AdsLsun>
+            <AdsLven>1</AdsLven>
+            <AdsLsxf>1</AdsLsxf>
+            <RvctClst>0</RvctClst>
+            <GenPPlst>0</GenPPlst>
+            <AdsCpuType>"Cortex-M7"</AdsCpuType>
+            <RvctDeviceName></RvctDeviceName>
+            <mOS>0</mOS>
+            <uocRom>0</uocRom>
+            <uocRam>0</uocRam>
+            <hadIROM>1</hadIROM>
+            <hadIRAM>1</hadIRAM>
+            <hadXRAM>1</hadXRAM>
+            <uocXRam>0</uocXRam>
+            <RvdsVP>3</RvdsVP>
+            <RvdsMve>0</RvdsMve>
+            <RvdsCdeCp>0</RvdsCdeCp>
+            <nBranchProt>0</nBranchProt>
+            <hadIRAM2>1</hadIRAM2>
+            <hadIROM2>1</hadIROM2>
+            <StupSel>8</StupSel>
+            <useUlib>0</useUlib>
+            <EndSel>0</EndSel>
+            <uLtcg>0</uLtcg>
+            <nSecure>0</nSecure>
+            <RoSelD>4</RoSelD>
+            <RwSelD>4</RwSelD>
+            <CodeSel>0</CodeSel>
+            <OptFeed>0</OptFeed>
+            <NoZi1>0</NoZi1>
+            <NoZi2>0</NoZi2>
+            <NoZi3>0</NoZi3>
+            <NoZi4>0</NoZi4>
+            <NoZi5>0</NoZi5>
+            <Ro1Chk>0</Ro1Chk>
+            <Ro2Chk>0</Ro2Chk>
+            <Ro3Chk>0</Ro3Chk>
+            <Ir1Chk>1</Ir1Chk>
+            <Ir2Chk>1</Ir2Chk>
+            <Ra1Chk>0</Ra1Chk>
+            <Ra2Chk>0</Ra2Chk>
+            <Ra3Chk>0</Ra3Chk>
+            <Im1Chk>1</Im1Chk>
+            <Im2Chk>1</Im2Chk>
+            <OnChipMemories>
+              <Ocm1>
+                <Type>0</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </Ocm1>
+              <Ocm2>
+                <Type>0</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </Ocm2>
+              <Ocm3>
+                <Type>0</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </Ocm3>
+              <Ocm4>
+                <Type>0</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </Ocm4>
+              <Ocm5>
+                <Type>0</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </Ocm5>
+              <Ocm6>
+                <Type>0</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </Ocm6>
+              <IRAM>
+                <Type>0</Type>
+                <StartAddress>0x20000000</StartAddress>
+                <Size>0x20000</Size>
+              </IRAM>
+              <IROM>
+                <Type>1</Type>
+                <StartAddress>0x70000000</StartAddress>
+                <Size>0x400000</Size>
+              </IROM>
+              <XRAM>
+                <Type>1</Type>
+                <StartAddress>0x20280000</StartAddress>
+                <Size>0x40000</Size>
+              </XRAM>
+              <OCR_RVCT1>
+                <Type>1</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </OCR_RVCT1>
+              <OCR_RVCT2>
+                <Type>1</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </OCR_RVCT2>
+              <OCR_RVCT3>
+                <Type>1</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </OCR_RVCT3>
+              <OCR_RVCT4>
+                <Type>1</Type>
+                <StartAddress>0x70000000</StartAddress>
+                <Size>0x400000</Size>
+              </OCR_RVCT4>
+              <OCR_RVCT5>
+                <Type>1</Type>
+                <StartAddress>0x200000</StartAddress>
+                <Size>0x20000</Size>
+              </OCR_RVCT5>
+              <OCR_RVCT6>
+                <Type>0</Type>
+                <StartAddress>0x20280000</StartAddress>
+                <Size>0x40000</Size>
+              </OCR_RVCT6>
+              <OCR_RVCT7>
+                <Type>0</Type>
+                <StartAddress>0x20200000</StartAddress>
+                <Size>0x80000</Size>
+              </OCR_RVCT7>
+              <OCR_RVCT8>
+                <Type>0</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </OCR_RVCT8>
+              <OCR_RVCT9>
+                <Type>0</Type>
+                <StartAddress>0x20000000</StartAddress>
+                <Size>0x20000</Size>
+              </OCR_RVCT9>
+              <OCR_RVCT10>
+                <Type>0</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x20000</Size>
+              </OCR_RVCT10>
+            </OnChipMemories>
+            <RvctStartVector></RvctStartVector>
+          </ArmAdsMisc>
+          <Cads>
+            <interw>1</interw>
+            <Optim>7</Optim>
+            <oTime>0</oTime>
+            <SplitLS>1</SplitLS>
+            <OneElfS>1</OneElfS>
+            <Strict>0</Strict>
+            <EnumInt>0</EnumInt>
+            <PlainCh>0</PlainCh>
+            <Ropi>0</Ropi>
+            <Rwpi>0</Rwpi>
+            <wLevel>3</wLevel>
+            <uThumb>0</uThumb>
+            <uSurpInc>0</uSurpInc>
+            <uC99>1</uC99>
+            <uGnu>1</uGnu>
+            <useXO>0</useXO>
+            <v6Lang>3</v6Lang>
+            <v6LangP>3</v6LangP>
+            <vShortEn>0</vShortEn>
+            <vShortWch>0</vShortWch>
+            <v6Lto>0</v6Lto>
+            <v6WtE>0</v6WtE>
+            <v6Rtti>0</v6Rtti>
+            <VariousControls>
+              <MiscControls></MiscControls>
+              <Define>EVKRT1064DVL6A BOARD_FLASH_SIZE=0x400000U ,XIP_EXTERNAL_FLASH=1, XIP_BOOT_HEADER_ENABLE=1,</Define>
+              <Undefine></Undefine>
+              <IncludePath>.\Lib\General &amp; Tools;.\Lib\Hardware;.\Lib\Main;..\SheredLib;..\SheredLib\Tools;..\SheredLib\Math;..\SheredLib\Filter;..\SheredLib\Fusion;..\SheredLib\FatFs;.\Board;.\Lib\Controls</IncludePath>
+            </VariousControls>
+          </Cads>
+          <Aads>
+            <interw>1</interw>
+            <Ropi>0</Ropi>
+            <Rwpi>0</Rwpi>
+            <thumb>0</thumb>
+            <SplitLS>0</SplitLS>
+            <SwStkChk>0</SwStkChk>
+            <NoWarn>0</NoWarn>
+            <uSurpInc>0</uSurpInc>
+            <useXO>0</useXO>
+            <ClangAsOpt>1</ClangAsOpt>
+            <VariousControls>
+              <MiscControls></MiscControls>
+              <Define></Define>
+              <Undefine></Undefine>
+              <IncludePath></IncludePath>
+            </VariousControls>
+          </Aads>
+          <LDads>
+            <umfTarg>0</umfTarg>
+            <Ropi>0</Ropi>
+            <Rwpi>0</Rwpi>
+            <noStLib>0</noStLib>
+            <RepFail>1</RepFail>
+            <useFile>0</useFile>
+            <TextAddressRange>0x00000000</TextAddressRange>
+            <DataAddressRange>0x20000000</DataAddressRange>
+            <pXoBase></pXoBase>
+            <ScatterFile>.\RTE\Device\MIMXRT1064DVL6A\MIMXRT1064xxxxx_flexspi_nor.scf</ScatterFile>
+            <IncludeLibs></IncludeLibs>
+            <IncludeLibsPath></IncludeLibsPath>
+            <Misc>--predefine="-DXIP_BOOT_HEADER_ENABLE=1"</Misc>
+            <LinkerInputFile></LinkerInputFile>
+            <DisabledWarnings>6314,6329</DisabledWarnings>
+          </LDads>
+        </TargetArmAds>
+      </TargetOption>
+      <Groups>
+        <Group>
+          <GroupName>Main</GroupName>
+          <Files>
+            <File>
+              <FileName>main.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Main\main.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>Controls</GroupName>
+          <Files>
+            <File>
+              <FileName>PidRoutin.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Controls\PidRoutin.c</FilePath>
+            </File>
+            <File>
+              <FileName>EngineRoutin.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Controls\EngineRoutin.c</FilePath>
+            </File>
+            <File>
+              <FileName>SyncData&amp;Settings.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Controls\SyncData&amp;Settings.c</FilePath>
+            </File>
+            <File>
+              <FileName>Safety&amp;Control.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Controls\Safety&amp;Control.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>Hardware</GroupName>
+          <Files>
+            <File>
+              <FileName>dcToDcControl.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Hardware\dcToDcControl.c</FilePath>
+            </File>
+            <File>
+              <FileName>bldcMotor.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Hardware\bldcMotor.c</FilePath>
+            </File>
+            <File>
+              <FileName>ACS37800.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Hardware\ACS37800.c</FilePath>
+            </File>
+            <File>
+              <FileName>Eeprom.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Hardware\Eeprom.c</FilePath>
+            </File>
+            <File>
+              <FileName>RT1064DVL6A.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\RTE\Device\MIMXRT1064DVL6A\RT1064DVL6A.c</FilePath>
+            </File>
+            <File>
+              <FileName>RT1024CAG4B.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\RTE\Device\MIMXRT1024CAG4B\RT1024CAG4B.c</FilePath>
+              <FileOption>
+                <CommonProperty>
+                  <UseCPPCompiler>2</UseCPPCompiler>
+                  <RVCTCodeConst>0</RVCTCodeConst>
+                  <RVCTZI>0</RVCTZI>
+                  <RVCTOtherData>0</RVCTOtherData>
+                  <ModuleSelection>0</ModuleSelection>
+                  <IncludeInBuild>0</IncludeInBuild>
+                  <AlwaysBuild>2</AlwaysBuild>
+                  <GenerateAssemblyFile>2</GenerateAssemblyFile>
+                  <AssembleAssemblyFile>2</AssembleAssemblyFile>
+                  <PublicsOnly>2</PublicsOnly>
+                  <StopOnExitCode>11</StopOnExitCode>
+                  <CustomArgument></CustomArgument>
+                  <IncludeLibraryModules></IncludeLibraryModules>
+                  <ComprImg>1</ComprImg>
+                </CommonProperty>
+                <FileArmAds>
+                  <Cads>
+                    <interw>2</interw>
+                    <Optim>0</Optim>
+                    <oTime>2</oTime>
+                    <SplitLS>2</SplitLS>
+                    <OneElfS>2</OneElfS>
+                    <Strict>2</Strict>
+                    <EnumInt>2</EnumInt>
+                    <PlainCh>2</PlainCh>
+                    <Ropi>2</Ropi>
+                    <Rwpi>2</Rwpi>
+                    <wLevel>0</wLevel>
+                    <uThumb>2</uThumb>
+                    <uSurpInc>2</uSurpInc>
+                    <uC99>2</uC99>
+                    <uGnu>2</uGnu>
+                    <useXO>2</useXO>
+                    <v6Lang>0</v6Lang>
+                    <v6LangP>0</v6LangP>
+                    <vShortEn>2</vShortEn>
+                    <vShortWch>2</vShortWch>
+                    <v6Lto>2</v6Lto>
+                    <v6WtE>2</v6WtE>
+                    <v6Rtti>2</v6Rtti>
+                    <VariousControls>
+                      <MiscControls></MiscControls>
+                      <Define></Define>
+                      <Undefine></Undefine>
+                      <IncludePath></IncludePath>
+                    </VariousControls>
+                  </Cads>
+                </FileArmAds>
+              </FileOption>
+            </File>
+            <File>
+              <FileName>ICM42688-P.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Hardware\ICM42688-P.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>Tools</GroupName>
+          <Files>
+            <File>
+              <FileName>Debuging.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\General &amp; Tools\Debuging.c</FilePath>
+            </File>
+            <File>
+              <FileName>Delay.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\General &amp; Tools\Delay.c</FilePath>
+            </File>
+            <File>
+              <FileName>Crc.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\SheredLib\Math\Crc.c</FilePath>
+            </File>
+            <File>
+              <FileName>Pid.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\SheredLib\Math\Pid.c</FilePath>
+            </File>
+            <File>
+              <FileName>Filter.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\SheredLib\Filter\Filter.c</FilePath>
+            </File>
+            <File>
+              <FileName>RateCalc.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\SheredLib\Tools\RateCalc.c</FilePath>
+            </File>
+            <File>
+              <FileName>Crc32.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\SheredLib\Math\Crc32.c</FilePath>
+            </File>
+            <File>
+              <FileName>MathTools.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\SheredLib\Math\MathTools.c</FilePath>
+            </File>
+            <File>
+              <FileName>TypeDefs.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\SheredLib\TypeDefs.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>::CMSIS</GroupName>
+        </Group>
+        <Group>
+          <GroupName>::CMSIS Driver</GroupName>
+        </Group>
+        <Group>
+          <GroupName>::Device</GroupName>
+        </Group>
+      </Groups>
+    </Target>
+    <Target>
+      <TargetName>ARD RT1024</TargetName>
+      <ToolsetNumber>0x4</ToolsetNumber>
+      <ToolsetName>ARM-ADS</ToolsetName>
+      <pArmCC>6220000::V6.22::ARMCLANG</pArmCC>
+      <pCCUsed>6220000::V6.22::ARMCLANG</pCCUsed>
+      <uAC6>1</uAC6>
+      <TargetOption>
+        <TargetCommonOption>
+          <Device>MIMXRT1024CAG4B</Device>
+          <Vendor>NXP</Vendor>
+          <PackID>NXP.MIMXRT1024_DFP.25.03.00</PackID>
+          <PackURL>https://mcuxpresso.nxp.com/cmsis_pack/repo/</PackURL>
+          <Cpu>IRAM(0x20000000,0x010000) IRAM2(0x00000000,0x010000) IROM(0x60000000,0x400000) IROM2(0x00200000,0x018000) XRAM(0x20200000,0x020000) CPUTYPE("Cortex-M7") FPU3(DFPU) CLOCK(12000000) ELITTLE</Cpu>
+          <FlashUtilSpec></FlashUtilSpec>
+          <StartupFile></StartupFile>
+          <FlashDriverDll>UL2CM3(-S0 -C0 -P0 -FD20000000 -FC8000 -FN1 -FF0MIMXRT1024_QuadSPI_4KB_SEC -FS060000000 -FL0400000 -FP0($$Device:MIMXRT1024CAG4B$devices\MIMXRT1024\arm\MIMXRT1024_QuadSPI_4KB_SEC.FLM))</FlashDriverDll>
+          <DeviceId>0</DeviceId>
+          <RegisterFile>$$Device:MIMXRT1024CAG4B$devices\MIMXRT1024\fsl_device_registers.h</RegisterFile>
+          <MemoryEnv></MemoryEnv>
+          <Cmp></Cmp>
+          <Asm></Asm>
+          <Linker></Linker>
+          <OHString></OHString>
+          <InfinionOptionDll></InfinionOptionDll>
+          <SLE66CMisc></SLE66CMisc>
+          <SLE66AMisc></SLE66AMisc>
+          <SLE66LinkerMisc></SLE66LinkerMisc>
+          <SFDFile>$$Device:MIMXRT1024CAG4B$devices\MIMXRT1024\MIMXRT1024.xml</SFDFile>
+          <bCustSvd>0</bCustSvd>
+          <UseEnv>0</UseEnv>
+          <BinPath></BinPath>
+          <IncludePath></IncludePath>
+          <LibPath></LibPath>
+          <RegisterFilePath></RegisterFilePath>
+          <DBRegisterFilePath></DBRegisterFilePath>
+          <TargetStatus>
+            <Error>0</Error>
+            <ExitCodeStop>0</ExitCodeStop>
+            <ButtonStop>0</ButtonStop>
+            <NotGenerated>0</NotGenerated>
+            <InvalidFlash>1</InvalidFlash>
+          </TargetStatus>
+          <OutputDirectory>.\Objects\</OutputDirectory>
+          <OutputName>JetcuV1.0</OutputName>
+          <CreateExecutable>1</CreateExecutable>
+          <CreateLib>0</CreateLib>
+          <CreateHexFile>0</CreateHexFile>
+          <DebugInformation>1</DebugInformation>
+          <BrowseInformation>1</BrowseInformation>
+          <ListingPath>.\Listings\</ListingPath>
+          <HexFormatSelection>1</HexFormatSelection>
+          <Merge32K>0</Merge32K>
+          <CreateBatchFile>0</CreateBatchFile>
+          <BeforeCompile>
+            <RunUserProg1>0</RunUserProg1>
+            <RunUserProg2>0</RunUserProg2>
+            <UserProg1Name></UserProg1Name>
+            <UserProg2Name></UserProg2Name>
+            <UserProg1Dos16Mode>0</UserProg1Dos16Mode>
+            <UserProg2Dos16Mode>0</UserProg2Dos16Mode>
+            <nStopU1X>0</nStopU1X>
+            <nStopU2X>0</nStopU2X>
+          </BeforeCompile>
+          <BeforeMake>
+            <RunUserProg1>0</RunUserProg1>
+            <RunUserProg2>0</RunUserProg2>
+            <UserProg1Name></UserProg1Name>
+            <UserProg2Name></UserProg2Name>
+            <UserProg1Dos16Mode>0</UserProg1Dos16Mode>
+            <UserProg2Dos16Mode>0</UserProg2Dos16Mode>
+            <nStopB1X>0</nStopB1X>
+            <nStopB2X>0</nStopB2X>
+          </BeforeMake>
+          <AfterMake>
+            <RunUserProg1>0</RunUserProg1>
+            <RunUserProg2>0</RunUserProg2>
+            <UserProg1Name></UserProg1Name>
+            <UserProg2Name></UserProg2Name>
+            <UserProg1Dos16Mode>0</UserProg1Dos16Mode>
+            <UserProg2Dos16Mode>0</UserProg2Dos16Mode>
+            <nStopA1X>0</nStopA1X>
+            <nStopA2X>0</nStopA2X>
+          </AfterMake>
+          <SelectedForBatchBuild>0</SelectedForBatchBuild>
+          <SVCSIdString></SVCSIdString>
+        </TargetCommonOption>
+        <CommonProperty>
+          <UseCPPCompiler>0</UseCPPCompiler>
+          <RVCTCodeConst>0</RVCTCodeConst>
+          <RVCTZI>0</RVCTZI>
+          <RVCTOtherData>0</RVCTOtherData>
+          <ModuleSelection>0</ModuleSelection>
+          <IncludeInBuild>1</IncludeInBuild>
+          <AlwaysBuild>0</AlwaysBuild>
+          <GenerateAssemblyFile>0</GenerateAssemblyFile>
+          <AssembleAssemblyFile>0</AssembleAssemblyFile>
+          <PublicsOnly>0</PublicsOnly>
+          <StopOnExitCode>3</StopOnExitCode>
+          <CustomArgument></CustomArgument>
+          <IncludeLibraryModules></IncludeLibraryModules>
+          <ComprImg>1</ComprImg>
+        </CommonProperty>
+        <DllOption>
+          <SimDllName>SARMCM3.DLL</SimDllName>
+          <SimDllArguments> -REMAP -MPU</SimDllArguments>
+          <SimDlgDll>DCM.DLL</SimDlgDll>
+          <SimDlgDllArguments>-pCM7</SimDlgDllArguments>
+          <TargetDllName>SARMCM3.DLL</TargetDllName>
+          <TargetDllArguments> -MPU</TargetDllArguments>
+          <TargetDlgDll>TCM.DLL</TargetDlgDll>
+          <TargetDlgDllArguments>-pCM7</TargetDlgDllArguments>
+        </DllOption>
+        <DebugOption>
+          <OPTHX>
+            <HexSelection>1</HexSelection>
+            <HexRangeLowAddress>0</HexRangeLowAddress>
+            <HexRangeHighAddress>0</HexRangeHighAddress>
+            <HexOffset>0</HexOffset>
+            <Oh166RecLen>16</Oh166RecLen>
+          </OPTHX>
+        </DebugOption>
+        <Utilities>
+          <Flash1>
+            <UseTargetDll>1</UseTargetDll>
+            <UseExternalTool>0</UseExternalTool>
+            <RunIndependent>0</RunIndependent>
+            <UpdateFlashBeforeDebugging>1</UpdateFlashBeforeDebugging>
+            <Capability>1</Capability>
+            <DriverSelection>4096</DriverSelection>
+          </Flash1>
+          <bUseTDR>1</bUseTDR>
+          <Flash2>BIN\UL2CM3.DLL</Flash2>
+          <Flash3>"" ()</Flash3>
+          <Flash4></Flash4>
+          <pFcarmOut></pFcarmOut>
+          <pFcarmGrp></pFcarmGrp>
+          <pFcArmRoot></pFcArmRoot>
+          <FcArmLst>0</FcArmLst>
+        </Utilities>
+        <TargetArmAds>
+          <ArmAdsMisc>
+            <GenerateListings>0</GenerateListings>
+            <asHll>1</asHll>
+            <asAsm>1</asAsm>
+            <asMacX>1</asMacX>
+            <asSyms>1</asSyms>
+            <asFals>1</asFals>
+            <asDbgD>1</asDbgD>
+            <asForm>1</asForm>
+            <ldLst>0</ldLst>
+            <ldmm>1</ldmm>
+            <ldXref>1</ldXref>
+            <BigEnd>0</BigEnd>
+            <AdsALst>1</AdsALst>
+            <AdsACrf>1</AdsACrf>
+            <AdsANop>0</AdsANop>
+            <AdsANot>0</AdsANot>
+            <AdsLLst>1</AdsLLst>
+            <AdsLmap>1</AdsLmap>
+            <AdsLcgr>1</AdsLcgr>
+            <AdsLsym>1</AdsLsym>
+            <AdsLszi>1</AdsLszi>
+            <AdsLtoi>1</AdsLtoi>
+            <AdsLsun>1</AdsLsun>
+            <AdsLven>1</AdsLven>
+            <AdsLsxf>1</AdsLsxf>
+            <RvctClst>0</RvctClst>
+            <GenPPlst>0</GenPPlst>
+            <AdsCpuType>"Cortex-M7"</AdsCpuType>
+            <RvctDeviceName></RvctDeviceName>
+            <mOS>0</mOS>
+            <uocRom>0</uocRom>
+            <uocRam>0</uocRam>
+            <hadIROM>1</hadIROM>
+            <hadIRAM>1</hadIRAM>
+            <hadXRAM>1</hadXRAM>
+            <uocXRam>0</uocXRam>
+            <RvdsVP>3</RvdsVP>
+            <RvdsMve>0</RvdsMve>
+            <RvdsCdeCp>0</RvdsCdeCp>
+            <nBranchProt>0</nBranchProt>
+            <hadIRAM2>1</hadIRAM2>
+            <hadIROM2>1</hadIROM2>
+            <StupSel>8</StupSel>
+            <useUlib>0</useUlib>
+            <EndSel>0</EndSel>
+            <uLtcg>0</uLtcg>
+            <nSecure>0</nSecure>
+            <RoSelD>4</RoSelD>
+            <RwSelD>4</RwSelD>
+            <CodeSel>0</CodeSel>
+            <OptFeed>0</OptFeed>
+            <NoZi1>0</NoZi1>
+            <NoZi2>0</NoZi2>
+            <NoZi3>0</NoZi3>
+            <NoZi4>0</NoZi4>
+            <NoZi5>0</NoZi5>
+            <Ro1Chk>0</Ro1Chk>
+            <Ro2Chk>0</Ro2Chk>
+            <Ro3Chk>0</Ro3Chk>
+            <Ir1Chk>1</Ir1Chk>
+            <Ir2Chk>1</Ir2Chk>
+            <Ra1Chk>0</Ra1Chk>
+            <Ra2Chk>0</Ra2Chk>
+            <Ra3Chk>0</Ra3Chk>
+            <Im1Chk>1</Im1Chk>
+            <Im2Chk>1</Im2Chk>
+            <OnChipMemories>
+              <Ocm1>
+                <Type>0</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </Ocm1>
+              <Ocm2>
+                <Type>0</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </Ocm2>
+              <Ocm3>
+                <Type>0</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </Ocm3>
+              <Ocm4>
+                <Type>0</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </Ocm4>
+              <Ocm5>
+                <Type>0</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </Ocm5>
+              <Ocm6>
+                <Type>0</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </Ocm6>
+              <IRAM>
+                <Type>0</Type>
+                <StartAddress>0x20000000</StartAddress>
+                <Size>0x10000</Size>
+              </IRAM>
+              <IROM>
+                <Type>1</Type>
+                <StartAddress>0x60000000</StartAddress>
+                <Size>0x400000</Size>
+              </IROM>
+              <XRAM>
+                <Type>1</Type>
+                <StartAddress>0x20200000</StartAddress>
+                <Size>0x20000</Size>
+              </XRAM>
+              <OCR_RVCT1>
+                <Type>1</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </OCR_RVCT1>
+              <OCR_RVCT2>
+                <Type>1</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </OCR_RVCT2>
+              <OCR_RVCT3>
+                <Type>1</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </OCR_RVCT3>
+              <OCR_RVCT4>
+                <Type>1</Type>
+                <StartAddress>0x60000000</StartAddress>
+                <Size>0x400000</Size>
+              </OCR_RVCT4>
+              <OCR_RVCT5>
+                <Type>1</Type>
+                <StartAddress>0x200000</StartAddress>
+                <Size>0x18000</Size>
+              </OCR_RVCT5>
+              <OCR_RVCT6>
+                <Type>0</Type>
+                <StartAddress>0x20200000</StartAddress>
+                <Size>0x20000</Size>
+              </OCR_RVCT6>
+              <OCR_RVCT7>
+                <Type>0</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </OCR_RVCT7>
+              <OCR_RVCT8>
+                <Type>0</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x0</Size>
+              </OCR_RVCT8>
+              <OCR_RVCT9>
+                <Type>0</Type>
+                <StartAddress>0x20000000</StartAddress>
+                <Size>0x10000</Size>
+              </OCR_RVCT9>
+              <OCR_RVCT10>
+                <Type>0</Type>
+                <StartAddress>0x0</StartAddress>
+                <Size>0x10000</Size>
+              </OCR_RVCT10>
+            </OnChipMemories>
+            <RvctStartVector></RvctStartVector>
+          </ArmAdsMisc>
+          <Cads>
+            <interw>1</interw>
+            <Optim>7</Optim>
+            <oTime>0</oTime>
+            <SplitLS>0</SplitLS>
+            <OneElfS>1</OneElfS>
+            <Strict>0</Strict>
+            <EnumInt>0</EnumInt>
+            <PlainCh>0</PlainCh>
+            <Ropi>0</Ropi>
+            <Rwpi>0</Rwpi>
+            <wLevel>3</wLevel>
+            <uThumb>0</uThumb>
+            <uSurpInc>0</uSurpInc>
+            <uC99>1</uC99>
+            <uGnu>1</uGnu>
+            <useXO>0</useXO>
+            <v6Lang>3</v6Lang>
+            <v6LangP>3</v6LangP>
+            <vShortEn>0</vShortEn>
+            <vShortWch>0</vShortWch>
+            <v6Lto>0</v6Lto>
+            <v6WtE>0</v6WtE>
+            <v6Rtti>0</v6Rtti>
+            <VariousControls>
+              <MiscControls></MiscControls>
+              <Define>EVKRT1064DVL6A BOARD_FLASH_SIZE=0x400000U ,XIP_EXTERNAL_FLASH=1, XIP_BOOT_HEADER_ENABLE=1,</Define>
+              <Undefine></Undefine>
+              <IncludePath>.\Lib\General &amp; Tools;.\Lib\Hardware;.\Lib\Main;..\SheredLib;..\SheredLib\Tools;..\SheredLib\Math;..\SheredLib\Filter;..\SheredLib\Fusion;..\SheredLib\FatFs;.\Board;.\Lib\Controls</IncludePath>
+            </VariousControls>
+          </Cads>
+          <Aads>
+            <interw>1</interw>
+            <Ropi>0</Ropi>
+            <Rwpi>0</Rwpi>
+            <thumb>0</thumb>
+            <SplitLS>0</SplitLS>
+            <SwStkChk>0</SwStkChk>
+            <NoWarn>0</NoWarn>
+            <uSurpInc>0</uSurpInc>
+            <useXO>0</useXO>
+            <ClangAsOpt>1</ClangAsOpt>
+            <VariousControls>
+              <MiscControls></MiscControls>
+              <Define></Define>
+              <Undefine></Undefine>
+              <IncludePath></IncludePath>
+            </VariousControls>
+          </Aads>
+          <LDads>
+            <umfTarg>0</umfTarg>
+            <Ropi>0</Ropi>
+            <Rwpi>0</Rwpi>
+            <noStLib>0</noStLib>
+            <RepFail>1</RepFail>
+            <useFile>0</useFile>
+            <TextAddressRange>0x00000000</TextAddressRange>
+            <DataAddressRange>0x20000000</DataAddressRange>
+            <pXoBase></pXoBase>
+            <ScatterFile>.\RTE\Device\MIMXRT1024CAG4B\MIMXRT1024xxxxx_flexspi_nor.scf</ScatterFile>
+            <IncludeLibs></IncludeLibs>
+            <IncludeLibsPath></IncludeLibsPath>
+            <Misc>--remove --diag_suppress 6329 --entry=Reset_Handler --diag_suppress 6314 --predefine="-DXIP_BOOT_HEADER_ENABLE=1"</Misc>
+            <LinkerInputFile></LinkerInputFile>
+            <DisabledWarnings>6314,6329</DisabledWarnings>
+          </LDads>
+        </TargetArmAds>
+      </TargetOption>
+      <Groups>
+        <Group>
+          <GroupName>Main</GroupName>
+          <Files>
+            <File>
+              <FileName>main.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Main\main.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>Controls</GroupName>
+          <Files>
+            <File>
+              <FileName>PidRoutin.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Controls\PidRoutin.c</FilePath>
+            </File>
+            <File>
+              <FileName>EngineRoutin.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Controls\EngineRoutin.c</FilePath>
+            </File>
+            <File>
+              <FileName>SyncData&amp;Settings.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Controls\SyncData&amp;Settings.c</FilePath>
+            </File>
+            <File>
+              <FileName>Safety&amp;Control.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Controls\Safety&amp;Control.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>Hardware</GroupName>
+          <Files>
+            <File>
+              <FileName>dcToDcControl.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Hardware\dcToDcControl.c</FilePath>
+            </File>
+            <File>
+              <FileName>bldcMotor.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Hardware\bldcMotor.c</FilePath>
+            </File>
+            <File>
+              <FileName>ACS37800.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Hardware\ACS37800.c</FilePath>
+            </File>
+            <File>
+              <FileName>Eeprom.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Hardware\Eeprom.c</FilePath>
+            </File>
+            <File>
+              <FileName>RT1064DVL6A.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\RTE\Device\MIMXRT1064DVL6A\RT1064DVL6A.c</FilePath>
+              <FileOption>
+                <CommonProperty>
+                  <UseCPPCompiler>2</UseCPPCompiler>
+                  <RVCTCodeConst>0</RVCTCodeConst>
+                  <RVCTZI>0</RVCTZI>
+                  <RVCTOtherData>0</RVCTOtherData>
+                  <ModuleSelection>0</ModuleSelection>
+                  <IncludeInBuild>0</IncludeInBuild>
+                  <AlwaysBuild>2</AlwaysBuild>
+                  <GenerateAssemblyFile>2</GenerateAssemblyFile>
+                  <AssembleAssemblyFile>2</AssembleAssemblyFile>
+                  <PublicsOnly>2</PublicsOnly>
+                  <StopOnExitCode>11</StopOnExitCode>
+                  <CustomArgument></CustomArgument>
+                  <IncludeLibraryModules></IncludeLibraryModules>
+                  <ComprImg>1</ComprImg>
+                </CommonProperty>
+                <FileArmAds>
+                  <Cads>
+                    <interw>2</interw>
+                    <Optim>0</Optim>
+                    <oTime>2</oTime>
+                    <SplitLS>2</SplitLS>
+                    <OneElfS>2</OneElfS>
+                    <Strict>2</Strict>
+                    <EnumInt>2</EnumInt>
+                    <PlainCh>2</PlainCh>
+                    <Ropi>2</Ropi>
+                    <Rwpi>2</Rwpi>
+                    <wLevel>0</wLevel>
+                    <uThumb>2</uThumb>
+                    <uSurpInc>2</uSurpInc>
+                    <uC99>2</uC99>
+                    <uGnu>2</uGnu>
+                    <useXO>2</useXO>
+                    <v6Lang>0</v6Lang>
+                    <v6LangP>0</v6LangP>
+                    <vShortEn>2</vShortEn>
+                    <vShortWch>2</vShortWch>
+                    <v6Lto>2</v6Lto>
+                    <v6WtE>2</v6WtE>
+                    <v6Rtti>2</v6Rtti>
+                    <VariousControls>
+                      <MiscControls></MiscControls>
+                      <Define></Define>
+                      <Undefine></Undefine>
+                      <IncludePath></IncludePath>
+                    </VariousControls>
+                  </Cads>
+                </FileArmAds>
+              </FileOption>
+            </File>
+            <File>
+              <FileName>RT1024CAG4B.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\RTE\Device\MIMXRT1024CAG4B\RT1024CAG4B.c</FilePath>
+              <FileOption>
+                <CommonProperty>
+                  <UseCPPCompiler>2</UseCPPCompiler>
+                  <RVCTCodeConst>0</RVCTCodeConst>
+                  <RVCTZI>0</RVCTZI>
+                  <RVCTOtherData>0</RVCTOtherData>
+                  <ModuleSelection>0</ModuleSelection>
+                  <IncludeInBuild>1</IncludeInBuild>
+                  <AlwaysBuild>2</AlwaysBuild>
+                  <GenerateAssemblyFile>2</GenerateAssemblyFile>
+                  <AssembleAssemblyFile>2</AssembleAssemblyFile>
+                  <PublicsOnly>2</PublicsOnly>
+                  <StopOnExitCode>11</StopOnExitCode>
+                  <CustomArgument></CustomArgument>
+                  <IncludeLibraryModules></IncludeLibraryModules>
+                  <ComprImg>1</ComprImg>
+                </CommonProperty>
+                <FileArmAds>
+                  <Cads>
+                    <interw>2</interw>
+                    <Optim>0</Optim>
+                    <oTime>2</oTime>
+                    <SplitLS>2</SplitLS>
+                    <OneElfS>2</OneElfS>
+                    <Strict>2</Strict>
+                    <EnumInt>2</EnumInt>
+                    <PlainCh>2</PlainCh>
+                    <Ropi>2</Ropi>
+                    <Rwpi>2</Rwpi>
+                    <wLevel>0</wLevel>
+                    <uThumb>2</uThumb>
+                    <uSurpInc>2</uSurpInc>
+                    <uC99>2</uC99>
+                    <uGnu>2</uGnu>
+                    <useXO>2</useXO>
+                    <v6Lang>0</v6Lang>
+                    <v6LangP>0</v6LangP>
+                    <vShortEn>2</vShortEn>
+                    <vShortWch>2</vShortWch>
+                    <v6Lto>2</v6Lto>
+                    <v6WtE>2</v6WtE>
+                    <v6Rtti>2</v6Rtti>
+                    <VariousControls>
+                      <MiscControls></MiscControls>
+                      <Define></Define>
+                      <Undefine></Undefine>
+                      <IncludePath></IncludePath>
+                    </VariousControls>
+                  </Cads>
+                </FileArmAds>
+              </FileOption>
+            </File>
+            <File>
+              <FileName>ICM42688-P.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\Hardware\ICM42688-P.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>Tools</GroupName>
+          <Files>
+            <File>
+              <FileName>Debuging.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\General &amp; Tools\Debuging.c</FilePath>
+            </File>
+            <File>
+              <FileName>Delay.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Lib\General &amp; Tools\Delay.c</FilePath>
+            </File>
+            <File>
+              <FileName>Crc.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\SheredLib\Math\Crc.c</FilePath>
+            </File>
+            <File>
+              <FileName>Pid.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\SheredLib\Math\Pid.c</FilePath>
+            </File>
+            <File>
+              <FileName>Filter.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\SheredLib\Filter\Filter.c</FilePath>
+            </File>
+            <File>
+              <FileName>RateCalc.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\SheredLib\Tools\RateCalc.c</FilePath>
+            </File>
+            <File>
+              <FileName>Crc32.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\SheredLib\Math\Crc32.c</FilePath>
+            </File>
+            <File>
+              <FileName>MathTools.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\SheredLib\Math\MathTools.c</FilePath>
+            </File>
+            <File>
+              <FileName>TypeDefs.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\SheredLib\TypeDefs.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>::CMSIS</GroupName>
+        </Group>
+        <Group>
+          <GroupName>::CMSIS Driver</GroupName>
+        </Group>
+        <Group>
+          <GroupName>::Device</GroupName>
+        </Group>
+      </Groups>
+    </Target>
+  </Targets>
+
+  <RTE>
+    <apis>
+      <api Capiversion="1.3.0" Cclass="CMSIS Driver" Cgroup="CAN" exclusive="0">
+        <package name="CMSIS" schemaVersion="1.7.36" url="https://www.keil.com/pack/" vendor="ARM" version="6.1.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </api>
+      <api Capiversion="1.0.0" Cclass="CMSIS Driver" Cgroup="GPIO" exclusive="0">
+        <package name="CMSIS" schemaVersion="1.7.36" url="https://www.keil.com/pack/" vendor="ARM" version="6.1.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </api>
+      <api Capiversion="2.4.0" Cclass="CMSIS Driver" Cgroup="I2C" exclusive="0">
+        <package name="CMSIS" schemaVersion="1.7.36" url="https://www.keil.com/pack/" vendor="ARM" version="6.1.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </api>
+      <api Capiversion="2.3.0" Cclass="CMSIS Driver" Cgroup="SPI" exclusive="0">
+        <package name="CMSIS" schemaVersion="1.7.36" url="https://www.keil.com/pack/" vendor="ARM" version="6.1.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </api>
+      <api Capiversion="2.4.0" Cclass="CMSIS Driver" Cgroup="USART" exclusive="0">
+        <package name="CMSIS" schemaVersion="1.7.36" url="https://www.keil.com/pack/" vendor="ARM" version="6.1.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </api>
+      <api Capiversion="1.0.1" Cclass="CMSIS" Cgroup="OS Tick" exclusive="1">
+        <package name="CMSIS" schemaVersion="1.7.7" url="https://www.keil.com/pack/" vendor="ARM" version="6.0.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </api>
+      <api Capiversion="2.3.0" Cclass="CMSIS" Cgroup="RTOS2" exclusive="1">
+        <package name="CMSIS" schemaVersion="1.7.7" url="https://www.keil.com/pack/" vendor="ARM" version="6.0.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </api>
+    </apis>
+    <components>
+      <component Capiversion="1.3.0" Cclass="CMSIS Driver" Cgroup="CAN" Csub="Custom" Cvendor="ARM" Cversion="1.0.0" custom="1">
+        <package name="CMSIS" schemaVersion="1.7.36" url="https://www.keil.com/pack/" vendor="ARM" version="6.1.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Capiversion="1.0.0" Cclass="CMSIS Driver" Cgroup="GPIO" Csub="Custom" Cvendor="ARM" Cversion="1.0.0" custom="1">
+        <package name="CMSIS" schemaVersion="1.7.36" url="https://www.keil.com/pack/" vendor="ARM" version="6.1.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Capiversion="2.4.0" Cclass="CMSIS Driver" Cgroup="I2C" Csub="Custom" Cvendor="ARM" Cversion="1.0.0" custom="1">
+        <package name="CMSIS" schemaVersion="1.7.36" url="https://www.keil.com/pack/" vendor="ARM" version="6.1.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Capiversion="2.3.0" Cclass="CMSIS Driver" Cgroup="SPI" Csub="Custom" Cvendor="ARM" Cversion="1.0.0" custom="1">
+        <package name="CMSIS" schemaVersion="1.7.36" url="https://www.keil.com/pack/" vendor="ARM" version="6.1.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Capiversion="2.4.0" Cclass="CMSIS Driver" Cgroup="USART" Csub="Custom" Cvendor="ARM" Cversion="1.0.0" custom="1">
+        <package name="CMSIS" schemaVersion="1.7.36" url="https://www.keil.com/pack/" vendor="ARM" version="6.1.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="CMSIS" Cgroup="CORE" Cvendor="ARM" Cversion="6.1.1" condition="ARMv6_7_8-M Device">
+        <package name="CMSIS" schemaVersion="1.7.40" url="https://www.keil.com/pack/" vendor="ARM" version="6.2.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Capiversion="1.0.1" Cclass="CMSIS" Cgroup="OS Tick" Csub="SysTick" Cvendor="ARM" Cversion="1.0.5" condition="OS Tick SysTick">
+        <package name="CMSIS" schemaVersion="1.7.7" url="https://www.keil.com/pack/" vendor="ARM" version="6.0.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Capiversion="2.3.0" Cclass="CMSIS" Cgroup="RTOS2" Csub="Keil RTX5" Cvariant="Library" Cvendor="ARM" Cversion="5.9.0" condition="RTX5">
+        <package name="CMSIS-RTX" schemaVersion="1.7.36" url="https://www.keil.com/pack/" vendor="ARM" version="5.9.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Capiversion="1.2.0" Cclass="CMSIS Driver" Cgroup="CAN" Cvendor="Keil" Cversion="1.5.0" condition="MIMXRT1064 CMSIS SDK_CAN">
+        <package name="iMXRT1064_MWP" schemaVersion="1.7.28" url="https://www.keil.com/pack/" vendor="Keil" version="1.6.0"/>
+        <targetInfos>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Capiversion="2.3.0" Cclass="CMSIS Driver" Cgroup="I2C" Csub="lpi2c_cmsis" Cvendor="NXP" Cversion="1.0.0" condition="driver.cmsis_lpi2c.condition_id">
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+        </targetInfos>
+      </component>
+      <component Capiversion="2.3.0" Cclass="CMSIS Driver" Cgroup="I2C" Csub="lpi2c_cmsis" Cvendor="NXP" Cversion="2.6.0" condition="driver.cmsis_lpi2c.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.06.00"/>
+        <targetInfos>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Capiversion="2.2.0" Cclass="CMSIS Driver" Cgroup="SPI" Csub="lpspi_cmsis" Cvendor="NXP" Cversion="1.0.0" condition="driver.cmsis_lpspi.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+        </targetInfos>
+      </component>
+      <component Capiversion="2.2.0" Cclass="CMSIS Driver" Cgroup="SPI" Csub="lpspi_cmsis" Cvendor="NXP" Cversion="2.12.0" condition="driver.cmsis_lpspi.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.06.00"/>
+        <targetInfos>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Capiversion="2.3.0" Cclass="CMSIS Driver" Cgroup="USART" Csub="lpuart_cmsis" Cvendor="NXP" Cversion="1.0.0" condition="driver.cmsis_lpuart.condition_id">
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+        </targetInfos>
+      </component>
+      <component Capiversion="2.3.0" Cclass="CMSIS Driver" Cgroup="USART" Csub="lpuart_cmsis" Cvendor="NXP" Cversion="2.7.0" condition="driver.cmsis_lpuart.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.06.00"/>
+        <targetInfos>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="CMSIS" Csub="MIMXRT1024_header" Cvendor="NXP" Cversion="1.0.0" condition="device.CMSIS.condition_id">
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="CMSIS" Csub="MIMXRT1024_system" Cvendor="NXP" Cversion="1.0.0" condition="device.system.condition_id">
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="CMSIS" Csub="MIMXRT1064_header" Cvendor="NXP" Cversion="1.0.0" condition="device.CMSIS.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="CMSIS" Csub="MIMXRT1064_system" Cvendor="NXP" Cversion="1.0.0" condition="device.system.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="adc_12b1msps_sar" Cvendor="NXP" Cversion="2.0.4" condition="driver.adc_12b1msps_sar.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="18.0.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="adc_etc" Cvendor="NXP" Cversion="2.3.0" condition="driver.adc_etc.condition_id">
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="adc_etc" Cvendor="NXP" Cversion="2.3.2" condition="driver.adc_etc.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.06.00"/>
+        <targetInfos>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="aoi" Cvendor="NXP" Cversion="2.0.2" condition="driver.aoi.condition_id">
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="19.0.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="clock" Cvendor="NXP" Cversion="2.5.3" condition="driver.clock.condition_id">
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="cmp" Cvendor="NXP" Cversion="2.0.3" condition="driver.cmp.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="18.0.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="common" Cvendor="NXP" Cversion="2.5.0" condition="driver.common.condition_id">
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="common" Cvendor="NXP" Cversion="2.6.0" condition="driver.common.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.06.00"/>
+        <targetInfos>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="dmamux" Cvendor="NXP" Cversion="2.1.1" condition="driver.dmamux.condition_id">
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="dmamux" Cvendor="NXP" Cversion="2.1.2" condition="driver.dmamux.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.06.00"/>
+        <targetInfos>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="edma" Cvendor="NXP" Cversion="2.4.5" condition="driver.edma.condition_id">
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="flexcan" Cvendor="NXP" Cversion="2.13.1" condition="driver.flexcan.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="flexcan" Cvendor="NXP" Cversion="2.14.1" condition="driver.flexcan.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.06.00"/>
+        <targetInfos>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="gpio" Cvendor="NXP" Cversion="2.0.6" condition="driver.igpio.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="18.0.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="gpt" Cvendor="NXP" Cversion="2.0.5" condition="driver.gpt.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="19.0.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="i2c" Cvendor="NXP" Cversion="2.5.7" condition="driver.lpi2c.condition_id">
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="i2c" Cvendor="NXP" Cversion="2.6.1" condition="driver.lpi2c.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.06.00"/>
+        <targetInfos>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="i2c_edma" Cvendor="NXP" Cversion="2.4.2" condition="driver.lpi2c_edma.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="19.0.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="i2c_edma" Cvendor="NXP" Cversion="2.4.4" condition="driver.lpi2c_edma.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.06.00"/>
+        <targetInfos>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="iomuxc" Cvendor="NXP" Cversion="2.0.2" condition="driver.iomuxc.condition_id">
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="iomuxc" Cvendor="NXP" Cversion="2.0.4" condition="driver.iomuxc.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="lpspi" Cvendor="NXP" Cversion="2.6.10" condition="driver.lpspi.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="lpspi" Cvendor="NXP" Cversion="2.7.1" condition="driver.lpspi.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.06.00"/>
+        <targetInfos>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="lpuart" Cvendor="NXP" Cversion="2.9.0" condition="driver.lpuart.condition_id">
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="lpuart" Cvendor="NXP" Cversion="2.9.1" condition="driver.lpuart.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.06.00"/>
+        <targetInfos>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="lpuart_edma" Cvendor="NXP" Cversion="2.6.0" condition="driver.lpuart_edma.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="18.0.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="pit" Cvendor="NXP" Cversion="2.1.0" condition="driver.pit.condition_id">
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="pit" Cvendor="NXP" Cversion="2.2.0" condition="driver.pit.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.06.00"/>
+        <targetInfos>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="pwm" Cvendor="NXP" Cversion="2.9.0" condition="driver.pwm.condition_id">
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="qtmr" Cvendor="NXP" Cversion="2.2.2" condition="driver.qtmr_1.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="18.0.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="xbara" Cvendor="NXP" Cversion="2.0.6" condition="driver.xbara.condition_id">
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="18.0.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="xbarb" Cvendor="NXP" Cversion="2.0.2" condition="driver.xbarb.condition_id">
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="18.0.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Drivers" Csub="xip_device" Cvendor="NXP" Cversion="1.0.0" condition="device.boot_header.condition_id">
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="SDK Project Template" Csub="RTE_Device" Cvendor="NXP" Cversion="1.0.0" condition="device.RTE.condition_id">
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+      <component Cclass="Device" Cgroup="Startup" Csub="" Cvendor="NXP" Cversion="1.0.0" condition="device.startup.condition_id">
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </component>
+    </components>
+    <files>
+      <file attr="config" category="source" name="Config\RTX_Config.c" version="5.2.0">
+        <instance index="0">RTE\CMSIS\RTX_Config.c</instance>
+        <component Capiversion="2.3.0" Cclass="CMSIS" Cgroup="RTOS2" Csub="Keil RTX5" Cvariant="Library" Cvendor="ARM" Cversion="5.9.0" condition="RTX5"/>
+        <package name="CMSIS-RTX" schemaVersion="1.7.36" url="https://www.keil.com/pack/" vendor="ARM" version="5.9.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </file>
+      <file attr="config" category="header" name="Config\RTX_Config.h" version="5.6.0">
+        <instance index="0">RTE\CMSIS\RTX_Config.h</instance>
+        <component Capiversion="2.3.0" Cclass="CMSIS" Cgroup="RTOS2" Csub="Keil RTX5" Cvariant="Library" Cvendor="ARM" Cversion="5.9.0" condition="RTX5"/>
+        <package name="CMSIS-RTX" schemaVersion="1.7.36" url="https://www.keil.com/pack/" vendor="ARM" version="5.9.0"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </file>
+      <file attr="config" category="header" name="Config\I2C_MultiSlave_Config.h" version="1.0.0">
+        <instance index="0" removed="1">RTE\CMSIS_Driver\I2C_MultiSlave_Config.h</instance>
+        <component Capiversion="2.4.0" Cclass="CMSIS Driver" Cgroup="I2C" Csub="Multi-Slave" Cvendor="Keil" Cversion="1.0.1" condition="Device CMSIS_Core CMSIS_RTOS2"/>
+        <package name="CMSIS-Driver" schemaVersion="1.7.7" url="https://www.keil.com/pack/" vendor="ARM" version="2.8.0"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" name="RTE_Driver\Config\RTE_Device.h" version="2.0.0">
+        <instance index="0" removed="1">RTE\Device\LPC4078FBD100\RTE_Device.h</instance>
+        <component Cclass="Device" Cgroup="Startup" Cvendor="Keil" Cversion="1.0.1" condition="LPC40xx CMSIS"/>
+        <package name="LPC4000_DFP" schemaVersion="1.7.2" url="https://www.keil.com/pack/" vendor="Keil" version="2.2.2"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="source" condition="Compiler ARMCC" name="Device\Source\ARM\startup_LPC407x_8x_177x_8x.s" version="1.0.0">
+        <instance index="0" removed="1">RTE\Device\LPC4078FBD100\startup_LPC407x_8x_177x_8x.s</instance>
+        <component Cclass="Device" Cgroup="Startup" Cvendor="Keil" Cversion="1.0.1" condition="LPC40xx CMSIS"/>
+        <package name="LPC4000_DFP" schemaVersion="1.7.2" url="https://www.keil.com/pack/" vendor="Keil" version="2.2.2"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="source" name="Device\Source\system_LPC407x_8x_177x_8x.c" version="1.0.1">
+        <instance index="0" removed="1">RTE\Device\LPC4078FBD100\system_LPC407x_8x_177x_8x.c</instance>
+        <component Cclass="Device" Cgroup="Startup" Cvendor="Keil" Cversion="1.0.1" condition="LPC40xx CMSIS"/>
+        <package name="LPC4000_DFP" schemaVersion="1.7.2" url="https://www.keil.com/pack/" vendor="Keil" version="2.2.2"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" name="Device\Include\system_LPC407x_8x_177x_8x.h" version="1.0.0">
+        <instance index="0" removed="1">RTE\Device\LPC4078FBD100\system_LPC407x_8x_177x_8x.h</instance>
+        <component Cclass="Device" Cgroup="Startup" Cvendor="Keil" Cversion="1.0.1" condition="LPC40xx CMSIS"/>
+        <package name="LPC4000_DFP" schemaVersion="1.7.2" url="https://www.keil.com/pack/" vendor="Keil" version="2.2.2"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" name="devices\MIMXRT1024\template\RTE_Device.h" projectpath="board" version="1.0.0">
+        <instance index="0">RTE\Device\MIMXRT1024CAG4B\RTE_Device.h</instance>
+        <component Cclass="Device" Cgroup="SDK Project Template" Csub="RTE_Device" Cvendor="NXP" Cversion="1.0.0" condition="device.RTE.condition_id"/>
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+        </targetInfos>
+      </file>
+      <file attr="config" category="sourceAsm" condition="allOf.toolchains=mdk.condition_id" name="devices\MIMXRT1024\arm\startup_MIMXRT1024.S" projectpath="startup/arm" version="1.1.0">
+        <instance index="0">RTE\Device\MIMXRT1024CAG4B\startup_MIMXRT1024.S</instance>
+        <component Cclass="Device" Cgroup="Startup" Csub="" Cvendor="NXP" Cversion="1.0.0" condition="device.startup.condition_id"/>
+        <package name="MIMXRT1024_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.03.00"/>
+        <targetInfos>
+          <targetInfo name="ARD RT1024"/>
+        </targetInfos>
+      </file>
+      <file attr="config" category="linkerScript" condition="mdk" name="arm\MIMXRT1064xxxxx_flexspi_nor.scf" version="1.1.0">
+        <instance index="0" removed="1">RTE\Device\MIMXRT1064DVL6A\MIMXRT1064xxxxx_flexspi_nor.scf</instance>
+        <component Cclass="Device" Cgroup="Startup" Cvendor="NXP" Cversion="1.1.0" condition="device.MIMXRT1064_AND__armclang_OR_iar__AND_device.MIMXRT1064_system"/>
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="16.0.0"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="linkerScript" condition="mdk" name="arm\MIMXRT1064xxxxx_flexspi_nor_sdram.scf" version="1.1.0">
+        <instance index="0" removed="1">RTE\Device\MIMXRT1064DVL6A\MIMXRT1064xxxxx_flexspi_nor_sdram.scf</instance>
+        <component Cclass="Device" Cgroup="Startup" Cvendor="NXP" Cversion="1.1.0" condition="device.MIMXRT1064_AND__armclang_OR_iar__AND_device.MIMXRT1064_system"/>
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="16.0.0"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="linkerScript" condition="mdk" name="arm\MIMXRT1064xxxxx_ram.scf" version="1.1.0">
+        <instance index="0" removed="1">RTE\Device\MIMXRT1064DVL6A\MIMXRT1064xxxxx_ram.scf</instance>
+        <component Cclass="Device" Cgroup="Startup" Cvendor="NXP" Cversion="1.1.0" condition="device.MIMXRT1064_AND__armclang_OR_iar__AND_device.MIMXRT1064_system"/>
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="16.0.0"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="linkerScript" condition="mdk" name="arm\MIMXRT1064xxxxx_sdram.scf" version="1.1.0">
+        <instance index="0" removed="1">RTE\Device\MIMXRT1064DVL6A\MIMXRT1064xxxxx_sdram.scf</instance>
+        <component Cclass="Device" Cgroup="Startup" Cvendor="NXP" Cversion="1.1.0" condition="device.MIMXRT1064_AND__armclang_OR_iar__AND_device.MIMXRT1064_system"/>
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="16.0.0"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="linkerScript" condition="mdk" name="arm\MIMXRT1064xxxxx_sdram_txt.scf" version="1.1.0">
+        <instance index="0" removed="1">RTE\Device\MIMXRT1064DVL6A\MIMXRT1064xxxxx_sdram_txt.scf</instance>
+        <component Cclass="Device" Cgroup="Startup" Cvendor="NXP" Cversion="1.1.0" condition="device.MIMXRT1064_AND__armclang_OR_iar__AND_device.MIMXRT1064_system"/>
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="16.0.0"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" name="devices\MIMXRT1064\template\RTE_Device.h" projectpath="board" version="1.0.0">
+        <instance index="0">RTE\Device\MIMXRT1064DVL6A\RTE_Device.h</instance>
+        <component Cclass="Device" Cgroup="SDK Project Template" Csub="RTE_Device" Cvendor="NXP" Cversion="1.0.0" condition="device.RTE.condition_id"/>
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.06.00"/>
+        <targetInfos>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </file>
+      <file attr="config" category="sourceAsm" condition="allOf.toolchains=mdk.condition_id" name="devices\MIMXRT1064\arm\startup_MIMXRT1064.S" projectpath="startup/arm" version="1.1.0">
+        <instance index="0">RTE\Device\MIMXRT1064DVL6A\startup_MIMXRT1064.S</instance>
+        <component Cclass="Device" Cgroup="Startup" Csub="" Cvendor="NXP" Cversion="1.0.0" condition="device.startup.condition_id"/>
+        <package name="MIMXRT1064_DFP" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="25.06.00"/>
+        <targetInfos>
+          <targetInfo name="EVK_RT1064"/>
+        </targetInfos>
+      </file>
+      <file attr="config" category="other" condition="non-FD" name="MCO-Config\EDS\CANopen_NXP_SDK_CiA401.docx" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1024CAG4B\CANopen_NXP_SDK_CiA401.docx</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="other" condition="non-FD" name="MCO-Config\EDS\CANopen_NXP_SDK_CiA401.eds" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1024CAG4B\CANopen_NXP_SDK_CiA401.eds</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="other" condition="non-FD" name="MCO-Config\EDS\CANopen_NXP_SDK_CiA401.pdf" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1024CAG4B\CANopen_NXP_SDK_CiA401.pdf</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="other" condition="non-FD" name="MCO-Config\EDS\CANopen_NXP_SDK_Device.cax" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1024CAG4B\CANopen_NXP_SDK_Device.cax</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="other" condition="non-FD" name="MCO-Config\EDS\CANopen_NXP_SDK_Device.caxe" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1024CAG4B\CANopen_NXP_SDK_Device.caxe</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" condition="non-FD" name="MCO-Config\EDS\entriesandreplies.h" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1024CAG4B\entriesandreplies.h</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="source" condition="IMXRT" name="source_IMXRT\mco_libcb.c" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1024CAG4B\mco_libcb.c</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" condition="IMXRT" name="source_IMXRT\mcohw_LEDs.h" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1024CAG4B\mcohw_LEDs.h</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" condition="IMXRT" name="source_IMXRT\mcohw_cfg.h" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1024CAG4B\mcohw_cfg.h</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="source" condition="IMXRT" name="source_IMXRT\mcohw_nvol_sim.c" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1024CAG4B\mcohw_nvol_sim.c</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" name="MCO-Config\nodecfg.h" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1024CAG4B\nodecfg.h</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" condition="non-FD" name="MCO-Config\EDS\pimg.h" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1024CAG4B\pimg.h</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" name="MCO-Config\procimg.h" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1024CAG4B\procimg.h</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" condition="non-FD" name="MCO-Config\EDS\stackinit.h" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1024CAG4B\stackinit.h</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="source" condition="IMXRT" name="source_IMXRT\user_IMXRT10xx.c" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1024CAG4B\user_IMXRT10xx.c</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="source" name="MCO-Config\user_cbdata.c" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1024CAG4B\user_cbdata.c</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="source" name="MCO-Config\user_od.c" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1024CAG4B\user_od.c</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="other" condition="non-FD" name="MCO-Config\EDS\CANopen_NXP_SDK_CiA401.docx" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1064DVL6A\CANopen_NXP_SDK_CiA401.docx</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="other" condition="non-FD" name="MCO-Config\EDS\CANopen_NXP_SDK_CiA401.eds" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1064DVL6A\CANopen_NXP_SDK_CiA401.eds</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="other" condition="non-FD" name="MCO-Config\EDS\CANopen_NXP_SDK_CiA401.pdf" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1064DVL6A\CANopen_NXP_SDK_CiA401.pdf</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="other" condition="non-FD" name="MCO-Config\EDS\CANopen_NXP_SDK_Device.cax" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1064DVL6A\CANopen_NXP_SDK_Device.cax</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="other" condition="non-FD" name="MCO-Config\EDS\CANopen_NXP_SDK_Device.caxe" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1064DVL6A\CANopen_NXP_SDK_Device.caxe</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" condition="non-FD" name="MCO-Config\EDS\entriesandreplies.h" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1064DVL6A\entriesandreplies.h</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="source" condition="IMXRT" name="source_IMXRT\mco_libcb.c" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1064DVL6A\mco_libcb.c</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" condition="IMXRT" name="source_IMXRT\mcohw_LEDs.h" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1064DVL6A\mcohw_LEDs.h</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" condition="IMXRT" name="source_IMXRT\mcohw_cfg.h" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1064DVL6A\mcohw_cfg.h</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="source" condition="IMXRT" name="source_IMXRT\mcohw_nvol_sim.c" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1064DVL6A\mcohw_nvol_sim.c</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" name="MCO-Config\nodecfg.h" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1064DVL6A\nodecfg.h</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" condition="non-FD" name="MCO-Config\EDS\pimg.h" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1064DVL6A\pimg.h</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" name="MCO-Config\procimg.h" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1064DVL6A\procimg.h</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" condition="non-FD" name="MCO-Config\EDS\stackinit.h" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1064DVL6A\stackinit.h</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="source" condition="IMXRT" name="source_IMXRT\user_IMXRT10xx.c" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1064DVL6A\user_IMXRT10xx.c</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="source" name="MCO-Config\user_cbdata.c" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1064DVL6A\user_cbdata.c</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="source" name="MCO-Config\user_od.c" version="1.0.1">
+        <instance index="0" removed="1">RTE\EmSA\MIMXRT1064DVL6A\user_od.c</instance>
+        <component Cclass="EmSA" Cgroup="Micro CANopen" Csub="Device Base" Cvendor="EmSA" Cversion="1.0.1" condition="Supported"/>
+        <package name="MicroCANopenDevice" schemaVersion="1.7.7" url="https://em-sa.com/pack/" vendor="EmSA" version="1.0.1"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" name="middleware\motor_control\bldc\mc_cfg_template\m1_bldc_appconfig.h" projectpath="source" version="1.0.0">
+        <instance index="0" removed="1">RTE\Motor_Control\m1_bldc_appconfig.h</instance>
+        <component Cclass="Motor Control" Cgroup="BLDC auxiliary" Csub="BLDC template" Cvariant="fixed-point version" Cvendor="NXP" Cversion="1.0.0" condition="middleware.motor_control_bldc_frac.template.condition_id"/>
+        <package name="MOTOR_CONTROL" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="2.0.0"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="sourceC" name="middleware\motor_control\bldc\mc_cfg_template\mc_periph_init.c" projectpath="source" version="1.0.0">
+        <instance index="0" removed="1">RTE\Motor_Control\mc_periph_init.c</instance>
+        <component Cclass="Motor Control" Cgroup="BLDC auxiliary" Csub="BLDC template" Cvariant="fixed-point version" Cvendor="NXP" Cversion="1.0.0" condition="middleware.motor_control_bldc_frac.template.condition_id"/>
+        <package name="MOTOR_CONTROL" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="2.0.0"/>
+        <targetInfos/>
+      </file>
+      <file attr="config" category="header" name="middleware\motor_control\bldc\mc_cfg_template\mc_periph_init.h" projectpath="source" version="1.0.0">
+        <instance index="0" removed="1">RTE\Motor_Control\mc_periph_init.h</instance>
+        <component Cclass="Motor Control" Cgroup="BLDC auxiliary" Csub="BLDC template" Cvariant="fixed-point version" Cvendor="NXP" Cversion="1.0.0" condition="middleware.motor_control_bldc_frac.template.condition_id"/>
+        <package name="MOTOR_CONTROL" schemaVersion="1.4" url="https://mcuxpresso.nxp.com/cmsis_pack/repo/" vendor="NXP" version="2.0.0"/>
+        <targetInfos/>
+      </file>
+    </files>
+  </RTE>
+
+  <LayerInfo>
+    <Layers>
+      <Layer>
+        <LayName>FramwareV1</LayName>
+        <LayPrjMark>1</LayPrjMark>
+      </Layer>
+    </Layers>
+  </LayerInfo>
+
+</Project>
