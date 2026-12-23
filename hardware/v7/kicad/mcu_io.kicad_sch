@@ -6,7 +6,7 @@
   (title_block
     (title "Processor: signals (from hardware/v7/pins.csv)")
     (date "2026-12-23")
-    (rev "V7 draft 5")
+    (rev "V7 draft 6")
     (company "Jetcu")
     (comment 1 "Not built, not tested. See docs/BOARD_V7_SCHEMATIC.md"))
   (lib_symbols

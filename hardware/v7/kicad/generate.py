@@ -11,7 +11,7 @@ import os
 from sch import Project, Q, box, dump, prop, renumber, symbol, uid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REV, DATE = "V7 draft 5", "2026-12-23"
+REV, DATE = "V7 draft 6", "2026-12-23"
 
 R8, C8, C6 = "Resistor_SMD:R_0805_2012Metric", "Capacitor_SMD:C_0805_2012Metric", "Capacitor_SMD:C_0603_1608Metric"
 C10, C1206, C2220 = "Capacitor_SMD:C_1210_3225Metric", "Capacitor_SMD:C_1206_3216Metric", "Capacitor_SMD:C_2220_5750Metric"
@@ -28,7 +28,7 @@ for l, n in [("Device", "R"), ("Device", "C"), ("Device", "C_Polarized"), ("Devi
              ("Power_Management", "LM5060"), ("Sensor_Temperature", "MAX31856"), ("Sensor_Temperature", "MAX31865xAP"), ("RF_Module", "ESP32-S3-WROOM-1"),
              ("Power_Protection", "USBLC6-2SC6"), ("Memory_EEPROM", "CAT24C256"),
              ("Connector", "USB_C_Receptacle_USB2.0_16P"), ("Connector_Generic", "Conn_01x01"), ("Connector_Generic", "Conn_01x02"),
-             ("Connector_Generic", "Conn_01x03"), ("Connector_Generic", "Conn_01x06"), ("Connector_Generic", "Conn_01x07"), ("Connector_Generic", "Conn_01x08"), ("Jumper", "SolderJumper_2_Open"),
+             ("Connector_Generic", "Conn_01x03"), ("Connector_Generic", "Conn_01x06"), ("Connector_Generic", "Conn_01x07"), ("Connector_Generic", "Conn_01x08"), ("Jumper", "SolderJumper_2_Open"), ("Jumper", "SolderJumper_2_Bridged"),
              ("power", "GND"), ("power", "+3V3"), ("power", "+3.3VA"), ("power", "+5V"), ("power", "+12V"), ("power", "PWR_FLAG")]:
     P.use(symbol(l, n))
 
@@ -729,12 +729,12 @@ s.net(u, {"1": None, "2": "+3V3", "3": "TC_AVDD", "4": "RTD_BIAS", "5": "RTD_BIA
 P.open.add((u.ref, "20"))
 s.v(R, "1k 0.1%", 118, 68, "RTD_BIAS", "RTD_REF", fp=R8)
 s.v(C, "100n", 132, 68, "RTD_P", "RTD_N", fp=C8)
-s.h("SolderJumper_2_Open", "Two wires", 124, 82, "RTD_F", "RTD_P", prefix="JP", fp="Jumper:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm")
+s.h("SolderJumper_2_Bridged", "Two wires", 124, 82, "RTD_F", "RTD_P", prefix="JP", fp="Jumper:SolderJumper-2_P1.3mm_Bridged_Pad1.0x1.5mm")
 s.v(R, "10k", 146, 68, "RTD_F", "RTD_P", fp=R8)
 s.v(C, "100n", 118, 97, "+3V3", "GND", fp=C8)
 s.v(C, "100n", 130, 97, "TC_AVDD", "GND", fp=C8)
 s.v(R, "10k", 142, 97, "+3V3", "RTD_CS", fp=R8)
-s.text("Less than 2 mA, and only while measuring. Jumper closed: two wires.\nOpen: three wires, two of them at the same end (RTD_F, RTD_P).", 114, 52)
+s.text("Below 2 mA, only while measuring. Two wires: RTD_F, RTD_N.\nThree wires: cut the jumper, RTD_F and RTD_P at one end.", 114, 52)
 s.text("Exhaust gas thermocouple, with cold junction and fault detection", 190, 50, 2.5)
 u = s.add("MAX31856", "MAX31856MUD+", 252, 80, prefix="U", text=((6, -12.6, "left"), (6, -11, "left")))
 s.net(u, {"4": "TC_PF", "3": "TC_NF", "2": "TC_NF", "5": "TC_AVDD", "8": "+3V3", "1": "GND", "14": "GND", "7": None, "13": None, "9": "TC_CS", "10": "SPI2_SCK", "11": "SPI2_MISO", "12": "SPI2_MOSI"}, 2)

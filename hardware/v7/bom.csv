@@ -65,7 +65,7 @@ quantity,value,footprint,note,order,parts
 1,Starter W M3,MountingHole_3.2mm_M3_Pad_Via,,,J303
 1,USB-C,USB_C_Receptacle_HRO_TYPE-C-31-M-12,,,J1201
 1,Termination,SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm,,,JP1101
-1,Two wires,SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm,,,JP1001
+1,Two wires,SolderJumper-2_P1.3mm_Bridged_Pad1.0x1.5mm,,,JP1001
 2,22u AGP4233-223ME,,,,L201 L202
 1,4.7u VLCF5028T-4R7N1R5-2,L_TDK_VLF10040,,"Footprint of V6.1, the one named here is a placeholder",L801
 1,2N7002,SOT-23,,,Q801
