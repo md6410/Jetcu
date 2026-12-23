@@ -131,6 +131,9 @@ the ADC value is 0 the result is not a number, and the integrator never recovers
 The first step of the start, cooling and cold crank sequences calls `forceStopEngine()`, which sets the mode to STOP. Turning
 the outputs off and changing the mode must be two functions.
 
+*F6, F7, F10, F11 and F17 are solved in the new [`firmware/core/`](../firmware/core/README.md), but the Keil project does not
+use it yet. On the board they are still open.*
+
 ### S2
 
 | Id | Finding | Where |

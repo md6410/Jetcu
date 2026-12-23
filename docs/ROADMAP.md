@@ -5,6 +5,10 @@ power at full voltage.
 
 ## 1. Engine logic that runs on a PC
 
+**Done on the PC, not connected to the board.** See [`firmware/core/`](../firmware/core/README.md). Still open: connect it to
+the Keil project (needs the speed, temperature and drive functions that are empty now, F6), a hardware watchdog, and
+confirmed numbers for the TJ100.
+
 Move the engine logic into plain C with no hardware calls: modes, start, cooling and cold crank sequences, limits,
 faults, and the speed and temperature controllers. The hardware is reached through a small interface.
 

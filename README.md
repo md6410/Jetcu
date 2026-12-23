@@ -26,6 +26,8 @@ should also run simpler engines, with the parts they do not have switched off.
 |---|---|
 | `firmware/Keil/` | Keil project `FramwareV1.0.uvprojx`, targets `EVK_RT1064` (the board) and `ARD RT1024` |
 | `firmware/SheredLib/` | Shared code (PID, filters, CRC). The project refers to it as `..\SheredLib`, so keep the two side by side |
+| `firmware/core/` | New engine logic in plain C, tested on a PC with `tests/run_host_tests.sh`. Not used by the Keil project yet |
+| `tests/` | Those tests and a simple engine simulator |
 | `hardware/JetcuV6.1/` | Altium project: schematics and PCB |
 | `hardware/netlist/` | Parts and nets as text, made by `tools/altium_extract.py`, readable without Altium |
 | `docs/REVIEW.md` | Review of the firmware and hardware, by severity |
