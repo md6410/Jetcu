@@ -49,7 +49,7 @@ A battery hides the first three points, because it holds the voltage steady.
 
 1. **Both transistors of a half bridge conduct together (H18).** Each gate has 16 Ω and no turn-off diode. With about
    103 nC gate charge plus the 2 nF fitted, turn-off takes roughly 370 to 510 ns. The driver guarantees only
-   100 ns of dead time (200 ns typical, 300 ns maximum), and the 15 ns in the firmware (`PWM_DEAD_TIME 20`) do not help. About
+   100 ns of dead time (200 ns typical, 300 ns maximum), and the 15 ns in the firmware (`PWM_DEAD_TIME 20`) add almost nothing. About
    280 to 460 ns is needed. The overlap occurs in complementary mode, which
    `openLoopFOC()` uses for the whole start, on three phases at 96 kHz.
 2. **No capacitor on their supply (H1).** Each of those current pulses, and each commutation, becomes a voltage spike on 40 V

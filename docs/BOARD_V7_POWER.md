@@ -10,7 +10,7 @@ change details.
 - Output: 28 V at 30 A, plus the consumption of the pumps. Starting from a 28 V battery.
 - One i.MX RT1064 controls everything: starter, pump, separator, converter. No motor or converter controller chips.
 - FOC for the pumps and, if possible, the starter. As little heat as possible.
-- One MOSFET type everywhere if possible, and few different parts.
+- As few MOSFET types and different parts as possible.
 - The board must survive losing the battery at any moment. V6.1 burned its low side MOSFETs in that case.
 - An ESP32-S3 with a web station, connected by CAN and by serial. On CAN the ECU behaves exactly like the factory one.
 
@@ -33,70 +33,110 @@ starter/generator <-> bridge <----+----> two-phase converter <----+----> main sw
 What stays outside the processor is only what a processor cannot do: gate drivers, current amplifiers, comparators and power
 supplies. None of them holds a program or makes a control decision.
 
-## MOSFET: one type for the whole board
+## MOSFETs: 200 V on the 100 V bus, 150 V on the 28 V bus
 
-**IPT025N15NM6**, 150 V, 2.5 mΩ, 263 A, TOLL package. 26 pieces:
+| Place | Part | Number |
+|---|---|---|
+| Starter bridge | **IPT067N20NM6**, 200 V, 6.7 mΩ | 6, with pads for 12 |
+| Converter | **IPT067N20NM6** | 4 |
+| Pump and separator bridges | **IPT025N15NM6**, 150 V, 2.5 mΩ | 12 |
+| Main switch, two in parallel per direction | **IPT025N15NM6** | 4 |
 
-| Place | Number |
-|---|---|
-| Starter bridge | 6 |
-| Converter | 4 |
-| Pump bridge | 6 |
-| Separator bridge | 6 |
-| Main switch, two in parallel per direction | 4 |
+Two part numbers, one TOLL footprint.
 
-Comparison with every position filled by the same part. Estimated MOSFET loss at 80 V bus and 40 A total output (30 A plus 10 A for
-the pumps), both pump motors at 10 A RMS:
+### 150 V or 200 V on the bus?
 
-| One type everywhere | Converter | Rectifier | Two pump bridges | Main switch | Total | Starter bridge, start at 100 A |
-|---|---|---|---|---|---|---|
-| **IPT025N15NM6**, 150 V | 17 W | 1 W | 7 W | 3 W | **28 W** | **68 W** |
-| IPT034N15NM6, 150 V | 14 W | 2 W | 6 W | 4 W | 27 W | 97 W |
-| IPB038N15NM6, 150 V | 15 W | 2 W | 7 W | 5 W | 29 W | 112 W |
-| IPB044N15N5, 150 V (V6.1) | 15 W | 2 W | 7 W | 5 W | 29 W | 106 W |
-| IPT067N20NM6, 200 V | 19 W | 4 W | 9 W | 8 W | 39 W | 173 W |
+This page has named both. The question is settled by what is left after switching spikes. When a MOSFET switches off,
+the current falls at about 2.5 to 3.3 A/ns, and 10 to 15 nH of wiring turns that into 25 to 45 V on top of the bus:
 
-- **Why this one:** in continuous use the first four are equal within the accuracy of the estimate. During the start the IPT025N15NM6 stays
-  clearly cooler.
-- **What one type costs:** about 5 W more than the best part in each place, mainly in the converter and the pumps.
-- **What it gains besides purchasing:** the pump bridges also withstand 150 V. If a converter high side fails as a short, the pump
-  bridges survive, where 40 V or 60 V parts would burn too.
-- **150 V or 200 V:** designed for 100 V continuously. 150 V leaves 50 V for ringing, and the hardware limit is at 110 V. 200 V
-  would cost about 11 W more, and 2.5 times the heat during the start. If ringing on the test board exceeds 30 V,
-  the IPT067N20NM6 fits the same TOLL footprint.
-- **Second source:** onsemi NTBLS4D0N15MC (150 V, 4.4 mΩ) and MCC MCTL4D0N15YH (150 V, 4 mΩ) are also TOLL parts, with more heat. Their
-  datasheets and pinout have not been checked yet. The IPB044N15N5 works electrically too, but needs another footprint.
-- Beware of copies. Measure the on-resistance of a few pieces of every delivery.
+| Bus | 150 V part, peak as share of its rating | 200 V part |
+|---|---|---|
+| 80 V, highest normal value | 70 % to 83 % | 53 % to 63 % |
+| 100 V, required permanently | 83 % to 97 % | 63 % to 73 % |
+| 110 V, hardware limit | 90 % to 103 % | 68 % to 78 % |
+
+A common design rule is to stay below 80 %. **At 100 V, the 150 V part does not meet it, the 200 V part does.** 150 V would only be right
+for a bus that never exceeds about 80 V. A generator cannot guarantee that: voltage rises with overspeed and when the
+load is lost, which is exactly how V6.1 failed.
+
+The price is heat. Estimated MOSFET loss at 80 V and 40 A output, with both pump motors at 10 A RMS:
+
+| Choice | Converter | Rectifier | Two pump bridges | Main switch | Total |
+|---|---|---|---|---|---|
+| **200 V on the bus, 150 V on 28 V** | 18 W | 4 W | 8 W | 3 W | **33 W** |
+| 200 V part everywhere, one type | 18 W | 4 W | 11 W | 7 W | 40 W |
+| 150 V part everywhere, not enough margin at 100 V | 14 W | 1 W | 8 W | 3 W | 26 W |
+
+One single type is possible and costs about 7 W. The 150 V part on the 28 V side is far above what it needs, so the pump
+bridges survive if a converter high side fails as a short.
+
+### Starter bridge during the start
+
+| Current | 6 MOSFETs | 12 MOSFETs, two in parallel |
+|---|---|---|
+| 60 A | 70 W | 41 W |
+| 100 A | 189 W | 104 W |
+| 150 A | 418 W | 223 W |
+
+This lasts for seconds only. Up to about 60 A, 6 pieces are enough. Above that, fit 12. The starter current has to be measured first.
+
+A 200 V TOLL part with 5.5 mΩ exists (iDEAL iS20M5R5S1T). Its datasheet and availability have not been checked. Beware of copies: measure the
+on-resistance of a few pieces of every delivery.
 
 ## The body diode as three-phase rectifier
 
-| | IPB044N15N5 (V6.1) | IPT025N15NM6 (V7) | Needed at 1.2 kW |
-|---|---|---|---|
-| Continuous diode current, case at 25 °C | 174 A | 263 A | 15 A at 80 V, 24 A at 50 V |
-| Forward voltage, typical / maximum | 0.86 V / 1.1 V | 0.86 V / 1.0 V | |
+IPT067N20NM6 datasheet: 137 A continuous (case at 25 °C), 548 A pulsed, 0.91 V typical and 1.0 V maximum at 126 A. From its curve: about 0.8 V at 35 A
+cold and 0.6 V to 0.65 V hot. 0.7 V is used below. Each diode conducts for one third of the time.
 
-Both diodes can do the job. The problem is heat, not strength, so the MOSFET is switched on in parallel while its diode conducts:
-
-| Bus | Diodes only | MOSFETs switched on |
+| | 35 A at the 28 V output (13 A on the 80 V bus) | 35 A on the DC bus itself |
 |---|---|---|
-| 50 V | 35 W | 4 W |
-| 80 V | 22 W | 1 W |
+| Average / RMS / peak per diode | 4.3 A / 7.5 A / 13 A | 11.7 A / 20 A / 35 A |
+| Share of the continuous rating (average) | 3 % | 9 % |
+| Heat, diodes only | 18 W, 3 W each | 49 W, 8 W each |
+| Junction above case (0.5 K/W maximum) | 2 K | 4 K |
+| Heat with the MOSFETs switched on, typical | 3 W | 22 W (11 W with 12 pieces) |
+
+**The diode carries 35 A with a large reserve, also if the current is meant on the DC side.** What has to be solved is the heat, which is
+why the MOSFET is switched on while its diode conducts. Reverse recovery hardly matters here, because the inductance of the generator
+makes the current change slowly.
 
 The bridge starts on the diodes and switches the MOSFETs on only above a minimum current, and off again before the current
-reverses. If the processor stops, the diodes carry on.
+reverses. If the processor stops, the diodes carry on, so the cooling must be designed for 49 W if 35 A on the DC side is
+really required.
 
-## Gate driver: FD6288Q for all bridges
+## Gate drivers
 
-One FD6288Q each for starter, pump, separator and converter (which uses two of its three channels). Its ratings fit: 250 V, 1.5 A / 1.8 A, and
-its own loss stays below 0.5 W. An earlier version of this page rejected it because it only blocks below 4.3 V. A supply
-monitor solves that, and saves eleven larger chips. Four conditions:
+### FD6288Q for starter, pump and separator (FOC)
 
-| Condition | Why |
-|---|---|
-| A 12 V monitor switches all bridges off below 10 V | The driver itself lets the MOSFETs run half on between about 4.3 V and 8 V |
-| Dead time from the PWM unit: start at 500 ns, reduce to about 300 ns after measuring | The driver only guarantees 100 ns. A MOSFET needs about 100 ns to switch off |
-| Small gate resistor, with a diode for switching off | The 16 Ω of V6.1 made switching off slower than the dead time |
-| Bootstrap diodes for 200 V (V6.1: 100 V), and short, wide connections to the MOSFETs | The switch node must not go below -4 V |
+Checked against the datasheet (V1.6):
+
+| Point | Datasheet | Meaning for FOC |
+|---|---|---|
+| Independent high and low side inputs, both active high | yes | Complementary PWM with center alignment works |
+| Voltage | 250 V recommended, 275 V maximum | Ample for 100 V |
+| Input level | high from 2.7 V | Fits the 3.3 V of the RT1064, with a small series resistor |
+| Both inputs high | both outputs off | Protects against a firmware fault |
+| Delay on / off | 300 ns / 100 ns typical | Pulses below about 0.3 µs disappear: 1 % of the period at 40 kHz. Limit the duty to about 95 % |
+| Internal dead time | 100 ns to 300 ns | Set 200 ns more in the PWM unit. At 28 V and 40 kHz a total of 400 ns shifts each phase by 0.45 V, which the FOC must compensate, mainly at low speed |
+| Gate current | 1.5 A / 1.8 A | Real value at the switching point is about 0.6 A on, 1.2 A off. Fine at 20 and 40 kHz, also for two MOSFETs in parallel at 20 kHz |
+| Undervoltage lockout | 4.3 V | Too low. A 12 V monitor must switch all bridges off below 10 V |
+| Switch node | not below -4 V | Short, wide connections |
+| Current measurement, fault output | none | Shunts, amplifiers and comparators are needed on the board |
+
+**Suitable for FOC**, with the monitor, the dead time compensation, small gate resistors with a turn-off diode, and 200 V bootstrap diodes
+(V6.1: 100 V). How the internal and programmed dead time add up is concluded from the delays, and has to be confirmed with an oscilloscope.
+
+### UCC21540 for the converter
+
+The converter switches hard at 80 kHz, where the gate current decides the heat. Two pieces, one per phase:
+
+| Driver, with IPT067N20NM6 at 40 A output | 80 V | 100 V |
+|---|---|---|
+| FD6288Q | 22 W | 25 W |
+| **UCC21540** | **17 W to 19 W** | **19 W to 21 W** |
+
+It also blocks below about 8 V by itself, has a delay of only 33 ns, and sets the dead time with a resistor (10 kΩ per 100 ns), even if
+the firmware is wrong. Start with 200 ns, about 3 Ω for switching on and 1 Ω for switching off, then tune by measurement.
 
 ## Frequencies
 
@@ -104,7 +144,7 @@ All are multiples of 20 kHz, so that current is measured at quiet moments.
 
 | Stage | PWM | Why |
 |---|---|---|
-| Converter | 80 kHz per phase, shifted by half a period | MOSFET loss at 80 V: 13 W at 60 kHz, 17 W at 80 kHz, 21 W at 100 kHz. At 60 kHz the peak current comes close to the limit of the inductor. It is a software setting, so 60 kHz can be tried on the test board |
+| Converter | 80 kHz per phase, shifted by half a period | MOSFET loss at 80 V: 16 W at 60 kHz, 18 W at 80 kHz, 21 W at 100 kHz. At 60 kHz the peak current comes close to the limit of the inductor. It is a software setting, so 60 kHz can be tried on the test board |
 | Pump, separator | 40 kHz | The old settings imply up to 2.33 kHz electrical (20000 RPM, 7 pole pairs). 20 kHz would be too coarse |
 | Starter, starting | 20 kHz | Lowest switching loss at high current |
 | Starter, generating | no PWM, once per electrical turn | Lowest loss |
@@ -161,8 +201,10 @@ The converter then supplies the board alone:
 
 ## Expected heat
 
-About 35 W at 80 V and 40 A: MOSFETs 28 W, inductors 3 W plus core loss, the rest supplies and shunts. During a start at 100 A,
-the starter bridge takes about 68 W for a few seconds. The MOSFETs need a heat path through the board to the aluminium housing.
+About 40 W at 80 V and 40 A: MOSFETs 33 W, inductors 3 W plus core loss, the rest supplies and shunts. The MOSFETs need a heat path
+through the board to the aluminium housing.
+
+These numbers replace the earlier ones on this page, which assumed the full rated gate current of the driver and were therefore too low.
 
 ## Limits to keep in mind
 
@@ -182,7 +224,6 @@ the starter bridge takes about 68 W for a few seconds. The MOSFETs need a heat p
 
 ## Sources
 
-- MOSFETs: [IPT025N15NM6](https://www.infineon.com/ja/part/IPT025N15NM6), [IPT034N15NM6](https://www.infineon.com/assets/row/public/documents/24/49/infineon-ipt034n15nm6-datasheet-cn.pdf),
-  [IPB038N15NM6](https://www.infineon.com/assets/row/public/documents/24/49/infineon-ipb038n15nm6-datasheet-cn.pdf), [NTBLS4D0N15MC](https://www.onsemi.com/products/discrete-power-modules/mosfets/low-medium-voltage-mosfets/ntbls4d0n15mc),
-  [MCTL4D0N15YH](https://www.digikey.ca/en/products/detail/mcc-micro-commercial-components/MCTL4D0N15YH-TP/25994244)
-- [AGP4233](https://www.coilcraft.com/pdfs/agp4233.pdf), [INA241A](https://www.ti.com/lit/gpn/ina241a), [FD6288](https://shop.mev-elektronik.com/wp-content/uploads/FD6288.pdf)
+- MOSFETs: IPT067N20NM6 datasheet Rev. 2.1 and [IPT025N15NM6](https://www.infineon.com/ja/part/IPT025N15NM6) datasheet Rev. 2.0, Infineon;
+  [iS20M5R5S1T](https://idealsemi.com/industry-lowest-rdson-200v-mosfets-in-multiple-standard-power-packages-available-from-ideal-semiconductor/)
+- [UCC21540](https://www.ti.com/lit/gpn/ucc21540), [AGP4233](https://www.coilcraft.com/pdfs/agp4233.pdf), [INA241A](https://www.ti.com/lit/gpn/ina241a), [FD6288](https://shop.mev-elektronik.com/wp-content/uploads/FD6288.pdf)
