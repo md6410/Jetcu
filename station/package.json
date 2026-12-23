@@ -1,0 +1,9 @@
+{
+  "name": "jetcu-station",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Web station of the Jetcu engine control unit",
+  "scripts": { "build": "node build.mjs", "test": "node test/run.mjs" },
+  "devDependencies": { "esbuild": "0.24.0", "three": "0.171.0", "vazirmatn": "33.0.3" }
+}

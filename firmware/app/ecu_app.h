@@ -117,6 +117,7 @@ typedef struct { uint32_t second; int16_t code; } ecu_event;          /* code: f
 typedef struct {
 	ecu_settings edit, active;
 	const char *pending_error;               /* why edit is not active */
+	int pending_motor;                       /* 1 to 3 if it is about a motor */
 	bool unsaved;
 
 	ecu_io io;
@@ -161,6 +162,8 @@ typedef struct {
 	int scope_left, scope_n;
 	int16_t scope[3 * 80];
 	uint32_t tune_due;
+	uint32_t monitor_until, monitor_len;     /* what goes over CAN and serial, for the screen */
+	uint8_t monitor[480];
 
 	/* counters */
 	float run_s, total_h, starts, fuel_ml;
@@ -201,5 +204,7 @@ void ecu_tune_end(ecu_app *a);
 void ecu_link_step(ecu_app *a);
 void ecu_text(ecu_app *a, uint8_t level, const char *text);
 void ecu_protocols(ecu_app *a);
+enum { ECU_BUS_SERIAL = 1, ECU_BUS_SENT = 2, ECU_BUS_EXTENDED = 4 };
+void ecu_monitor(ecu_app *a, int bus, uint32_t id, const uint8_t *data, uint32_t len);
 
 #endif

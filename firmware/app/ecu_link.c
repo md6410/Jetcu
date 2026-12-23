@@ -2,7 +2,7 @@
 
 /* Messages between the ECU and the web station: docs/STATION_LINK.md */
 enum { M_HELLO = 1, M_PARAM = 2, M_VALUE = 3, M_SIGNAL = 4, M_TELEMETRY = 5, M_TEXT = 6, M_MAP = 7, M_TUNE = 8,
-	M_PROTOCOL = 9, M_ACK = 10, M_SCOPE = 11, M_EVENTS = 12, M_STATE = 13 };
+	M_PROTOCOL = 9, M_ACK = 10, M_SCOPE = 11, M_EVENTS = 12, M_STATE = 13, M_MONITOR = 14 };
 enum { Q_HELLO = 0x81, Q_PARAMS = 0x82, Q_SET = 0x83, Q_SIGNALS = 0x84, Q_RATE = 0x85, Q_CONTROL = 0x86, Q_SAVE = 0x87,
 	Q_ACTION = 0x88, Q_GET = 0x89, Q_PROTOCOL = 0x8A };
 enum { ACT_DEFAULTS = 1, ACT_PRESET, ACT_TUNE, ACT_TUNE_STOP, ACT_TUNE_ACCEPT, ACT_TEST, ACT_BASELINE, ACT_CLEAR_MAP, ACT_LEARN,
@@ -59,7 +59,8 @@ static bool send_state(ecu_app *a)
 {
 	packet p;
 	p.n = 0;
-	u8(&p, (a->unsaved ? 1u : 0u) | (a->vibe.has_base ? 2u : 0u) | (a->user_ok ? 4u : 0u) | (a->vibe.learning ? 8u : 0u));
+	u8(&p, (a->unsaved ? 1u : 0u) | (a->vibe.has_base ? 2u : 0u) | (a->user_ok ? 4u : 0u) | (a->vibe.learning ? 8u : 0u) |
+		(uint32_t)a->pending_motor << 4);
 	str(&p, a->pending_error);
 	return post(a, M_STATE, &p);
 }
@@ -122,6 +123,25 @@ static void send_events(ecu_app *a)
 		a->event_at = a->events;
 }
 
+/* Collects the traffic of one step; what does not fit is left out. */
+void ecu_monitor(ecu_app *a, int bus, uint32_t id, const uint8_t *data, uint32_t len)
+{
+	uint8_t *p = a->monitor + a->monitor_len;
+	uint32_t i;
+
+	if (len > JL_EFI_STATUS_LEN)
+		len = JL_EFI_STATUS_LEN;
+	if ((int32_t)(a->monitor_until - a->now_ms) <= 0 || a->monitor_len + 6u + len > sizeof a->monitor)
+		return;
+	*p++ = (uint8_t)bus;
+	for (i = 0; i < 4; i++)
+		*p++ = (uint8_t)(id >> 8 * i);
+	*p++ = (uint8_t)len;
+	for (i = 0; i < len; i++)
+		*p++ = data[i];
+	a->monitor_len += 6u + len;
+}
+
 /* A few messages per step, so that the line and the CPU are never blocked. */
 void ecu_link_step(ecu_app *a)
 {
@@ -160,6 +180,15 @@ void ecu_link_step(ecu_app *a)
 		(void)post(a, M_SCOPE, &p);
 		a->scope_n = 0;
 		a->scope_left--;
+	}
+	if (a->monitor_len) {
+		uint32_t k;
+		p.n = 0;
+		u32(&p, a->now_ms);
+		for (k = 0; k < a->monitor_len; k++)
+			u8(&p, a->monitor[k]);
+		(void)post(a, M_MONITOR, &p);
+		a->monitor_len = 0;
 	}
 	while (budget > 0 && a->signal_at < a->signal_end) {
 		p.n = 0;
@@ -332,12 +361,14 @@ static void receive(ecu_app *a)
 		if (n >= 9)
 			action(a, d[0], rdf(d + 1), rdf(d + 5));
 		break;
-	case Q_GET:                              /* 1 map, 2 raw acceleration, 3 and more: a protocol description */
+	case Q_GET:                              /* 1 map, 2 raw acceleration, 3 to 5 a protocol description, 6 the traffic for 10 s */
 		if (n >= 1 && d[0] == 1)
 			(void)send_map(a);
 		else if (n >= 1 && d[0] == 2)
 			a->scope_left = 4;
-		else if (n >= 1 && d[0] >= 3) {
+		else if (n >= 1 && d[0] == 6)
+			a->monitor_until = a->now_ms + 10000u;
+		else if (n >= 1 && d[0] >= 3 && d[0] <= 5) {
 			const jl_protocol *q = d[0] == 3 ? (a->user_ok ? &a->user.def : 0) : (d[0] == 4 ? &jl_swiwin : &jl_turbine_can);
 			a->blob_out = 0;
 			a->blob_out_len = q ? jl_protocol_store(q, a->blob, sizeof a->blob) : 0u;

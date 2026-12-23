@@ -25,7 +25,7 @@ static bool ew(void *c, uint32_t at, const uint8_t *p, uint32_t n) { (void)c; me
 
 /* what the station has received */
 static jl_link link;
-static int params_seen, signals_seen, telemetry, acks, last_ack, last_result, maps, scopes, tunes, texts, blob_total;
+static int monitored, params_seen, signals_seen, telemetry, acks, last_ack, last_result, maps, scopes, tunes, texts, blob_total;
 static char last_text[200], pending[200];
 static uint8_t blob[4096];
 static uint32_t set_hash;
@@ -47,6 +47,7 @@ static bool to_station(void *c, const uint8_t *p, uint32_t n)
 			case 8: tunes++; break;
 			case 9: memcpy(blob + (q[0] | q[1] << 8), q + 4, jl_link_len(&link) - 4); blob_total = q[2] | q[3] << 8; break;
 			case 10: acks++; last_ack = q[0]; last_result = q[1]; break;
+			case 14: monitored++; CHECK(jl_link_len(&link) > 10); break;
 			case 11: scopes++; CHECK(jl_link_len(&link) == 484); break;
 			case 13: snprintf(pending, sizeof pending, "%s", (const char *)q + 1); break;
 			default: break;
@@ -176,6 +177,7 @@ static void test_run(void)
 
 static void test_bad_settings(void)
 {
+	int i_old;
 	fresh();
 	CHECK(ecu_set(&a, "engine.idle_rpm", 200000) == JL_PARAM_OK);        /* above the maximum: kept, but not used */
 	CHECK(a.pending_error != 0 && a.active.engine.idle_rpm == 45000);
@@ -197,6 +199,7 @@ static void test_bad_settings(void)
 	if (a.pending_error) printf("%s\n", a.pending_error);
 	ecu_set(&a, "engine.confirmed", 1);
 	start(); NEAR(m.rpm.value, 30000, 500);
+	{ uint8_t q = 6; monitored = 0; tell(0x89, &q, 1); run(9); CHECK(monitored > 40); run(2); i_old = monitored; run(2); CHECK(monitored == i_old); }
 	can_frames = 0; run(1); CHECK(can_frames > 50 && can_id[0] >= 200 && can_id[0] < 217);
 	{   /* the factory way: write the throttle and STOP over CAN */
 		uint8_t stop[5] = { 0, 11, 103, 61, 1 };

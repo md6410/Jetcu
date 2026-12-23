@@ -1,0 +1,51 @@
+/* The page's message code against the real ECU program (as WebAssembly). */
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import { Ecu, ACT, CMD, GET, protocolRead, protocolWrite, spectrum, Reader, frame } from '../src/link.js';
+import { Demo } from '../src/demo.js';
+import { PARAMS, SIGNALS, SENTENCES, FAULTS } from '../src/texts.js';
+
+const ecu = new Ecu(), demo = new Demo(fs.readFileSync(process.argv[2]));
+const got = {}; for (const n of ['ack', 'map', 'tune', 'protocol', 'monitor', 'scope', 'text', 'state']) ecu.addEventListener(n, e => { (got[n] ||= []).push(e.detail); });
+ecu.attach(demo);
+await new Promise(r => setTimeout(r, 200));
+clearInterval(demo.timer); demo.onbeat = null;
+const run = s => { for (let t = 0; t < s; t += 0.2) { ecu.send(0x86, [0, ...new Uint8Array(new Float32Array([ecu.throttle]).buffer)]); demo.steps(20); } };
+run(3);
+assert.equal(Object.keys(ecu.byKey).length, ecu.paramCount); assert.equal(ecu.signals.length, ecu.signalCount);
+for (const k of Object.keys(ecu.byKey)) assert.ok(PARAMS[k] || PARAMS[k.replace(/^(starter|pump|separator)\./, 'motor.')] || PARAMS[k.replace(/_\d+$/, '_#')], 'no text for ' + k);
+for (const s of ecu.signals) assert.ok(SIGNALS[s.key], 'no text for ' + s.key);
+
+ecu.command(CMD.START); run(30);
+assert.equal(ecu.s.PHASE, 7); assert.ok(Math.abs(ecu.s.RPM - 45000) < 900);
+ecu.action(ACT.LEARN, 1); ecu.throttle = 0.5; run(15); assert.ok(Math.abs(ecu.s.RPM - 97500) < 1500);
+ecu.get(GET.MAP); assert.equal(got.map.at(-1).bins, 64); assert.ok(got.map.at(-1).map.some(v => v > 0));
+ecu.get(GET.SCOPE); run(0.4);
+const sp = spectrum(got.scope[0]), top = sp.reduce((a, b) => b[1] > a[1] ? b : a);
+assert.ok(Math.abs(top[0] - ecu.s.RPM / 60) < 30, 'spectrum peak ' + top[0]);
+ecu.get(GET.SWIWIN); run(0.3);
+const p = protocolRead(got.protocol[0]);
+assert.ok(!p.can && p.messages.length > 5); assert.deepEqual(protocolWrite(p), got.protocol[0]);
+ecu.sendProtocol(protocolWrite(p)); assert.equal(got.ack.at(-1).text, 'stop the engine first');
+ecu.command(CMD.STOP); run(70); assert.equal(ecu.s.PHASE, 0);
+ecu.sendProtocol(protocolWrite({ ...p, name: 'Mine' })); assert.equal(got.ack.at(-1).result, 0);
+ecu.set('comm.serial', 3); assert.equal(ecu.value('comm.serial'), 3); ecu.get(GET.MONITOR); run(1); assert.ok(got.monitor.length > 10);
+ecu.set('engine.idle_rpm', 200000); run(0.1); assert.ok(ecu.state.error && SENTENCES[ecu.state.error]);
+ecu.set('engine.idle_rpm', 45000); run(0.1); assert.equal(ecu.state.error, '');
+ecu.set('starter.pole_pairs', 1); ecu.set('starter.i_max', 70); run(0.1); assert.equal(ecu.state.motor, 1); assert.ok(SENTENCES[ecu.state.error]);
+ecu.action(ACT.DEFAULTS); run(2); assert.equal(ecu.value('starter.i_max'), 40);
+assert.equal(ecu.value('engine.confirmed'), 0);
+assert.ok(ecu.series('RPM', 60).length > 500); assert.ok([...ecu.events.values()].length > 5);
+ecu.log = []; run(1); assert.ok(ecu.csv().split('\n').length > 5);
+for (const f of Object.keys(FAULTS)) assert.ok(FAULTS[f].length === 5);
+
+/* every sentence of the firmware has a translation */
+const src = ['firmware/core/jetcu_profile.c', 'firmware/lib/motor/jl_motor.c', 'firmware/lib/comm/jl_proto.c', 'firmware/app/ecu_app.c', 'firmware/app/ecu_tune.c', 'firmware/app/ecu_link.c'].map(f => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8')).join('\n');
+for (const m of src.matchAll(/(?:return|error =|ecu_text\(a, \d,|finish\(a, ECU_TS_\w+,|text = )\s*"([^"]{3,})"/g)) assert.ok(SENTENCES[m[1]] || ['no profile', 'unknown'].includes(m[1]), 'no translation: ' + m[1]);
+
+/* damaged bytes */
+let n = 0; const r = new Reader(() => n++), good = frame(5, [1, 2, 3]);
+r.push(new Uint8Array([1, 0xa5, 0x5a, 7, 7, 3, 0, 1, 2, 3, 0, 0, 0xa5])); for (const b of good) r.push([b]); r.push(good);
+assert.equal(n, 2);
+console.log('station link: all passed');
+process.exit(0);

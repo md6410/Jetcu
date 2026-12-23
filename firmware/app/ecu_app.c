@@ -32,7 +32,7 @@ void ecu_apply(ecu_app *a)
 	ecu_settings *s = &a->edit;
 	static const jl_motor_board board = { 25e-6f, 25e-6f, 0.6e-6f, 1.5e-6f, 82.0f, true };
 	const char *error;
-	int i;
+	int i, motor = 0;
 
 	s->engine.name = "";
 	s->engine.link_timeout_s = 0.1f;         /* the waiting time is in read_commands() */
@@ -52,6 +52,8 @@ void ecu_apply(ecu_app *a)
 			error = "board V7 has phase voltages only at the starter: pump and separator must use FOC";
 		else
 			error = jl_motor_config_error(&s->motor[i], &board);
+		if (error)
+			motor = i + 1;
 	}
 	for (i = 1; !error && i < ECU_FUEL_CURVE; i++)
 		if (s->pump_curve[i] < s->pump_curve[i - 1])
@@ -63,6 +65,7 @@ void ecu_apply(ecu_app *a)
 	if (!error && s->serial_protocol == (float)ECU_SERIAL_USER && !(a->user_ok && !a->user.def.can))
 		error = "no own serial protocol is stored";
 	a->pending_error = error;
+	a->pending_motor = motor;
 	a->send_state = true;
 	if (error)
 		return;
@@ -232,7 +235,10 @@ static void set_signal(void *ctx, uint16_t s, float v)
 static bool send_can(void *ctx, uint32_t id, bool ext, const uint8_t *d, uint8_t len)
 {
 	ecu_app *a = ctx;
-	return a->io.can && a->io.can(a->io.ctx, id, ext, d, len);
+	if (!a->io.can || !a->io.can(a->io.ctx, id, ext, d, len))
+		return false;
+	ecu_monitor(a, ECU_BUS_SENT | (ext ? ECU_BUS_EXTENDED : 0), id, d, len);
+	return true;
 }
 
 static bool send_serial(void *ctx, uint32_t id, bool ext, const uint8_t *d, uint8_t len)
@@ -240,7 +246,10 @@ static bool send_serial(void *ctx, uint32_t id, bool ext, const uint8_t *d, uint
 	ecu_app *a = ctx;
 	(void)id;
 	(void)ext;
-	return a->io.serial && a->io.serial(a->io.ctx, d, len);
+	if (!a->io.serial || !a->io.serial(a->io.ctx, d, len))
+		return false;
+	ecu_monitor(a, ECU_BUS_SENT | ECU_BUS_SERIAL, 0, d, len);
+	return true;
 }
 
 void ecu_protocols(ecu_app *a)
@@ -266,12 +275,17 @@ void ecu_protocols(ecu_app *a)
 
 void ecu_can_rx(ecu_app *a, uint32_t id, bool extended, const uint8_t *data, uint8_t len)
 {
+	ecu_monitor(a, extended ? ECU_BUS_EXTENDED : 0, id, data, len);
 	if (a->canas.def && !extended)
 		(void)jl_canas_rx(&a->canas, id, data, len);
 	(void)jl_proto_can(&a->can, id, extended, data, len);
 }
 
-void ecu_serial_rx(ecu_app *a, const uint8_t *data, uint32_t len) { jl_proto_serial(&a->serial, data, len); }
+void ecu_serial_rx(ecu_app *a, const uint8_t *data, uint32_t len)
+{
+	ecu_monitor(a, ECU_BUS_SERIAL, 0, data, len);
+	jl_proto_serial(&a->serial, data, len);
+}
 
 static void step_protocols(ecu_app *a)
 {
@@ -282,7 +296,7 @@ static void step_protocols(ecu_app *a)
 		uint8_t frame[JL_EFI_STATUS_LEN];
 		jl_proto_io io = a->can.io;
 		uint32_t n = jl_efi_status(&a->mavlink, &io, frame);
-		if (a->io.serial && a->io.serial(a->io.ctx, frame, n))
+		if (send_serial(a, 0, false, frame, (uint8_t)n))
 			a->mav_due = a->now_ms + (uint32_t)(1000.0f / a->active.mav_rate_hz);
 	}
 }
