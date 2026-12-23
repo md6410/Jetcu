@@ -1,7 +1,8 @@
 # Board V7: hardware selection
 
 **A selection on paper, not a tested design.** Losses and currents are calculated, not simulated or measured. Inductor, gate driver,
-amplifier and IPT067N20NM6 data was read in the datasheets. The SOP Advance MOSFETs are from product pages, with estimated switching charge. The pin assignment is in [`BOARD_V7_PINS.md`](BOARD_V7_PINS.md).
+amplifier and IPT067N20NM6 data was read in the datasheets. The SOP Advance MOSFETs are from product pages, with estimated switching charge. The pin assignment is in
+[`BOARD_V7_PINS.md`](BOARD_V7_PINS.md), the schematic in [`BOARD_V7_SCHEMATIC.md`](BOARD_V7_SCHEMATIC.md).
 
 ## Requirements from the owner
 
@@ -152,7 +153,7 @@ V6.1 ran its motors at 96 kHz, which only produced heat.
 | Each pump bridge | At least 20 µF ceramic plus 470 µF, 50 V, after the fuse |
 | Current sensors | Low side shunts in all three phases of every motor, INA241A2, see [`BOARD_V7_PINS.md`](BOARD_V7_PINS.md) |
 | Bus divider | 100 kΩ / 2.2 kΩ, which reaches 153 V |
-| Auxiliary supplies | Input rating at least 60 V. The TPSM63603 of V6.1 takes 36 V |
+| Auxiliary supplies | 3 x LM5164, 100 V input. The TPSM63603 of V6.1 takes 36 V |
 
 ## Protection without software
 

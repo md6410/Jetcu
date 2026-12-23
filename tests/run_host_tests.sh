@@ -10,6 +10,9 @@ core="firmware/core/jetcu_engine.c firmware/core/jetcu_profile.c firmware/core/p
 echo "== pin assignment of board V7"
 python3 tests/check_pins.py
 
+echo "== schematic of board V7"
+python3 tests/check_schematic.py
+
 found=0
 for cc in gcc clang; do
 	command -v "$cc" >/dev/null || continue

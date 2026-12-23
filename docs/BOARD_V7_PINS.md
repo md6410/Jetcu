@@ -16,13 +16,13 @@ netlist, the others follow the same pattern. Compare them with the manual before
 | Separator PWM | SP_HU `G2`, SP_LU `D3`, SP_HV `D2`, SP_LV `B3`, SP_HW `A2`, SP_LW `D1` | As on V6.1 |
 | Converter PWM | BK_H1 `E3`, BK_L1 `F3`, BK_H2 `F4`, BK_L2 `G4` | Phase 2 is new. `F4` was the interrupt of the IMU |
 | Hardware trip | TRIP_ST `H2`, TRIP_FP `F2`, TRIP_SP `G5`, TRIP_BK `J2`, TRIP_REV `E5`, TRIP_OV `A11`, TRIP_12V `B11` | New. They reach the PWM fault inputs through the crossbar, so no code is involved |
-| Motor current | ST_IU `K14`, ST_IV `J11`, ST_IW `H12`, FP_IU `L14`, FP_IV `K11`, FP_IW `H11`, SP_IU `H14`, SP_IV `L11`, SP_IW `G12` | New, see below |
+| Motor current | ST_IU `H13`, ST_IV `J11`, ST_IW `H12`, FP_IU `M13`, FP_IV `K11`, FP_IW `H11`, SP_IU `H14`, SP_IV `L11`, SP_IW `G12` | New, see below |
 | Converter current | BK_I1 `L10`, BK_I2 `J14` | New |
 | Voltage | V_BUS `M12`, V_28 `L12`, ST_VU `K12`, ST_VV `J12`, ST_VW `K10` | Starter phase voltages are needed to catch the turning generator |
 | Slow analog | AN_MUX `L13`, MUX_S0 `D7`, MUX_S1 `E7`, MUX_S2 `E8` | New. One 8 to 1 multiplexer |
 | CAN | CAN_TX `M3`, CAN_RX `M4`, CAN_STB `M5` | As on V6.1 |
 | ESP32-S3 | ESP_RX `A6`, ESP_TX `B6`, ESP_EN `C12`, ESP_BOOT `D12` | Serial line of V6.1. Names as seen from the ESP32 |
-| Debug | DBG_TX `M11`, DBG_RX `G11`, SWDIO `E14`, SWDCLK `F12` | The console moves from `K14`/`L14`, which are now analog |
+| Debug | DBG_TX `K14`, DBG_RX `L14`, SWDIO `E14`, SWDCLK `F12` | As on V6.1, so the serial loader in the boot ROM keeps working |
 | Outputs | FUEL_VALVE `A7`, IGNITION `C7`, MAIN_SW_EN `C13`, GATE_12V_EN `B12`, RPM_OUT `D11`, WDOG_B `D14` | `A7` and `C7` were swapped at the pads on V6.1 (H6) |
 | Inputs | SW_IN `L5`, FUSE_FP `B14`, FUSE_SP `B13`, FUSE_VALVE `A13`, FUSE_IGN `F1`, PG_3V3 `H1`, PG_5V `B1`, PG_12V `C14` | As on V6.1 |
 | SPI2 | SPI2_SCK `L4`, SPI2_MOSI `P3`, SPI2_MISO `N4`, SPI2_CS `L3`, TC_CS `E12` | Thermocouple converter with fault detection (H15, H16) |
@@ -43,7 +43,7 @@ Decided with the owner: three low side shunts for every motor.
 
 - Amplifiers run from 3.3 V with the zero at 1.65 V. The zero is measured at every start with all bridges off.
 - The V6.1 circuit (10 mΩ, AD8605, 10 kΩ with 150 pF) is dropped. It needs about 7 µs to settle and ends at ±16.5 A.
-- Phase U of each motor is on ADC1, W on ADC2, V on both. So the two phases with the longest low side time can always be sampled together.
+- Phase W of each motor is on ADC2, V on both, U on ADC1 or on both. So the two phases with the longest low side time can always be sampled together.
 - The three currents of a motor must add up to zero. If they do not, a sensor has failed.
 
 ## Hardware trip
