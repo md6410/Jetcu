@@ -67,7 +67,7 @@ The 3.3 V, 5 V and 10 V modules share one sheet with 93 kΩ / 10 kΩ. With a 1.0
 
 **H18. The gates of the pump and separator bridges turn off slower than the dead time.**
 16 Ω per gate without a turn-off diode (`R97`..`R104`), about 103 nC gate charge and 2 nF extra. Estimated need 280 to
-460 ns, available about 215 ns, so both transistors conduct at each edge in complementary mode.
+460 ns, guaranteed by the driver only 100 ns (200 ns typical), so both transistors conduct at each edge in complementary mode.
 *Fix:* turn-off diode or a smaller resistor, remove the 2 nF, and a longer dead time in the firmware (F16).
 
 ### S2

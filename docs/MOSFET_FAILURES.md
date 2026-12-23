@@ -1,8 +1,8 @@
 # Why the MOSFETs fail (V6.1)
 
 Found by reading the firmware, the NXP PWM driver it was built with, and the PCB netlist. **Nothing was measured.** The
-numbers are estimates. The datasheets could not be opened, so MOSFET data comes from distributor pages, and two things about the
-FD6288Q must be confirmed: both inputs active high, and 200 ns internal dead time.
+numbers are estimates. Data of the FD6288Q and the IPB044N15N5 comes from their datasheets. The TPHR8504PL datasheet could
+not be opened, so its gate charge and threshold come from distributor pages.
 
 `rt.c` means `firmware/Keil/RTE/Device/MIMXRT1064DVL6A/RT1064DVL6A.c`. Codes such as H1 refer to [`REVIEW.md`](REVIEW.md).
 
@@ -32,8 +32,9 @@ What happens at every power-up:
 ## B. Pump and separator inverters (Q6, Q7): fail at motor start
 
 1. **Both transistors of a half bridge conduct together (H18).** Each gate has 16 Ω and no turn-off diode. With about
-   103 nC gate charge plus the 2 nF fitted, turn-off takes roughly 370 to 510 ns. The dead time is about 215 ns: 200 ns in the
-   driver and 15 ns in the firmware (`PWM_DEAD_TIME 20`). About 280 to 460 ns is needed. The overlap occurs in complementary mode, which
+   103 nC gate charge plus the 2 nF fitted, turn-off takes roughly 370 to 510 ns. The driver guarantees only
+   100 ns of dead time (200 ns typical, 300 ns maximum), and the 15 ns in the firmware (`PWM_DEAD_TIME 20`) do not help. About
+   280 to 460 ns is needed. The overlap occurs in complementary mode, which
    `openLoopFOC()` uses for the whole start, on three phases at 96 kHz.
 2. **No capacitor on their supply (H1).** Each of those current pulses, and each commutation, becomes a voltage spike on 40 V
    transistors.
@@ -49,8 +50,8 @@ What happens at every power-up:
 
 ## C. Starter inverter (Q8, Q9)
 
-The same firmware as B, with no current sensor (H2), on the bus that A can pump up. Gate timing is less critical here: about
-5 to 160 ns is needed. The motor constants are copies of the separator's.
+The same firmware as B, with no current sensor (H2), on the bus that A can pump up. Gate timing is less critical here, but not safe
+either: about 5 to 160 ns is needed, and the driver guarantees 100 ns. The motor constants are copies of the separator's.
 
 ## Order of repair
 

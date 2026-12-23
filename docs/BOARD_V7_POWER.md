@@ -3,8 +3,9 @@
 Requirements from the owner: about 100 V from the generator, 28 V at 30 A for the aircraft plus the pumps, two-phase converter,
 FOC for the pumps and if possible for the starter.
 
-**A proposal, not a finished design.** Numbers are calculated, not simulated or measured. Part data comes from product pages
-and distributors, because the datasheets could not be opened. Check every part against its datasheet before layout.
+**A proposal, not a finished design.** Numbers are calculated, not simulated or measured. Data of the MOSFETs IPB068N20NM6,
+the inductors, the UCC21540 and the MCF8329HS was checked in their datasheets. The LTC7810 and BSC028N06NS data comes from product and
+distributor pages and still has to be checked.
 
 ## Decisions that depend on the engine
 
@@ -49,7 +50,7 @@ Designed for 40 A in total (30 A plus pumps), 20 A per phase, 40 V to 125 V inpu
 | Controller | LTC7810: two phases, 4.5 V to 140 V, 150 V maximum, current mode, pulse skipping | Fits the task in one chip. The bus must stay below 140 V |
 | MOSFET, 2 high and 2 low | IPB068N20NM6: 200 V, 6.8 mΩ, 73 nC | One high and one low side per phase, nothing in parallel |
 | Frequency | 100 kHz | At 150 kHz losses rise by about a third |
-| Inductor per phase | 22 µH, saturation at least 35 A, DCR below 3 mΩ | Ripple 9 A at 100 V, peak 25 A in normal use. Checked and too small: VER2923 (15 µH and 22 µH) and SER2918H 22 µH, all saturating at about 12 A to 25 A |
+| Inductor per phase | Coilcraft AGP4233-223ME: 22 µH, 2.95 mΩ, 32.8 A at 10 % inductance drop, 34 A RMS at 40 °C rise | Ripple 9 A at 100 V, peak 25 A in normal use, so the current limit has to be below 32 A. AGP4233-153ME (15 µH, 45 A) leaves more room at 13 A ripple. Too small: VER2923 and SER2918H with 15 µH or 22 µH |
 | Estimated MOSFET loss | about 28 W at 100 V and 40 A | Needs a heat path to the housing |
 | Input ceramic or film | 20 µF to 40 µF effective at 100 V, rated 200 V or more, at the MOSFETs | Two phases cut the ripple current from about 18 A to 10 A RMS |
 | Input bulk | about 400 µF, 160 V or more | Takes 1 ms of full power after a sudden load drop, from 100 V to 125 V |
@@ -68,7 +69,7 @@ covering the peaks. Two phases of 12 A are then enough, and the inductors become
 | Item | Value |
 |---|---|
 | MOSFET | 6 x IPB068N20NM6, or the same class in a TOLL package. More in parallel only if the starter current requires it |
-| Gate driver | Half-bridge driver with adjustable dead time, for example 3 x UCC21540 (isolated, 4 A / 6 A). Separate on and off resistors |
+| Gate driver | Half-bridge driver with adjustable dead time, for example 3 x UCC21540 (isolated, 4 A / 6 A, dead time in ns = 10 x resistor in kΩ). Separate on and off resistors |
 | Current | A sensor in each of two phases, plus a comparator to the PWM fault input |
 | Voltage | Dividers for 0 to 150 V. The present input divider (`R4`/`R3`) ends at 113 V, and the back-EMF dividers would give 10 V at 110 V |
 | Control | Own FOC on the RT1064. While generating, the bridge works as a rectifier: about 4 W instead of 22 W in the diodes |
@@ -105,7 +106,7 @@ and 470 µF bulk, after the fuse.
 
 - [LTC7810](https://www.analog.com/en/products/ltc7810.html)
 - [MCF8329A](https://www.ti.com/product/MCF8329A), [MCF8329HS](https://www.ti.com/product/MCF8329HS)
-- [UCC21540](https://ti.com/lit/pdf/slusde1)
+- [FD6288](https://shop.mev-elektronik.com/wp-content/uploads/FD6288.pdf), [UCC21540](https://ti.com/lit/pdf/slusde1)
 - [IPB068N20NM6](https://www.mouser.com/datasheet/2/196/Infineon_IPB068N20NM6_DataSheet_v02_00_EN-3398029.pdf)
-- [VER2923](https://www.coilcraft.com/pdfs/ver2923.pdf), [SER2918H-223KL](https://uk.farnell.com/coilcraft/ser2918h-223kl/inductor-22uh-28a-pwr-15mhz/dp/2288918)
+- [AGP4233](https://www.coilcraft.com/pdfs/agp4233.pdf), [VER2923](https://www.coilcraft.com/pdfs/ver2923.pdf), [SER2918H-223KL](https://uk.farnell.com/coilcraft/ser2918h-223kl/inductor-22uh-28a-pwr-15mhz/dp/2288918)
 - [TJ100, PBS](https://pbs.cz:443/getmedia/3bf0621d-4146-4c90-b8d0-08a875fe6380/PBS_Turbojet-engine_TJ100_EN.pdf.aspx?ext=.pdf)
