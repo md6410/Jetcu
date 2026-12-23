@@ -61,6 +61,8 @@ comparator and amplifier errors, all at their worst together). It finds 0 proble
 **Phase to ground** has no hardware protection, because the shunts are on the low side (chosen for FOC). A cable rubbing on the engine is a realistic case. The firmware must therefore
 start every motor with very short pulses and check that the three currents add up to zero. If they do not, stop within one period. The cables need a protective sleeve.
 
+**RPM wire:** goes to the autopilot (owner). 3.3 V pulses with 4.7 kΩ in series suit a normal logic input. Switch off a strong pull-up or pull-down there (below about 47 kΩ), and connect the ground pin 7 as well.
+
 ## Noise
 
 - **Current measurement:** 2 x 10 Ω and 47 nF give 0.94 µs, which matches a 1 mΩ shunt with 1 nH and a 2 mΩ shunt with 2 nH. A smaller value lets spikes through. Together with the comparator the trip takes about 2 µs. Tune the 47 nF on the first board.
@@ -93,6 +95,5 @@ start every motor with very short pulses and check that the three currents add u
 | Pumps, starter: real current, resistance, inductance | Measurement |
 | Inlet temperature and fuel pressure sensors | Type. A 10 kΩ NTC and 0 to 5 V are assumed |
 | Thermocouple | Its junction must be insulated from the sheath. The MAX31856 only works between 0.5 and 1.4 V above ground |
-| What the RPM wire is connected to | It now has 4.7 kΩ in series. Fine for a normal input, not for driving a load |
-| What pin 4 (12 V) of the aircraft connector feeds | At most about 20 mA, into a short |
+| 12 V pin of the aircraft connector | Goes to the autopilot (owner). Enough for a signal, not for supplying anything: at most about 20 mA. V6.1 had 10 V there. The autopilot input must be made for 12 V: a 3.3 V or 5 V input would get up to 15 mA through its protection diode |
 | Gate resistors, damping, 47 nF | First board, with an oscilloscope |
