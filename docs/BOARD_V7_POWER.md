@@ -10,6 +10,7 @@ change details.
 - Output: 28 V at 30 A, plus the consumption of the pumps. Starting from a 28 V battery.
 - One i.MX RT1064 controls everything: starter, pump, separator, converter. No motor or converter controller chips.
 - FOC for the pumps and, if possible, the starter. As little heat as possible.
+- One MOSFET type everywhere if possible, and few different parts.
 - The board must survive losing the battery at any moment. V6.1 burned its low side MOSFETs in that case.
 - An ESP32-S3 with a web station, connected by CAN and by serial. On CAN the ECU behaves exactly like the factory one.
 
@@ -25,53 +26,77 @@ starter/generator <-> bridge <----+----> two-phase converter <----+----> main sw
 
 - **Generating:** the starter bridge rectifies, the converter steps down to 28 V.
 - **Starting:** the converter high sides are held on, so the battery feeds the 100 V bus through the two inductors. This replaces a separate
-  start path. The high sides need a very short pause about every 0.5 ms to recharge their gate supply.
-- **Main switch:** two MOSFETs back to back. If a converter high side fails as a short, this switch keeps 80 V away from the
+  start path. The high sides need a very short pause every few milliseconds to recharge their gate supply.
+- **Main switch:** four MOSFETs, two in parallel in each direction, back to back. If a converter high side fails as a short, this switch keeps 80 V away from the
   aircraft.
 
 What stays outside the processor is only what a processor cannot do: gate drivers, current amplifiers, comparators and power
 supplies. None of them holds a program or makes a control decision.
 
-## MOSFETs
+## MOSFET: one type for the whole board
 
-| Place | Part | Number | Why |
-|---|---|---|---|
-| Starter bridge | IPT025N15NM6, 150 V, 2.5 mΩ | 6 | Lowest conduction loss, which counts during the start |
-| Converter | IPT034N15NM6, 150 V, 3.4 mΩ | 4 | Lowest total loss, because its charges are smaller |
-| Pump, separator | BSC016N06NS, 60 V, 1.6 mΩ | 12 | 60 V instead of 40 V at about the same heat |
-| Main switch | ISC007N06NM6, 60 V, 0.75 mΩ | 2 | About 2 W at 35 A |
+**IPT025N15NM6**, 150 V, 2.5 mΩ, 263 A, TOLL package. 26 pieces:
 
-**150 V or 200 V?** An earlier version of this page chose 200 V for a permanent 100 V. With 80 V in normal use, 150 V parts
-are the better choice and stay cooler. The condition is that the bus is limited to 110 V in hardware and the layout keeps
-ringing below about 30 V. This has to be measured on the converter test board.
+| Place | Number |
+|---|---|
+| Starter bridge | 6 |
+| Converter | 4 |
+| Pump bridge | 6 |
+| Separator bridge | 6 |
+| Main switch, two in parallel per direction | 4 |
 
-Estimated converter loss, MOSFETs of both phases, 35 A output, 80 kHz:
+Comparison with every position filled by the same part. Estimated MOSFET loss at 80 V bus and 40 A total output (30 A plus 10 A for
+the pumps), both pump motors at 10 A RMS:
 
-| Part | 50 V bus | 80 V bus | 100 V bus |
-|---|---|---|---|
-| **IPT034N15NM6** | 8 W | **11 W** | 13 W |
-| IPT025N15NM6 | 9 W | 13 W | 16 W |
-| IPB044N15N5 (V6.1) | 8 W | 12 W | 14 W |
-| IPT067N20NM6, 200 V | 11 W | 14 W | 17 W |
+| One type everywhere | Converter | Rectifier | Two pump bridges | Main switch | Total | Starter bridge, start at 100 A |
+|---|---|---|---|---|---|---|
+| **IPT025N15NM6**, 150 V | 17 W | 1 W | 7 W | 3 W | **28 W** | **68 W** |
+| IPT034N15NM6, 150 V | 14 W | 2 W | 6 W | 4 W | 27 W | 97 W |
+| IPB038N15NM6, 150 V | 15 W | 2 W | 7 W | 5 W | 29 W | 112 W |
+| IPB044N15N5, 150 V (V6.1) | 15 W | 2 W | 7 W | 5 W | 29 W | 106 W |
+| IPT067N20NM6, 200 V | 19 W | 4 W | 9 W | 8 W | 39 W | 173 W |
 
-The old IPB044N15N5 was not a bad part. It failed because of the circuit and the firmware.
+- **Why this one:** in continuous use the first four are equal within the accuracy of the estimate. During the start the IPT025N15NM6 stays
+  clearly cooler.
+- **What one type costs:** about 5 W more than the best part in each place, mainly in the converter and the pumps.
+- **What it gains besides purchasing:** the pump bridges also withstand 150 V. If a converter high side fails as a short, the pump
+  bridges survive, where 40 V or 60 V parts would burn too.
+- **150 V or 200 V:** designed for 100 V continuously. 150 V leaves 50 V for ringing, and the hardware limit is at 110 V. 200 V
+  would cost about 11 W more, and 2.5 times the heat during the start. If ringing on the test board exceeds 30 V,
+  the IPT067N20NM6 fits the same TOLL footprint.
+- **Second source:** onsemi NTBLS4D0N15MC (150 V, 4.4 mΩ) and MCC MCTL4D0N15YH (150 V, 4 mΩ) are also TOLL parts, with more heat. Their
+  datasheets and pinout have not been checked yet. The IPB044N15N5 works electrically too, but needs another footprint.
+- Beware of copies. Measure the on-resistance of a few pieces of every delivery.
 
 ## The body diode as three-phase rectifier
 
-| | IPB044N15N5 (V6.1) | IPT025N15NM6 (V7) | Needed at 1 kW |
+| | IPB044N15N5 (V6.1) | IPT025N15NM6 (V7) | Needed at 1.2 kW |
 |---|---|---|---|
-| Continuous diode current, case at 25 °C | 174 A | 263 A | 13 A at 80 V, 21 A at 50 V |
+| Continuous diode current, case at 25 °C | 174 A | 263 A | 15 A at 80 V, 24 A at 50 V |
 | Forward voltage, typical / maximum | 0.86 V / 1.1 V | 0.86 V / 1.0 V | |
 
 Both diodes can do the job. The problem is heat, not strength, so the MOSFET is switched on in parallel while its diode conducts:
 
 | Bus | Diodes only | MOSFETs switched on |
 |---|---|---|
-| 50 V | 31 W | 3 W |
-| 80 V | 19 W | 1 W |
+| 50 V | 35 W | 4 W |
+| 80 V | 22 W | 1 W |
 
 The bridge starts on the diodes and switches the MOSFETs on only above a minimum current, and off again before the current
 reverses. If the processor stops, the diodes carry on.
+
+## Gate driver: FD6288Q for all bridges
+
+One FD6288Q each for starter, pump, separator and converter (which uses two of its three channels). Its ratings fit: 250 V, 1.5 A / 1.8 A, and
+its own loss stays below 0.5 W. An earlier version of this page rejected it because it only blocks below 4.3 V. A supply
+monitor solves that, and saves eleven larger chips. Four conditions:
+
+| Condition | Why |
+|---|---|
+| A 12 V monitor switches all bridges off below 10 V | The driver itself lets the MOSFETs run half on between about 4.3 V and 8 V |
+| Dead time from the PWM unit: start at 500 ns, reduce to about 300 ns after measuring | The driver only guarantees 100 ns. A MOSFET needs about 100 ns to switch off |
+| Small gate resistor, with a diode for switching off | The 16 Ω of V6.1 made switching off slower than the dead time |
+| Bootstrap diodes for 200 V (V6.1: 100 V), and short, wide connections to the MOSFETs | The switch node must not go below -4 V |
 
 ## Frequencies
 
@@ -79,7 +104,7 @@ All are multiples of 20 kHz, so that current is measured at quiet moments.
 
 | Stage | PWM | Why |
 |---|---|---|
-| Converter | 80 kHz per phase, shifted by half a period | MOSFET loss at 80 V: 9 W at 60 kHz, 11 W at 80 kHz, 13 W at 100 kHz, 18 W at 150 kHz. Below 80 kHz the ripple current gets too large for the inductor |
+| Converter | 80 kHz per phase, shifted by half a period | MOSFET loss at 80 V: 13 W at 60 kHz, 17 W at 80 kHz, 21 W at 100 kHz. At 60 kHz the peak current comes close to the limit of the inductor. It is a software setting, so 60 kHz can be tried on the test board |
 | Pump, separator | 40 kHz | The old settings imply up to 2.33 kHz electrical (20000 RPM, 7 pole pairs). 20 kHz would be too coarse |
 | Starter, starting | 20 kHz | Lowest switching loss at high current |
 | Starter, generating | no PWM, once per electrical turn | Lowest loss |
@@ -90,18 +115,14 @@ V6.1 ran its motors at 96 kHz, which only produced heat.
 
 | Item | Choice |
 |---|---|
-| Inductors | 2 x Coilcraft AGP4233-223ME, 22 µH, 2.95 mΩ, 32.8 A. At 80 V and 35 A: ripple 10 A, peak 23 A. Current limit 30 A per phase |
-| 100 V bus | At least 30 µF ceramic or film (effective at 100 V, rated 200 V) next to the MOSFETs, plus 2 x 220 µF, 160 V. Ripple current 8 A RMS |
+| Inductors | 2 x Coilcraft AGP4233-223ME, 22 µH, 2.95 mΩ, 32.8 A. At 100 V and 40 A: ripple 12 A, peak 26 A. Current limit 30 A per phase |
+| 100 V bus | At least 30 µF ceramic or film (effective at 100 V, rated 200 V) next to the MOSFETs, plus 2 x 220 µF, 160 V. Ripple current 10 A RMS |
 | 28 V bus | At least 2000 µF low-ESR plus 100 µF ceramic, 50 V. V6.1 had about 50 µF |
 | Each pump bridge | At least 20 µF ceramic plus 470 µF, 50 V, after the fuse |
 | Converter current | 0.5 mΩ per phase on the 28 V side, INA241A |
 | Motor currents | Low side shunts, two or three phases per motor |
 | Bus divider | 100 kΩ / 2.2 kΩ, which reaches 153 V |
-| Gate driver | UCC21540 for all 11 half bridges. It blocks below about 8 V gate supply and sets the dead time with a resistor |
 | Auxiliary supplies | Input rating at least 60 V. The TPSM63603 of V6.1 takes 36 V |
-
-The FD6288Q is dropped. It only blocks below 4.3 V, while the MOSFETs need more than 6 V to be fully on. In
-between they conduct halfway and burn.
 
 ## Protection without software
 
@@ -140,14 +161,13 @@ The converter then supplies the board alone:
 
 ## Expected heat
 
-About 25 W at 80 V and 35 A: converter MOSFETs 11 W, inductors 2 W plus core loss, rectifier 1 W, both pump bridges about 5 W at
-10 A, main switch 2 W, the rest supplies and shunts. During a start at 100 A, the starter bridge alone takes about 65 W
-for a few seconds. The MOSFETs need a heat path through the board to the aluminium housing.
+About 35 W at 80 V and 40 A: MOSFETs 28 W, inductors 3 W plus core loss, the rest supplies and shunts. During a start at 100 A,
+the starter bridge takes about 68 W for a few seconds. The MOSFETs need a heat path through the board to the aluminium housing.
 
 ## Limits to keep in mind
 
-- **Generator power.** 30 A at 28 V plus pumps is about 1 kW. PBS lists 650 W for the TJ100. The hardware can deliver 30 A,
-  but the firmware has to limit the current to what the generator gives.
+- **Generator power.** The board is designed for 30 A at 28 V plus pumps, about 1.2 kW from the generator. If the generator
+  cannot deliver that, its voltage falls, and the converter must then reduce the current by itself.
 - **Starting.** At 80 V for 60000 RPM, the starter produces 19 V at 14000 RPM. That is within reach of a 28 V battery.
 - **One processor for everything** means that a firmware fault stops the pumps too. The protection above keeps it from burning the
   board, not the engine from stopping.
@@ -163,6 +183,6 @@ for a few seconds. The MOSFETs need a heat path through the board to the alumini
 ## Sources
 
 - MOSFETs: [IPT025N15NM6](https://www.infineon.com/ja/part/IPT025N15NM6), [IPT034N15NM6](https://www.infineon.com/assets/row/public/documents/24/49/infineon-ipt034n15nm6-datasheet-cn.pdf),
-  [BSC016N06NS](https://www.infineon.com/assets/row/public/documents/24/49/infineon-bsc016n06ns-datasheet-cn.pdf), [ISC007N06NM6](https://www.infineon.com/assets/row/public/documents/24/49/infineon-isc007n06nm6-datasheet-en.pdf)
-- [AGP4233](https://www.coilcraft.com/pdfs/agp4233.pdf), [UCC21540](https://www.ti.com/lit/gpn/ucc21540), [INA241A](https://www.ti.com/lit/gpn/ina241a), [FD6288](https://shop.mev-elektronik.com/wp-content/uploads/FD6288.pdf)
-- [TJ100, PBS](https://pbs.cz:443/getmedia/3bf0621d-4146-4c90-b8d0-08a875fe6380/PBS_Turbojet-engine_TJ100_EN.pdf.aspx?ext=.pdf)
+  [IPB038N15NM6](https://www.infineon.com/assets/row/public/documents/24/49/infineon-ipb038n15nm6-datasheet-cn.pdf), [NTBLS4D0N15MC](https://www.onsemi.com/products/discrete-power-modules/mosfets/low-medium-voltage-mosfets/ntbls4d0n15mc),
+  [MCTL4D0N15YH](https://www.digikey.ca/en/products/detail/mcc-micro-commercial-components/MCTL4D0N15YH-TP/25994244)
+- [AGP4233](https://www.coilcraft.com/pdfs/agp4233.pdf), [INA241A](https://www.ti.com/lit/gpn/ina241a), [FD6288](https://shop.mev-elektronik.com/wp-content/uploads/FD6288.pdf)
