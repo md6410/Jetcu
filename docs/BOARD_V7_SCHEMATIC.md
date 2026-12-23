@@ -87,6 +87,10 @@ The TPSM63603 has the inductor inside, delivers 3 A instead of 1 A and saves 10 
 This needs three small changes: 2.2 Ω and a SMDJ30A in front of the modules, SMDJ30A instead of SMDJ33A everywhere, and a limit of 33 V instead of 36 V for the 28 V bus.
 On V6.1 the power good outputs have no pull-up (H12). Here they have.
 
+**With the battery connected** the fault is much milder. The owner uses a lead acid battery, which takes the surplus current. Calculated for the same shorted MOSFET, with
+15 to 60 mΩ of battery and cable: 31 to 35 V on the 28 V bus at 80 V, 33 to 39 V at 109 V. The resistor and the SMDJ30A are for the moments without the battery: loose terminal,
+blown fuse, or the main switch open, which opens in exactly this fault.
+
 ## Open before a layout
 
 1. **Processor pins.** Compare the ADC channel numbers with the reference manual.

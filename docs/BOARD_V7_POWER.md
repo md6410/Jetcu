@@ -7,7 +7,7 @@ amplifier and IPT067N20NM6 data was read in the datasheets. The SOP Advance MOSF
 ## Requirements from the owner
 
 - Generator: up to 80 V in normal use, 100 V must be allowed at the input.
-- Output: 28 V at 30 A, plus the consumption of the pumps. Starting from a 28 V battery.
+- Output: 28 V at 30 A, plus the consumption of the pumps. Starting from a 28 V lead acid battery.
 - One i.MX RT1064 controls everything: starter, pump, separator, converter. No motor or converter controller chips.
 - FOC for the pumps and, if possible, the starter. As little heat as possible.
 - As few MOSFET types and different parts as possible.
