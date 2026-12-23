@@ -6,7 +6,7 @@
   (title_block
     (title "Sensors and memory")
     (date "2026-12-23")
-    (rev "V7 draft 1")
+    (rev "V7 draft 2")
     (company "Jetcu")
     (comment 1 "Not built, not tested. See docs/BOARD_V7_SCHEMATIC.md"))
   (lib_symbols
@@ -535,6 +535,152 @@
               (font
                 (size 1.27 1.27))))
           (number "9"
+            (effects
+              (font
+                (size 1.27 1.27)))))))
+    (symbol "jetcu:BAV70"
+      (pin_names hide)
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "D"
+        (at 0.635 -2.54 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (justify left)))
+      (property "Value" "BAV70"
+        (at 0 2.54 0)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)) hide))
+      (property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/BAV70_SER.pdf"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)) hide))
+      (property "ki_keywords" "diode"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)) hide))
+      (property "ki_description" "Dual 100V 215mA high-speed switching diodes, common cathode, SOT-23"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)) hide))
+      (property "ki_fp_filters" "SOT?23*"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)) hide))
+      (symbol "BAV70_0_1"
+        (polyline
+          (pts
+            (xy -3.81 0)
+            (xy 3.81 0))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 0 0)
+            (xy 0 -2.54))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy -1.27 -1.27)
+            (xy -1.27 1.27)
+            (xy -1.27 1.27))
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 1.27 -1.27)
+            (xy 1.27 1.27)
+            (xy 1.27 1.27))
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy -3.81 1.27)
+            (xy -1.27 0)
+            (xy -3.81 -1.27)
+            (xy -3.81 1.27)
+            (xy -3.81 1.27)
+            (xy -3.81 1.27))
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 3.81 -1.27)
+            (xy 1.27 0)
+            (xy 3.81 1.27)
+            (xy 3.81 -1.27)
+            (xy 3.81 -1.27)
+            (xy 3.81 -1.27))
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type none)))
+        (circle
+          (center 0 0)
+          (radius 0.254)
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type outline)))
+        (pin passive line
+          (at -7.62 0 0)
+          (length 3.81)
+          (name "A"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin passive line
+          (at 7.62 0 180)
+          (length 3.81)
+          (name "A"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin passive line
+          (at 0 -5.08 90)
+          (length 2.54)
+          (name "K"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "3"
             (effects
               (font
                 (size 1.27 1.27)))))))
@@ -1255,6 +1401,198 @@
             (effects
               (font
                 (size 1.27 1.27)))))))
+    (symbol "jetcu:ESD2CAN36DBZRQ1"
+      (pin_names hide)
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "D"
+        (at 5.715 2.54 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (justify left)))
+      (property "Value" "ESD2CAN36DBZRQ1"
+        (at 5.715 0.635 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (justify left)))
+      (property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+        (at 5.715 -1.27 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (justify left) hide))
+      (property "Datasheet" "http://www.onsemi.com/pub_link/Collateral/NUP2105L-D.PDF"
+        (at 3.175 3.175 0)
+        (effects
+          (font
+            (size 1.27 1.27)) hide))
+      (property "ki_keywords" "can esd protection suppression transient"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)) hide))
+      (property "ki_description" "Dual Line CAN Bus Protector, 24Vrwm"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)) hide))
+      (property "ki_fp_filters" "SOT?23*"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)) hide))
+      (symbol "ESD2CAN36DBZRQ1_0_0"
+        (pin passive line
+          (at 0 -5.08 90)
+          (length 2.54)
+          (name "A"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "3"
+            (effects
+              (font
+                (size 1.27 1.27))))))
+      (symbol "ESD2CAN36DBZRQ1_0_1"
+        (rectangle
+          (start -4.445 2.54)
+          (end 4.445 -2.54)
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type background)))
+        (polyline
+          (pts
+            (xy -2.54 2.54)
+            (xy -2.54 0.635))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 0 -1.27)
+            (xy 0 -2.54))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 2.54 2.54)
+            (xy 2.54 0.635))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy -3.81 1.27)
+            (xy -3.175 0.635)
+            (xy -1.905 0.635)
+            (xy -1.27 0))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy -2.54 0.635)
+            (xy -2.54 -1.27)
+            (xy 2.54 -1.27)
+            (xy 2.54 0.635))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy -2.54 0.635)
+            (xy -1.905 -0.635)
+            (xy -3.175 -0.635)
+            (xy -2.54 0.635))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 2.54 0.635)
+            (xy 1.905 -0.635)
+            (xy 3.175 -0.635)
+            (xy 2.54 0.635))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 2.54 0.635)
+            (xy 3.175 1.905)
+            (xy 1.905 1.905)
+            (xy 2.54 0.635))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy -2.54 0.635)
+            (xy -3.175 1.905)
+            (xy -1.905 1.905)
+            (xy -2.54 0.635)
+            (xy -2.54 1.27))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 1.27 1.27)
+            (xy 1.905 0.635)
+            (xy 2.54 0.635)
+            (xy 3.175 0.635)
+            (xy 3.81 0))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none))))
+      (symbol "ESD2CAN36DBZRQ1_1_1"
+        (pin passive line
+          (at -2.54 5.08 270)
+          (length 2.54)
+          (name "K"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin passive line
+          (at 2.54 5.08 270)
+          (length 2.54)
+          (name "K"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27)))))))
     (symbol "jetcu:FerriteBead"
       (pin_numbers hide)
       (pin_names
@@ -1963,6 +2301,100 @@
             (type default))
           (fill
             (type none)))))
+    (symbol "jetcu:Polyfuse"
+      (pin_numbers hide)
+      (pin_names
+        (offset 0))
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "F"
+        (at -2.54 0 90)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Value" "Polyfuse"
+        (at 2.54 0 90)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Footprint" ""
+        (at 1.27 -5.08 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (justify left) hide))
+      (property "Datasheet" "~"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)) hide))
+      (property "ki_keywords" "resettable fuse PTC PPTC polyfuse polyswitch"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)) hide))
+      (property "ki_description" "Resettable fuse, polymeric positive temperature coefficient"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)) hide))
+      (property "ki_fp_filters" "*polyfuse* *PTC*"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)) hide))
+      (symbol "Polyfuse_0_1"
+        (rectangle
+          (start -0.762 2.54)
+          (end 0.762 -2.54)
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 0 2.54)
+            (xy 0 -2.54))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy -1.524 2.54)
+            (xy -1.524 1.524)
+            (xy 1.524 -1.524)
+            (xy 1.524 -2.54))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none))))
+      (symbol "Polyfuse_1_1"
+        (pin passive line
+          (at 0 3.81 270)
+          (length 1.27)
+          (name "~"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin passive line
+          (at 0 -3.81 90)
+          (length 1.27)
+          (name "~"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27)))))))
     (symbol "jetcu:R"
       (pin_numbers hide)
       (pin_names
@@ -2029,6 +2461,104 @@
           (at 0 -3.81 90)
           (length 1.27)
           (name "~"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27)))))))
+    (symbol "jetcu:SS110"
+      (pin_numbers hide)
+      (pin_names
+        (offset 1.016) hide)
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "D"
+        (at 0 2.54 0)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Value" "SS110"
+        (at 0 -2.54 0)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Footprint" "Diode_SMD:D_SMA"
+        (at 0 -4.445 0)
+        (effects
+          (font
+            (size 1.27 1.27)) hide))
+      (property "Datasheet" "https://www.smc-diodes.com/propdf/SS12-SS110%20N0229%20REV.C.pdf"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)) hide))
+      (property "ki_keywords" "diode Schottky"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)) hide))
+      (property "ki_description" "100V 1A Schottky Diode, SMA"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)) hide))
+      (property "ki_fp_filters" "D*SMA*"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)) hide))
+      (symbol "SS110_0_1"
+        (polyline
+          (pts
+            (xy 1.27 0)
+            (xy -1.27 0))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 1.27 1.27)
+            (xy 1.27 -1.27)
+            (xy -1.27 0)
+            (xy 1.27 1.27))
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy -1.905 0.635)
+            (xy -1.905 1.27)
+            (xy -1.27 1.27)
+            (xy -1.27 -1.27)
+            (xy -0.635 -1.27)
+            (xy -0.635 -0.635))
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type none))))
+      (symbol "SS110_1_1"
+        (pin passive line
+          (at -3.81 0 0)
+          (length 2.54)
+          (name "K"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin passive line
+          (at 3.81 0 180)
+          (length 2.54)
+          (name "A"
             (effects
               (font
                 (size 1.27 1.27))))
@@ -2780,36 +3310,44 @@
     (uuid f9e54999-027e-5cfd-9bd7-ebc4bcae406c))
   (wire
     (pts
-      (xy 68.58 111.76)
-      (xy 72.39 111.76))
+      (xy 60.96 113.03)
+      (xy 64.77 113.03))
     (stroke
       (width 0)
       (type default))
-    (uuid f9804511-5a83-5e8b-ae2f-ede0bfb0b18b))
+    (uuid 0fcc311c-e7d7-5d68-a6d1-78970bbce440))
   (wire
     (pts
-      (xy 80.01 111.76)
-      (xy 81.28 111.76))
+      (xy 83.82 113.03)
+      (xy 85.09 113.03))
     (stroke
       (width 0)
       (type default))
-    (uuid c8d3c8fb-1880-577d-8f22-1677a1ab636a))
+    (uuid dbae44b1-2baa-54fd-a734-e96e84ffbc5c))
   (wire
     (pts
-      (xy 99.06 111.76)
-      (xy 99.06 113.03))
+      (xy 72.39 113.03)
+      (xy 76.2 113.03))
     (stroke
       (width 0)
       (type default))
-    (uuid 50850155-c3d2-56d9-a976-93d7c54a52bf))
+    (uuid 3325876b-260a-5398-8ee1-c63053f76075))
   (wire
     (pts
-      (xy 99.06 120.65)
-      (xy 99.06 121.92))
+      (xy 96.52 127)
+      (xy 96.52 128.27))
     (stroke
       (width 0)
       (type default))
-    (uuid e19f8aa8-5c1f-58dc-a209-044e1b43ec52))
+    (uuid 937a29e6-7746-52df-adf0-3dd3c92856da))
+  (wire
+    (pts
+      (xy 96.52 135.89)
+      (xy 96.52 137.16))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid 78092ce2-b068-5030-90ee-4fbd67cc4d8c))
   (wire
     (pts
       (xy 116.84 106.68)
@@ -3178,6 +3716,78 @@
       (width 0)
       (type default))
     (uuid bd4a2111-e4e6-54ac-8307-2a8c004555a4))
+  (wire
+    (pts
+      (xy 149.86 226.06)
+      (xy 152.4 226.06))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid a566e252-e75e-5058-b36f-bd4bddb6ef45))
+  (wire
+    (pts
+      (xy 132.08 226.06)
+      (xy 134.62 226.06))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid bbe594a7-49a7-5035-8ea2-ae274c5e6450))
+  (wire
+    (pts
+      (xy 142.24 218.44)
+      (xy 142.24 220.98))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid 35227bb3-e267-5104-b91c-a33921eb1acb))
+  (wire
+    (pts
+      (xy 208.28 226.06)
+      (xy 210.82 226.06))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid 93ffb300-9100-59b7-b7d3-48d086060953))
+  (wire
+    (pts
+      (xy 190.5 226.06)
+      (xy 193.04 226.06))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid 2e1d27ef-1cb3-5385-ba57-35ff5890394e))
+  (wire
+    (pts
+      (xy 200.66 218.44)
+      (xy 200.66 220.98))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid 42790c71-9fce-53a0-aac4-cb2c1b1d1019))
+  (wire
+    (pts
+      (xy 256.54 213.36)
+      (xy 256.54 215.9))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid cdb20fdb-db48-5ddf-94cb-a2206bc56daf))
+  (wire
+    (pts
+      (xy 261.62 213.36)
+      (xy 261.62 215.9))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid eeb035cb-5891-5a4b-a3a0-11089fbcc7e6))
+  (wire
+    (pts
+      (xy 259.08 226.06)
+      (xy 259.08 228.6))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid b05db934-9dcc-5a0d-9ee6-5729e24e6456))
   (wire
     (pts
       (xy 43.18 168.91)
@@ -3814,7 +4424,7 @@
     (on_board yes)
     (dnp no)
     (uuid ef45352f-c54d-552a-b4c6-8474ee3e4c31)
-    (property "Reference" "#PWR309"
+    (property "Reference" "#PWR353"
       (at 58.42 64.77 0)
       (effects
         (font
@@ -3839,7 +4449,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR309")
+          (reference "#PWR353")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:GND")
@@ -3849,7 +4459,7 @@
     (on_board yes)
     (dnp no)
     (uuid a487ccd0-5d7a-590c-863d-d67436cfbb1f)
-    (property "Reference" "#PWR310"
+    (property "Reference" "#PWR354"
       (at 55.88 64.77 0)
       (effects
         (font
@@ -3874,7 +4484,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR310")
+          (reference "#PWR354")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:+3.3VA")
@@ -3884,7 +4494,7 @@
     (on_board yes)
     (dnp no)
     (uuid 6ed6c15b-1f55-508d-9350-488186de53fd)
-    (property "Reference" "#PWR311"
+    (property "Reference" "#PWR355"
       (at 55.88 34.29 0)
       (effects
         (font
@@ -3909,7 +4519,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR311")
+          (reference "#PWR355")
           (unit 1)))))
   (label "MUX_OUT"
     (at 25.4 81.28 180)
@@ -3926,7 +4536,7 @@
     (on_board yes)
     (dnp no)
     (uuid 14f49248-8f38-563a-893b-d5dda6ca90a2)
-    (property "Reference" "#PWR312"
+    (property "Reference" "#PWR356"
       (at 40.64 91.44 0)
       (effects
         (font
@@ -3951,7 +4561,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR312")
+          (reference "#PWR356")
           (unit 1)))))
   (global_label "AN_MUX"
     (shape bidirectional)
@@ -3974,7 +4584,7 @@
     (on_board yes)
     (dnp no)
     (uuid 3517e5d6-9483-5838-a9fb-5cfb7d952069)
-    (property "Reference" "#PWR313"
+    (property "Reference" "#PWR357"
       (at 66.04 81.28 0)
       (effects
         (font
@@ -3999,7 +4609,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR313")
+          (reference "#PWR357")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:GND")
@@ -4009,7 +4619,7 @@
     (on_board yes)
     (dnp no)
     (uuid 90e94738-e905-5a84-93f6-6b7334a15c81)
-    (property "Reference" "#PWR314"
+    (property "Reference" "#PWR358"
       (at 66.04 91.44 0)
       (effects
         (font
@@ -4034,7 +4644,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR314")
+          (reference "#PWR358")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:+3.3VA")
@@ -4044,7 +4654,7 @@
     (on_board yes)
     (dnp no)
     (uuid c102ba01-9a1a-5124-a879-b470759bdfd8)
-    (property "Reference" "#PWR315"
+    (property "Reference" "#PWR359"
       (at 109.22 25.4 0)
       (effects
         (font
@@ -4069,7 +4679,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR315")
+          (reference "#PWR359")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:GND")
@@ -4079,7 +4689,7 @@
     (on_board yes)
     (dnp no)
     (uuid bdc4c8c0-83f6-53fa-9e90-76f79015c49f)
-    (property "Reference" "#PWR316"
+    (property "Reference" "#PWR360"
       (at 109.22 48.26 0)
       (effects
         (font
@@ -4104,7 +4714,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR316")
+          (reference "#PWR360")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:GND")
@@ -4114,7 +4724,7 @@
     (on_board yes)
     (dnp no)
     (uuid ca135ef4-2092-5b26-ab7b-aab41f00ad65)
-    (property "Reference" "#PWR317"
+    (property "Reference" "#PWR361"
       (at 124.46 48.26 0)
       (effects
         (font
@@ -4139,7 +4749,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR317")
+          (reference "#PWR361")
           (unit 1)))))
   (label "T_STARTER"
     (at 127 36.83 0)
@@ -4156,7 +4766,7 @@
     (on_board yes)
     (dnp no)
     (uuid 6b6c29ab-472b-572d-a0ed-26f16f138668)
-    (property "Reference" "#PWR318"
+    (property "Reference" "#PWR362"
       (at 160.02 25.4 0)
       (effects
         (font
@@ -4181,7 +4791,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR318")
+          (reference "#PWR362")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:GND")
@@ -4191,7 +4801,7 @@
     (on_board yes)
     (dnp no)
     (uuid ab7277e2-378a-5af4-b384-ff4aa9cfdc20)
-    (property "Reference" "#PWR319"
+    (property "Reference" "#PWR363"
       (at 160.02 48.26 0)
       (effects
         (font
@@ -4216,7 +4826,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR319")
+          (reference "#PWR363")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:GND")
@@ -4226,7 +4836,7 @@
     (on_board yes)
     (dnp no)
     (uuid 52558af5-e0da-5f83-b633-22f5ffca561f)
-    (property "Reference" "#PWR320"
+    (property "Reference" "#PWR364"
       (at 175.26 48.26 0)
       (effects
         (font
@@ -4251,7 +4861,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR320")
+          (reference "#PWR364")
           (unit 1)))))
   (label "T_CONV"
     (at 177.8 36.83 0)
@@ -4268,7 +4878,7 @@
     (on_board yes)
     (dnp no)
     (uuid 3d0845a9-b714-5778-8435-428c17a4dcc9)
-    (property "Reference" "#PWR321"
+    (property "Reference" "#PWR365"
       (at 210.82 25.4 0)
       (effects
         (font
@@ -4293,7 +4903,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR321")
+          (reference "#PWR365")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:GND")
@@ -4303,7 +4913,7 @@
     (on_board yes)
     (dnp no)
     (uuid 4cca86bf-90be-535c-ac35-a317e18cf0bf)
-    (property "Reference" "#PWR322"
+    (property "Reference" "#PWR366"
       (at 210.82 48.26 0)
       (effects
         (font
@@ -4328,7 +4938,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR322")
+          (reference "#PWR366")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:GND")
@@ -4338,7 +4948,7 @@
     (on_board yes)
     (dnp no)
     (uuid 243e7324-3945-5f48-990b-17d95a15fbc5)
-    (property "Reference" "#PWR323"
+    (property "Reference" "#PWR367"
       (at 226.06 48.26 0)
       (effects
         (font
@@ -4363,7 +4973,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR323")
+          (reference "#PWR367")
           (unit 1)))))
   (label "T_PUMP"
     (at 228.6 36.83 0)
@@ -4380,7 +4990,7 @@
     (on_board yes)
     (dnp no)
     (uuid f324054c-077a-5d43-b178-3b151c747d01)
-    (property "Reference" "#PWR324"
+    (property "Reference" "#PWR368"
       (at 261.62 25.4 0)
       (effects
         (font
@@ -4405,7 +5015,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR324")
+          (reference "#PWR368")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:GND")
@@ -4415,7 +5025,7 @@
     (on_board yes)
     (dnp no)
     (uuid cefd7c0c-056e-502b-88a7-9ea1b48feb5e)
-    (property "Reference" "#PWR325"
+    (property "Reference" "#PWR369"
       (at 261.62 45.72 0)
       (effects
         (font
@@ -4440,7 +5050,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR325")
+          (reference "#PWR369")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:GND")
@@ -4450,7 +5060,7 @@
     (on_board yes)
     (dnp no)
     (uuid 938cc015-112b-5b3e-91cd-76d3ea0d3d32)
-    (property "Reference" "#PWR326"
+    (property "Reference" "#PWR370"
       (at 273.05 45.72 0)
       (effects
         (font
@@ -4475,7 +5085,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR326")
+          (reference "#PWR370")
           (unit 1)))))
   (label "MON_12V"
     (at 275.59 35.56 0)
@@ -4484,41 +5094,13 @@
         (size 1.27 1.27))
       (justify left bottom))
     (uuid 0d188578-ac80-5408-8adf-bcbb990cd56c))
-  (symbol
-    (lib_id "jetcu:+5V")
-    (at 302.26 25.4 0)
-    (unit 1)
-    (in_bom no)
-    (on_board yes)
-    (dnp no)
-    (uuid faaf8962-e4d0-5739-bd75-228e01aa8415)
-    (property "Reference" "#PWR327"
-      (at 302.26 25.4 0)
-      (effects
-        (font
-          (size 1.27 1.27)) hide))
-    (property "Value" "+5V"
-      (at 302.26 21.844 0)
-      (effects
-        (font
-          (size 1.0 1.0))))
-    (property "Footprint" ""
-      (at 302.26 25.4 0)
-      (effects
-        (font
-          (size 1.27 1.27)) hide))
-    (property "Datasheet" "~"
-      (at 302.26 25.4 0)
-      (effects
-        (font
-          (size 1.27 1.27)) hide))
-    (pin "1"
-      (uuid 9fd7004d-aa7e-5318-a752-dc016d487507))
-    (instances
-      (project "jetcu_v7"
-        (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR327")
-          (unit 1)))))
+  (label "P5V_SENS"
+    (at 302.26 25.4 90)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left bottom))
+    (uuid 394adb1d-9a20-5ed4-a337-daf845ebe352))
   (symbol
     (lib_id "jetcu:GND")
     (at 302.26 45.72 0)
@@ -4527,7 +5109,7 @@
     (on_board yes)
     (dnp no)
     (uuid 643550d4-0027-5c45-acd0-f9f23eb22d35)
-    (property "Reference" "#PWR328"
+    (property "Reference" "#PWR371"
       (at 302.26 45.72 0)
       (effects
         (font
@@ -4552,7 +5134,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR328")
+          (reference "#PWR371")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:GND")
@@ -4562,7 +5144,7 @@
     (on_board yes)
     (dnp no)
     (uuid 98ced07e-706f-5a4d-ad7b-d4a1bf6d2c5c)
-    (property "Reference" "#PWR329"
+    (property "Reference" "#PWR372"
       (at 313.69 45.72 0)
       (effects
         (font
@@ -4587,7 +5169,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR329")
+          (reference "#PWR372")
           (unit 1)))))
   (label "MON_5V"
     (at 316.23 35.56 0)
@@ -4659,29 +5241,29 @@
           (size 1.27 1.27)) hide)))
   (symbol
     (lib_id "jetcu:+5V")
-    (at 68.58 111.76 0)
+    (at 60.96 113.03 0)
     (unit 1)
     (in_bom no)
     (on_board yes)
     (dnp no)
     (uuid 941d9e43-81d7-5b87-8fee-a48785202249)
-    (property "Reference" "#PWR330"
-      (at 68.58 111.76 0)
+    (property "Reference" "#PWR373"
+      (at 60.96 113.03 0)
       (effects
         (font
           (size 1.27 1.27)) hide))
     (property "Value" "+5V"
-      (at 68.58 108.204 0)
+      (at 60.96 109.474 0)
       (effects
         (font
           (size 1.0 1.0))))
     (property "Footprint" ""
-      (at 68.58 111.76 0)
+      (at 60.96 113.03 0)
       (effects
         (font
           (size 1.27 1.27)) hide))
     (property "Datasheet" "~"
-      (at 68.58 111.76 0)
+      (at 60.96 113.03 0)
       (effects
         (font
           (size 1.27 1.27)) hide))
@@ -4690,17 +5272,17 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR330")
+          (reference "#PWR373")
           (unit 1)))))
   (label "P5V_SENS"
-    (at 81.28 111.76 0)
+    (at 85.09 113.03 0)
     (effects
       (font
         (size 1.27 1.27))
       (justify left bottom))
     (uuid 921f7e35-468d-5a4c-af59-a283c4bb9ebd))
   (label "P5V_SENS"
-    (at 99.06 111.76 90)
+    (at 96.52 127 90)
     (effects
       (font
         (size 1.27 1.27))
@@ -4708,29 +5290,29 @@
     (uuid 0084e364-ef14-57aa-9799-995e541b2d8c))
   (symbol
     (lib_id "jetcu:GND")
-    (at 99.06 121.92 0)
+    (at 96.52 137.16 0)
     (unit 1)
     (in_bom no)
     (on_board yes)
     (dnp no)
     (uuid 3a79a5f7-2074-5683-98dd-0bc6ccbcb20b)
-    (property "Reference" "#PWR331"
-      (at 99.06 121.92 0)
+    (property "Reference" "#PWR374"
+      (at 96.52 137.16 0)
       (effects
         (font
           (size 1.27 1.27)) hide))
     (property "Value" "GND"
-      (at 99.06 125.476 0)
+      (at 96.52 140.716 0)
       (effects
         (font
           (size 1.0 1.0))))
     (property "Footprint" ""
-      (at 99.06 121.92 0)
+      (at 96.52 137.16 0)
       (effects
         (font
           (size 1.27 1.27)) hide))
     (property "Datasheet" "~"
-      (at 99.06 121.92 0)
+      (at 96.52 137.16 0)
       (effects
         (font
           (size 1.27 1.27)) hide))
@@ -4739,7 +5321,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR331")
+          (reference "#PWR374")
           (unit 1)))))
   (label "FUEL_P"
     (at 116.84 106.68 90)
@@ -4756,7 +5338,7 @@
     (on_board yes)
     (dnp no)
     (uuid 97d650df-bfbb-5b92-b3e7-24b68df32158)
-    (property "Reference" "#PWR332"
+    (property "Reference" "#PWR375"
       (at 116.84 127 0)
       (effects
         (font
@@ -4781,7 +5363,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR332")
+          (reference "#PWR375")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:GND")
@@ -4791,7 +5373,7 @@
     (on_board yes)
     (dnp no)
     (uuid 2be41ef7-f7a4-5009-a9f0-4eea9db24801)
-    (property "Reference" "#PWR333"
+    (property "Reference" "#PWR376"
       (at 128.27 127 0)
       (effects
         (font
@@ -4816,7 +5398,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR333")
+          (reference "#PWR376")
           (unit 1)))))
   (label "FUEL_P_S"
     (at 130.81 116.84 0)
@@ -4833,7 +5415,7 @@
     (on_board yes)
     (dnp no)
     (uuid ae10cb3a-a622-582d-b60b-f8fd6aff04a3)
-    (property "Reference" "#PWR334"
+    (property "Reference" "#PWR377"
       (at 160.02 109.22 0)
       (effects
         (font
@@ -4858,7 +5440,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR334")
+          (reference "#PWR377")
           (unit 1)))))
   (label "T_INLET"
     (at 160.02 119.38 270)
@@ -4896,7 +5478,7 @@
     (on_board yes)
     (dnp no)
     (uuid 56dba347-b8f3-5c07-bbc3-33bf071e07ba)
-    (property "Reference" "#PWR335"
+    (property "Reference" "#PWR378"
       (at 210.82 124.46 0)
       (effects
         (font
@@ -4921,7 +5503,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR335")
+          (reference "#PWR378")
           (unit 1)))))
   (label "TC_PF"
     (at 304.8 104.14 180)
@@ -4959,7 +5541,7 @@
     (on_board yes)
     (dnp no)
     (uuid 1b4d9896-2c7b-54a6-9ce9-f2a76a34f81a)
-    (property "Reference" "#PWR336"
+    (property "Reference" "#PWR379"
       (at 322.58 88.9 0)
       (effects
         (font
@@ -4984,7 +5566,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR336")
+          (reference "#PWR379")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:GND")
@@ -4994,7 +5576,7 @@
     (on_board yes)
     (dnp no)
     (uuid 924666ad-a781-5425-82fe-adf6c6ec0299)
-    (property "Reference" "#PWR337"
+    (property "Reference" "#PWR380"
       (at 317.5 124.46 0)
       (effects
         (font
@@ -5019,7 +5601,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR337")
+          (reference "#PWR380")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:GND")
@@ -5029,7 +5611,7 @@
     (on_board yes)
     (dnp no)
     (uuid 4f3ae9f7-cbfe-50a0-bb77-e78603f754c6)
-    (property "Reference" "#PWR338"
+    (property "Reference" "#PWR381"
       (at 322.58 124.46 0)
       (effects
         (font
@@ -5054,7 +5636,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR338")
+          (reference "#PWR381")
           (unit 1)))))
   (global_label "TC_CS"
     (shape bidirectional)
@@ -5165,7 +5747,7 @@
     (on_board yes)
     (dnp no)
     (uuid 167dbbec-cc06-5c76-9029-9a515a2045b3)
-    (property "Reference" "#PWR339"
+    (property "Reference" "#PWR382"
       (at 246.38 137.16 0)
       (effects
         (font
@@ -5190,7 +5772,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR339")
+          (reference "#PWR382")
           (unit 1)))))
   (label "TC_NF"
     (at 281.94 127 90)
@@ -5207,7 +5789,7 @@
     (on_board yes)
     (dnp no)
     (uuid bce67650-15c8-53f0-abb7-74043d7319c0)
-    (property "Reference" "#PWR340"
+    (property "Reference" "#PWR383"
       (at 281.94 137.16 0)
       (effects
         (font
@@ -5232,7 +5814,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR340")
+          (reference "#PWR383")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:+3V3")
@@ -5242,7 +5824,7 @@
     (on_board yes)
     (dnp no)
     (uuid abc1a2ad-37fc-5dea-8c82-b3a775cfd326)
-    (property "Reference" "#PWR341"
+    (property "Reference" "#PWR384"
       (at 353.06 96.52 0)
       (effects
         (font
@@ -5267,7 +5849,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR341")
+          (reference "#PWR384")
           (unit 1)))))
   (label "TC_AVDD"
     (at 365.76 96.52 0)
@@ -5291,7 +5873,7 @@
     (on_board yes)
     (dnp no)
     (uuid f510a913-30bd-52c7-9266-e876b9fb374c)
-    (property "Reference" "#PWR342"
+    (property "Reference" "#PWR385"
       (at 360.68 119.38 0)
       (effects
         (font
@@ -5316,7 +5898,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR342")
+          (reference "#PWR385")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:+3V3")
@@ -5326,7 +5908,7 @@
     (on_board yes)
     (dnp no)
     (uuid 4d3ac054-4923-5c80-a984-7a5dff83c7b9)
-    (property "Reference" "#PWR343"
+    (property "Reference" "#PWR386"
       (at 396.24 109.22 0)
       (effects
         (font
@@ -5351,7 +5933,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR343")
+          (reference "#PWR386")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:GND")
@@ -5361,7 +5943,7 @@
     (on_board yes)
     (dnp no)
     (uuid 26bed65a-fd7e-5411-8b81-81f5ae8a9748)
-    (property "Reference" "#PWR344"
+    (property "Reference" "#PWR387"
       (at 396.24 119.38 0)
       (effects
         (font
@@ -5386,7 +5968,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR344")
+          (reference "#PWR387")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:+3V3")
@@ -5396,7 +5978,7 @@
     (on_board yes)
     (dnp no)
     (uuid 847f66bb-ba5e-5ed7-a606-46cafdd84298)
-    (property "Reference" "#PWR345"
+    (property "Reference" "#PWR388"
       (at 396.24 132.08 0)
       (effects
         (font
@@ -5421,7 +6003,7 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR345")
+          (reference "#PWR388")
           (unit 1)))))
   (global_label "TC_CS"
     (shape bidirectional)
@@ -5443,6 +6025,159 @@
         (size 1.27 1.27))
       (justify right bottom))
     (uuid 9d452e15-007b-5f15-bc6e-0b3232ad03d7))
+  (global_label "THROTTLE_S"
+    (shape bidirectional)
+    (at 152.4 226.06 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid f4ebfbbc-9865-5b71-a55e-242e31c9a426)
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 152.4 226.06 0)
+      (effects
+        (font
+          (size 1.27 1.27)) hide)))
+  (label "FUEL_P_S"
+    (at 132.08 226.06 180)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right bottom))
+    (uuid e3f01956-e7d4-53bb-8275-9787465e3dba))
+  (symbol
+    (lib_id "jetcu:+3.3VA")
+    (at 142.24 218.44 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 43729dad-2e58-566e-8240-3d21472323e6)
+    (property "Reference" "#PWR389"
+      (at 142.24 218.44 0)
+      (effects
+        (font
+          (size 1.27 1.27)) hide))
+    (property "Value" "+3.3VA"
+      (at 142.24 214.884 0)
+      (effects
+        (font
+          (size 1.0 1.0))))
+    (property "Footprint" ""
+      (at 142.24 218.44 0)
+      (effects
+        (font
+          (size 1.27 1.27)) hide))
+    (property "Datasheet" "~"
+      (at 142.24 218.44 0)
+      (effects
+        (font
+          (size 1.27 1.27)) hide))
+    (pin "1"
+      (uuid 359a38a4-e1ac-57c1-8400-4839bb2c71bc))
+    (instances
+      (project "jetcu_v7"
+        (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
+          (reference "#PWR389")
+          (unit 1)))))
+  (label "T_INLET_S"
+    (at 210.82 226.06 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left bottom))
+    (uuid ebbdda2d-e78e-51cd-850a-803c921d372c))
+  (label "MON_5V"
+    (at 190.5 226.06 180)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right bottom))
+    (uuid 103a35b3-993b-511e-a7b3-93c9c2572b34))
+  (symbol
+    (lib_id "jetcu:+3.3VA")
+    (at 200.66 218.44 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 21f2e41e-b00d-5f3c-94e2-cddb05adc980)
+    (property "Reference" "#PWR390"
+      (at 200.66 218.44 0)
+      (effects
+        (font
+          (size 1.27 1.27)) hide))
+    (property "Value" "+3.3VA"
+      (at 200.66 214.884 0)
+      (effects
+        (font
+          (size 1.0 1.0))))
+    (property "Footprint" ""
+      (at 200.66 218.44 0)
+      (effects
+        (font
+          (size 1.27 1.27)) hide))
+    (property "Datasheet" "~"
+      (at 200.66 218.44 0)
+      (effects
+        (font
+          (size 1.27 1.27)) hide))
+    (pin "1"
+      (uuid 27ee092e-da4c-5b25-b6c3-7b71e1940191))
+    (instances
+      (project "jetcu_v7"
+        (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
+          (reference "#PWR390")
+          (unit 1)))))
+  (label "T_INLET"
+    (at 256.54 213.36 90)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left bottom))
+    (uuid b90082ff-ddf4-5d4d-957d-cd761579ac29))
+  (label "FUEL_P"
+    (at 261.62 213.36 90)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left bottom))
+    (uuid e68cfea9-dae8-5bd3-a8cf-3c1d6807126c))
+  (symbol
+    (lib_id "jetcu:GND")
+    (at 259.08 228.6 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 99f61968-cf5b-50fc-a3ff-847df7c187c5)
+    (property "Reference" "#PWR391"
+      (at 259.08 228.6 0)
+      (effects
+        (font
+          (size 1.27 1.27)) hide))
+    (property "Value" "GND"
+      (at 259.08 232.156 0)
+      (effects
+        (font
+          (size 1.0 1.0))))
+    (property "Footprint" ""
+      (at 259.08 228.6 0)
+      (effects
+        (font
+          (size 1.27 1.27)) hide))
+    (property "Datasheet" "~"
+      (at 259.08 228.6 0)
+      (effects
+        (font
+          (size 1.27 1.27)) hide))
+    (pin "1"
+      (uuid ae13d1e6-55eb-5e7a-975f-8bd380f38e55))
+    (instances
+      (project "jetcu_v7"
+        (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
+          (reference "#PWR391")
+          (unit 1)))))
   (global_label "ICM_CS"
     (shape bidirectional)
     (at 43.18 168.91 180)
@@ -5450,7 +6185,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid f4ebfbbc-9865-5b71-a55e-242e31c9a426)
+    (uuid 7c089ad7-085a-5e2d-9dc9-e095177788c8)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 43.18 168.91 0)
       (effects
@@ -5463,7 +6198,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid e3f01956-e7d4-53bb-8275-9787465e3dba)
+    (uuid 95dcda7a-0e46-58e5-86da-1327a0305de9)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 43.18 171.45 0)
       (effects
@@ -5476,7 +6211,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid 567298ec-3878-52bf-977e-2980db96ec20)
+    (uuid db7ba45e-71c3-5d1e-8b46-3b18531aea02)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 43.18 173.99 0)
       (effects
@@ -5489,7 +6224,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid ebbdda2d-e78e-51cd-850a-803c921d372c)
+    (uuid c380ce66-c952-5ac9-8199-33f9336a8e5b)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 43.18 176.53 0)
       (effects
@@ -5502,7 +6237,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid 103a35b3-993b-511e-a7b3-93c9c2572b34)
+    (uuid cb962340-55d6-549d-8864-adef0610e337)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 43.18 179.07 0)
       (effects
@@ -5514,14 +6249,14 @@
       (font
         (size 1.27 1.27))
       (justify left bottom))
-    (uuid 31844835-96a8-51e9-9969-3a850afe45f3))
+    (uuid b672e093-2825-58c8-a196-44c276364017))
   (label "ICM_VCC"
     (at 73.66 171.45 0)
     (effects
       (font
         (size 1.27 1.27))
       (justify left bottom))
-    (uuid b90082ff-ddf4-5d4d-957d-cd761579ac29))
+    (uuid 2fd71375-8977-5118-b009-5e87c51b7e11))
   (global_label "GND"
     (shape bidirectional)
     (at 73.66 173.99 0)
@@ -5529,7 +6264,7 @@
       (font
         (size 1.27 1.27))
       (justify left))
-    (uuid e68cfea9-dae8-5bd3-a8cf-3c1d6807126c)
+    (uuid 8fede0a7-c24b-526c-a526-3a119efc9533)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 73.66 173.99 0)
       (effects
@@ -5542,8 +6277,8 @@
     (in_bom no)
     (on_board yes)
     (dnp no)
-    (uuid 99f61968-cf5b-50fc-a3ff-847df7c187c5)
-    (property "Reference" "#PWR346"
+    (uuid 2993a28f-5384-5576-85d2-deb30ce67ff8)
+    (property "Reference" "#PWR392"
       (at 93.98 167.64 0)
       (effects
         (font
@@ -5564,11 +6299,11 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid ae13d1e6-55eb-5e7a-975f-8bd380f38e55))
+      (uuid cd85218d-47fa-57ad-a5a7-7aa2c1ee995b))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR346")
+          (reference "#PWR392")
           (unit 1)))))
   (label "ICM_VCC"
     (at 106.68 167.64 0)
@@ -5576,14 +6311,14 @@
       (font
         (size 1.27 1.27))
       (justify left bottom))
-    (uuid 7c089ad7-085a-5e2d-9dc9-e095177788c8))
+    (uuid fa4844a6-b991-5d05-8683-9879ff858a18))
   (label "ICM_VCC"
     (at 96.52 180.34 90)
     (effects
       (font
         (size 1.27 1.27))
       (justify left bottom))
-    (uuid 95dcda7a-0e46-58e5-86da-1327a0305de9))
+    (uuid 0fbcad67-a0ff-5dd7-954a-02168e79fb2a))
   (symbol
     (lib_id "jetcu:GND")
     (at 96.52 190.5 0)
@@ -5591,8 +6326,8 @@
     (in_bom no)
     (on_board yes)
     (dnp no)
-    (uuid 75c109e1-975f-5010-9f47-5909b538b1a5)
-    (property "Reference" "#PWR347"
+    (uuid 5a597e5d-230d-5030-9f45-0ad22f4881d2)
+    (property "Reference" "#PWR393"
       (at 96.52 190.5 0)
       (effects
         (font
@@ -5613,11 +6348,11 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 3a37264e-e051-5085-9b7e-34ac9157f5b9))
+      (uuid 8ab4f83e-d4a3-5198-811c-e7ccd1939398))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR347")
+          (reference "#PWR393")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:+3V3")
@@ -5626,8 +6361,8 @@
     (in_bom no)
     (on_board yes)
     (dnp no)
-    (uuid 03def59b-e061-5116-ae29-469308e29c13)
-    (property "Reference" "#PWR348"
+    (uuid ed6228ec-9e49-5bda-917b-e7e9369eb939)
+    (property "Reference" "#PWR394"
       (at 134.62 170.18 0)
       (effects
         (font
@@ -5648,11 +6383,11 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 6f575d70-6aaf-5b84-aa96-962e89058bea))
+      (uuid 111e7c88-efa7-5be2-bb2f-f7845aac4dcd))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR348")
+          (reference "#PWR394")
           (unit 1)))))
   (global_label "ICM_CS"
     (shape bidirectional)
@@ -5661,7 +6396,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid cb962340-55d6-549d-8864-adef0610e337)
+    (uuid 48e7852c-6711-594d-8579-a618eccf9c12)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 134.62 180.34 0)
       (effects
@@ -5673,7 +6408,7 @@
       (font
         (size 1.27 1.27))
       (justify right bottom))
-    (uuid b672e093-2825-58c8-a196-44c276364017))
+    (uuid 1511cb0e-bd2f-54bb-9aba-5fa42f01e0b2))
   (global_label "I2C2_SCL"
     (shape bidirectional)
     (at 194.31 170.18 180)
@@ -5681,7 +6416,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid 2fd71375-8977-5118-b009-5e87c51b7e11)
+    (uuid c227d523-0c5f-5f74-a9e8-e36e2cbb67c9)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 194.31 170.18 0)
       (effects
@@ -5694,7 +6429,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid 8fede0a7-c24b-526c-a526-3a119efc9533)
+    (uuid 867bc151-8b30-5a3d-98e6-e5b6e97e5667)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 194.31 172.72 0)
       (effects
@@ -5707,7 +6442,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid f72796a5-d412-550f-a9bc-950e079346f9)
+    (uuid 623900c4-463a-506d-a261-ca86c4915be6)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 194.31 175.26 0)
       (effects
@@ -5720,7 +6455,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid fa4844a6-b991-5d05-8683-9879ff858a18)
+    (uuid 17df87f6-ee84-5778-b23d-6dd64eb0e94d)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 194.31 177.8 0)
       (effects
@@ -5733,7 +6468,7 @@
       (font
         (size 1.27 1.27))
       (justify left))
-    (uuid 0fbcad67-a0ff-5dd7-954a-02168e79fb2a)
+    (uuid a040c2e5-323a-5d0f-ba72-b86de2b4bc5f)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 222.25 170.18 0)
       (effects
@@ -5746,7 +6481,7 @@
       (font
         (size 1.27 1.27))
       (justify left))
-    (uuid 9a77fae9-acde-5fd3-b6ca-6e550af91f91)
+    (uuid f006a659-150f-5d7a-97c2-aaebb8ec8100)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 222.25 172.72 0)
       (effects
@@ -5759,7 +6494,7 @@
       (font
         (size 1.27 1.27))
       (justify left))
-    (uuid 72eaed75-fc91-5060-aea0-b14f2568700e)
+    (uuid 6929d837-84e3-5f8f-9533-7acafdb52b10)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 222.25 180.34 0)
       (effects
@@ -5772,8 +6507,8 @@
     (in_bom no)
     (on_board yes)
     (dnp no)
-    (uuid ead26a08-05da-53c1-b19b-883a2c538a07)
-    (property "Reference" "#PWR349"
+    (uuid c73d758b-c72f-584a-9cc7-aa243f7fef45)
+    (property "Reference" "#PWR395"
       (at 243.84 172.72 0)
       (effects
         (font
@@ -5794,11 +6529,11 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 88f878ed-ccf7-54d2-8df1-b67c3f2121a0))
+      (uuid 9efcd5ea-19f6-5225-a37c-4e45c824ec0d))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR349")
+          (reference "#PWR395")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:GND")
@@ -5807,8 +6542,8 @@
     (in_bom no)
     (on_board yes)
     (dnp no)
-    (uuid 947ed9c0-965d-50cb-baad-7949b9f797dc)
-    (property "Reference" "#PWR350"
+    (uuid 158269b3-8882-5db4-a0fb-6ce020309bb0)
+    (property "Reference" "#PWR396"
       (at 243.84 182.88 0)
       (effects
         (font
@@ -5829,11 +6564,11 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid f4e1762b-aa8e-5d9d-b83a-df223a069f33))
+      (uuid 404139ff-222e-5774-b8b3-becaa8d53400))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR350")
+          (reference "#PWR396")
           (unit 1)))))
   (global_label "GND"
     (shape bidirectional)
@@ -5842,7 +6577,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid c227d523-0c5f-5f74-a9e8-e36e2cbb67c9)
+    (uuid 18b49893-1c84-5f3d-aa8f-694b278c6eef)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 304.8 175.26 0)
       (effects
@@ -5855,7 +6590,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid 867bc151-8b30-5a3d-98e6-e5b6e97e5667)
+    (uuid bc95a899-457d-5dc0-b357-9e0a881a2d4b)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 304.8 177.8 0)
       (effects
@@ -5868,7 +6603,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid 623900c4-463a-506d-a261-ca86c4915be6)
+    (uuid 8dc08c49-66f0-564f-abdc-abba5dc7372b)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 304.8 180.34 0)
       (effects
@@ -5881,8 +6616,8 @@
     (in_bom no)
     (on_board yes)
     (dnp no)
-    (uuid 79beaa97-41b7-5d92-b31d-4daca8b35c2b)
-    (property "Reference" "#PWR351"
+    (uuid c09fb7ed-e548-573b-86a5-2cf5681a507f)
+    (property "Reference" "#PWR397"
       (at 317.5 187.96 0)
       (effects
         (font
@@ -5903,11 +6638,11 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 6ac2b11c-bf19-5bd8-ae12-0cdd721daa82))
+      (uuid 76313e61-9a53-521b-b271-240eb828cafb))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR351")
+          (reference "#PWR397")
           (unit 1)))))
   (global_label "GND"
     (shape bidirectional)
@@ -5916,7 +6651,7 @@
       (font
         (size 1.27 1.27))
       (justify left))
-    (uuid a040c2e5-323a-5d0f-ba72-b86de2b4bc5f)
+    (uuid e85d07aa-a1f3-5a9b-9cd9-b20bcec190cc)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 330.2 180.34 0)
       (effects
@@ -5929,8 +6664,8 @@
     (in_bom no)
     (on_board yes)
     (dnp no)
-    (uuid 65295624-2918-5e56-b56e-85efd38e594c)
-    (property "Reference" "#PWR352"
+    (uuid 709960cb-d879-5b22-bf12-4e908d856d9a)
+    (property "Reference" "#PWR398"
       (at 317.5 167.64 0)
       (effects
         (font
@@ -5951,11 +6686,11 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid e6f56ce3-4f93-5064-ace1-2e59bf7d0fa2))
+      (uuid 32074c89-69ed-53ea-a63d-8381d9a23962))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR352")
+          (reference "#PWR398")
           (unit 1)))))
   (global_label "EE_SDA"
     (shape bidirectional)
@@ -5964,7 +6699,7 @@
       (font
         (size 1.27 1.27))
       (justify left))
-    (uuid 6929d837-84e3-5f8f-9533-7acafdb52b10)
+    (uuid afd59bed-88ea-588a-8479-85f3579d29f0)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 330.2 175.26 0)
       (effects
@@ -5977,7 +6712,7 @@
       (font
         (size 1.27 1.27))
       (justify left))
-    (uuid 5789e7ca-e13a-5707-a913-2a49354f4420)
+    (uuid 85acee70-3704-5dc9-8175-f7e36123cb6e)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 330.2 177.8 0)
       (effects
@@ -5990,8 +6725,8 @@
     (in_bom no)
     (on_board yes)
     (dnp no)
-    (uuid 158269b3-8882-5db4-a0fb-6ce020309bb0)
-    (property "Reference" "#PWR353"
+    (uuid f8f5f0a7-921a-51f1-b15a-998426576e18)
+    (property "Reference" "#PWR399"
       (at 355.6 170.18 0)
       (effects
         (font
@@ -6012,11 +6747,11 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 404139ff-222e-5774-b8b3-becaa8d53400))
+      (uuid cc430d37-8114-54e6-8b00-99ef480c84f3))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR353")
+          (reference "#PWR399")
           (unit 1)))))
   (global_label "EE_SDA"
     (shape bidirectional)
@@ -6025,7 +6760,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid 18b49893-1c84-5f3d-aa8f-694b278c6eef)
+    (uuid 031db391-f93f-569d-8a9b-085ae4f8e6d1)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 355.6 180.34 0)
       (effects
@@ -6038,8 +6773,8 @@
     (in_bom no)
     (on_board yes)
     (dnp no)
-    (uuid 751a8032-445d-567e-b6e4-3331c53c209b)
-    (property "Reference" "#PWR354"
+    (uuid 728bf782-f892-5861-a3cb-8e2a3941abce)
+    (property "Reference" "#PWR400"
       (at 370.84 170.18 0)
       (effects
         (font
@@ -6060,11 +6795,11 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 0ace37da-c128-5dc5-8552-fb208d2de804))
+      (uuid 5194d86d-56b7-5b37-aa14-15321d60be84))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR354")
+          (reference "#PWR400")
           (unit 1)))))
   (global_label "EE_SCL"
     (shape bidirectional)
@@ -6073,7 +6808,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid 8dc08c49-66f0-564f-abdc-abba5dc7372b)
+    (uuid 491c9a00-1026-5bb9-8c03-10b32189c583)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 370.84 180.34 0)
       (effects
@@ -6086,8 +6821,8 @@
     (in_bom no)
     (on_board yes)
     (dnp no)
-    (uuid c09fb7ed-e548-573b-86a5-2cf5681a507f)
-    (property "Reference" "#PWR355"
+    (uuid e1a0f8db-30dc-50c9-bbf1-54a76e45ef0c)
+    (property "Reference" "#PWR401"
       (at 386.08 170.18 0)
       (effects
         (font
@@ -6108,11 +6843,11 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 76313e61-9a53-521b-b271-240eb828cafb))
+      (uuid c19df54d-53f3-509a-ad40-aa2d0cb42b80))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR355")
+          (reference "#PWR401")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:GND")
@@ -6121,8 +6856,8 @@
     (in_bom no)
     (on_board yes)
     (dnp no)
-    (uuid b938f17a-ccb8-58d8-8ffa-e99782408fa2)
-    (property "Reference" "#PWR356"
+    (uuid dadf97a4-52ab-58d4-89ce-6a85247a5d22)
+    (property "Reference" "#PWR402"
       (at 386.08 180.34 0)
       (effects
         (font
@@ -6143,11 +6878,11 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid ce4829e1-b224-5e9a-8ff8-e99a26509bdf))
+      (uuid 6391573c-2d3b-5580-b3f2-1e8e287775cc))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR356")
+          (reference "#PWR402")
           (unit 1)))))
   (global_label "+3V3"
     (shape bidirectional)
@@ -6156,7 +6891,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid 5caddf38-ea01-57bb-bbb1-e707d45bf9cc)
+    (uuid d8505cf6-b368-59c5-9f6f-d6a678177f00)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 24.13 220.98 0)
       (effects
@@ -6169,7 +6904,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid afd59bed-88ea-588a-8479-85f3579d29f0)
+    (uuid 570c026a-dcc7-599a-b4c8-fdbfdc792ca2)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 24.13 223.52 0)
       (effects
@@ -6182,7 +6917,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid 85acee70-3704-5dc9-8175-f7e36123cb6e)
+    (uuid e3a02d6e-fe81-5178-ad8e-ed33ee40ef88)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 24.13 226.06 0)
       (effects
@@ -6195,7 +6930,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid 5f53e8fa-6eba-5964-b232-df08482c9968)
+    (uuid f6c26ad7-d366-5ae6-b75b-7ece1e55e96c)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 24.13 228.6 0)
       (effects
@@ -6208,7 +6943,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid 031db391-f93f-569d-8a9b-085ae4f8e6d1)
+    (uuid e5ecb460-3691-5e93-9fb4-7a36698acef8)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 24.13 231.14 0)
       (effects
@@ -6221,7 +6956,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid f0b65297-3cb4-5e6b-a8e7-07b611f3ec60)
+    (uuid 748098e0-67bf-5a34-9f75-e825e9c3a897)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 24.13 233.68 0)
       (effects
@@ -6234,8 +6969,8 @@
     (in_bom no)
     (on_board yes)
     (dnp no)
-    (uuid b0283594-cee4-566a-a1f4-b8e40067c523)
-    (property "Reference" "#PWR357"
+    (uuid e25fbc5b-a5ad-54a7-a92f-e6fad30484d3)
+    (property "Reference" "#PWR403"
       (at 71.12 220.98 0)
       (effects
         (font
@@ -6256,11 +6991,11 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 04eb00f2-8439-51c7-9037-7cb84f249d66))
+      (uuid fbc79519-7a2c-54a4-a0b6-c3f5b7d2bde1))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "#PWR357")
+          (reference "#PWR403")
           (unit 1)))))
   (global_label "SPI2_CS"
     (shape bidirectional)
@@ -6269,7 +7004,7 @@
       (font
         (size 1.27 1.27))
       (justify right))
-    (uuid ddff441d-7a51-52be-bea3-22864d10b732)
+    (uuid c9e5a34b-e4a2-5881-898b-8a4656375607)
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 71.12 231.14 0)
       (effects
@@ -6317,48 +7052,69 @@
         (size 1.5 1.5))
       (justify left bottom))
     (uuid 1ea6c871-a596-546e-8095-976ec6b7a720))
+  (text "A cable shorted to 28 V or to ground stops here.\nMON_5V measures the voltage that the sensor really gets."
+    (at 302.26 55.88 0)
+    (effects
+      (font
+        (size 1.5 1.5))
+      (justify left bottom))
+    (uuid 48768de9-d33b-5a25-bd0c-de3c0d8cc6f3))
   (text "Inlet air: 10k NTC assumed. Change the 10k when the\nsensor of the engine is known."
     (at 154.94 137.16 0)
     (effects
       (font
         (size 1.5 1.5))
       (justify left bottom))
-    (uuid 48768de9-d33b-5a25-bd0c-de3c0d8cc6f3))
+    (uuid 4d63eee2-ea9d-5808-bca6-dc2530f4d51d))
   (text "Exhaust gas thermocouple, with cold junction and fault detection"
     (at 241.3 68.58 0)
     (effects
       (font
         (size 2.5 2.5))
       (justify left bottom))
-    (uuid 4d63eee2-ea9d-5808-bca6-dc2530f4d51d))
+    (uuid 5d99da29-eeae-5f98-880a-36f1b6ddd3b7))
+  (text "Use a probe whose junction is insulated from its sheath."
+    (at 241.3 74.93 0)
+    (effects
+      (font
+        (size 1.5 1.5))
+      (justify left bottom))
+    (uuid 6ff47815-7533-58cf-aeb5-c3d3daae0658))
+  (text "Clamps and ESD protection"
+    (at 116.84 205.74 0)
+    (effects
+      (font
+        (size 2.5 2.5))
+      (justify left bottom))
+    (uuid 041f72d1-a78e-5e31-904a-39c95ef17c1d))
   (text "Motion sensor"
     (at 15.24 154.94 0)
     (effects
       (font
         (size 2.5 2.5))
       (justify left bottom))
-    (uuid 5d99da29-eeae-5f98-880a-36f1b6ddd3b7))
+    (uuid 0c2d4ce5-debc-591a-8ec6-a394bfdebde6))
   (text "Air pressure"
     (at 167.64 154.94 0)
     (effects
       (font
         (size 2.5 2.5))
       (justify left bottom))
-    (uuid 6ff47815-7533-58cf-aeb5-c3d3daae0658))
+    (uuid a3829c93-9647-5229-b215-a556714d2cb1))
   (text "Memory for settings and running hours"
     (at 281.94 154.94 0)
     (effects
       (font
         (size 2.5 2.5))
       (justify left bottom))
-    (uuid 041f72d1-a78e-5e31-904a-39c95ef17c1d))
+    (uuid 232afbf7-9431-59a1-98f6-52cb3916af01))
   (text "Spare SPI"
     (at 15.24 208.28 0)
     (effects
       (font
         (size 2.5 2.5))
       (justify left bottom))
-    (uuid 0c2d4ce5-debc-591a-8ec6-a394bfdebde6))
+    (uuid e0f9f1b6-6b9d-5238-933a-aae53dae3625))
   (symbol
     (lib_id "jetcu:74HC4051")
     (at 55.88 48.26 0)
@@ -7176,30 +7932,30 @@
           (reference "J1001")
           (unit 1)))))
   (symbol
-    (lib_id "jetcu:R")
-    (at 76.2 111.76 90)
+    (lib_id "jetcu:SS110")
+    (at 68.58 113.03 180)
     (unit 1)
     (in_bom yes)
     (on_board yes)
     (dnp no)
     (uuid 9fe841b4-54cd-5233-949c-a30594eabf27)
-    (property "Reference" "R1009"
-      (at 76.2 108.966 90)
+    (property "Reference" "D1001"
+      (at 68.58 110.236 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "10R"
-      (at 76.2 114.554 90)
+    (property "Value" "SS110"
+      (at 68.58 115.824 0)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Footprint" "Resistor_SMD:R_0805_2012Metric"
-      (at 76.2 111.76 0)
+    (property "Footprint" "Diode_SMD:D_SMA"
+      (at 68.58 113.03 0)
       (effects
         (font
           (size 1.27 1.27)) hide))
     (property "Datasheet" "~"
-      (at 76.2 111.76 0)
+      (at 68.58 113.03 0)
       (effects
         (font
           (size 1.27 1.27)) hide))
@@ -7210,35 +7966,33 @@
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "R1009")
+          (reference "D1001")
           (unit 1)))))
   (symbol
-    (lib_id "jetcu:C")
-    (at 99.06 116.84 0)
+    (lib_id "jetcu:Polyfuse")
+    (at 80.01 113.03 90)
     (unit 1)
     (in_bom yes)
     (on_board yes)
     (dnp no)
     (uuid b0c76d19-99ff-59a0-83bb-bb270f04b3fc)
-    (property "Reference" "C1008"
-      (at 101.473 115.697 0)
+    (property "Reference" "F1001"
+      (at 80.01 110.236 90)
       (effects
         (font
-          (size 1.27 1.27))
-        (justify left)))
-    (property "Value" "1u 25V"
-      (at 101.473 117.983 0)
+          (size 1.27 1.27))))
+    (property "Value" "0.1A 60V"
+      (at 80.01 115.824 90)
       (effects
         (font
-          (size 1.27 1.27))
-        (justify left)))
-    (property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
-      (at 99.06 116.84 0)
+          (size 1.27 1.27))))
+    (property "Footprint" "Fuse:Fuse_1812_4532Metric"
+      (at 80.01 113.03 0)
       (effects
         (font
           (size 1.27 1.27)) hide))
     (property "Datasheet" "~"
-      (at 99.06 116.84 0)
+      (at 80.01 113.03 0)
       (effects
         (font
           (size 1.27 1.27)) hide))
@@ -7246,6 +8000,45 @@
       (uuid cf79a549-9eb3-5d05-a6b0-225f1ffa1a3c))
     (pin "2"
       (uuid 6602f61a-c57a-5504-bd0f-df7656cda25a))
+    (instances
+      (project "jetcu_v7"
+        (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
+          (reference "F1001")
+          (unit 1)))))
+  (symbol
+    (lib_id "jetcu:C")
+    (at 96.52 132.08 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid 64f2e029-5a91-5d08-9744-60fbd055b950)
+    (property "Reference" "C1008"
+      (at 98.933 130.937 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Value" "100n 100V"
+      (at 98.933 133.223 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
+      (at 96.52 132.08 0)
+      (effects
+        (font
+          (size 1.27 1.27)) hide))
+    (property "Datasheet" "~"
+      (at 96.52 132.08 0)
+      (effects
+        (font
+          (size 1.27 1.27)) hide))
+    (pin "1"
+      (uuid d5b192b6-d79c-5e25-bd0f-fb05e31f6c7e))
+    (pin "2"
+      (uuid c1576510-cde3-5d7c-b197-b785ba886306))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -7258,8 +8051,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 64f2e029-5a91-5d08-9744-60fbd055b950)
-    (property "Reference" "R1010"
+    (uuid e0f5a5b3-6e91-5365-8fc8-634787ef39a0)
+    (property "Reference" "R1009"
       (at 119.253 110.617 0)
       (effects
         (font
@@ -7282,13 +8075,13 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid d5b192b6-d79c-5e25-bd0f-fb05e31f6c7e))
+      (uuid 83acdaa4-d6de-57de-a7b8-42a281f64537))
     (pin "2"
-      (uuid c1576510-cde3-5d7c-b197-b785ba886306))
+      (uuid cbb5064c-78f7-5bf1-af89-3305d2b8b860))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "R1010")
+          (reference "R1009")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:R")
@@ -7297,8 +8090,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid e0f5a5b3-6e91-5365-8fc8-634787ef39a0)
-    (property "Reference" "R1011"
+    (uuid 9b1021e2-5824-576e-b2b4-14a5b7de3b96)
+    (property "Reference" "R1010"
       (at 119.253 120.777 0)
       (effects
         (font
@@ -7321,13 +8114,13 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 83acdaa4-d6de-57de-a7b8-42a281f64537))
+      (uuid aece951a-a4e4-5aad-8fd1-575a4a238d5d))
     (pin "2"
-      (uuid cbb5064c-78f7-5bf1-af89-3305d2b8b860))
+      (uuid d8ff347d-7a81-5450-9eda-e9c8e77cc76c))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "R1011")
+          (reference "R1010")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:C")
@@ -7336,7 +8129,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 9b1021e2-5824-576e-b2b4-14a5b7de3b96)
+    (uuid 3aea358a-37f9-5747-aab7-5bde2bfff25f)
     (property "Reference" "C1009"
       (at 130.683 120.777 0)
       (effects
@@ -7360,9 +8153,9 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid aece951a-a4e4-5aad-8fd1-575a4a238d5d))
+      (uuid f8a2cdaa-0596-58e0-bad4-253e2c141f34))
     (pin "2"
-      (uuid d8ff347d-7a81-5450-9eda-e9c8e77cc76c))
+      (uuid 25b5a3b9-ae48-51f4-a7f5-b9b0b46c86ab))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -7375,8 +8168,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 3aea358a-37f9-5747-aab7-5bde2bfff25f)
-    (property "Reference" "R1012"
+    (uuid 98f453c3-8e22-5b48-90a7-100d505eda24)
+    (property "Reference" "R1011"
       (at 162.433 113.157 0)
       (effects
         (font
@@ -7399,13 +8192,13 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid f8a2cdaa-0596-58e0-bad4-253e2c141f34))
+      (uuid e9befb97-faf9-55d3-afe0-6fe1ca61d1d1))
     (pin "2"
-      (uuid 25b5a3b9-ae48-51f4-a7f5-b9b0b46c86ab))
+      (uuid 3c476cd4-4cab-5578-9bc7-277c8bce279f))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "R1012")
+          (reference "R1011")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:R")
@@ -7414,13 +8207,13 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 98f453c3-8e22-5b48-90a7-100d505eda24)
-    (property "Reference" "R1013"
+    (uuid 0fceca09-42b2-5cfc-b289-67e475d6eeae)
+    (property "Reference" "R1012"
       (at 185.42 111.506 90)
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "1k"
+    (property "Value" "10k"
       (at 185.42 117.094 90)
       (effects
         (font
@@ -7436,13 +8229,13 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid e9befb97-faf9-55d3-afe0-6fe1ca61d1d1))
+      (uuid 440b5440-d8f1-5f22-a48f-40118090dc4e))
     (pin "2"
-      (uuid 3c476cd4-4cab-5578-9bc7-277c8bce279f))
+      (uuid e41287c7-b2ca-5671-9c85-4e3da5297072))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "R1013")
+          (reference "R1012")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:C")
@@ -7451,7 +8244,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 0fceca09-42b2-5cfc-b289-67e475d6eeae)
+    (uuid 7b3eb996-9777-5545-9d97-14748848e645)
     (property "Reference" "C1010"
       (at 213.233 118.237 0)
       (effects
@@ -7475,9 +8268,9 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 440b5440-d8f1-5f22-a48f-40118090dc4e))
+      (uuid abc8e57b-a263-54ef-a7c1-e8865ac5b2af))
     (pin "2"
-      (uuid e41287c7-b2ca-5671-9c85-4e3da5297072))
+      (uuid a9a80f1c-6f0c-5308-8199-ce0077011f79))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -7490,7 +8283,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 7b3eb996-9777-5545-9d97-14748848e645)
+    (uuid 70f589e4-add4-55a8-a431-2f15c7dc37ea)
     (property "Reference" "U1002"
       (at 327.66 90.678 0)
       (effects
@@ -7514,33 +8307,33 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid abc8e57b-a263-54ef-a7c1-e8865ac5b2af))
+      (uuid 71c5c784-65ea-535f-83cf-2e32951e045a))
     (pin "10"
-      (uuid 9b286b71-9924-575d-86f9-fe219121b201))
+      (uuid dc780ff5-3a0a-5ab4-b996-3e4bd58bd972))
     (pin "11"
-      (uuid 1d4907b4-be8a-52c3-b024-1de783dd9f6f))
+      (uuid 96c75e1e-c00f-5a2b-9500-e54e364b6493))
     (pin "12"
-      (uuid a4ec5ee6-cdd4-5a05-842b-949894ab0847))
+      (uuid 1e77d937-468b-5e52-a451-deb98e980574))
     (pin "13"
-      (uuid 040e3cca-770c-5012-845b-af9d3e0c32b2))
+      (uuid 343aec46-b941-55ce-b246-fd47c3997676))
     (pin "14"
-      (uuid 3ad59df2-ac4c-5bed-b4a0-d6b2d94b182f))
+      (uuid d2b48b2d-c915-5097-9a29-cb9fab27233f))
     (pin "2"
-      (uuid a9a80f1c-6f0c-5308-8199-ce0077011f79))
+      (uuid 25a9ec4e-f273-5a1c-8b2d-c312d9913466))
     (pin "3"
-      (uuid 6aec4ded-1bcb-5332-b59d-d8c31f9efa1c))
+      (uuid d922ecc4-6fec-592e-886d-8f4071ef0aae))
     (pin "4"
-      (uuid 5b75171d-07a0-5bab-b2d3-f8410567001d))
+      (uuid 1787e5ea-aa79-5fe4-9aab-71123506fc1f))
     (pin "5"
-      (uuid aa98e73f-eb1b-590d-a628-842f86fd139a))
+      (uuid 4be53f66-61c0-5486-a4bd-2d8dc57e9048))
     (pin "6"
-      (uuid f2eb103d-0854-5c36-8f1a-8ac129c4f90a))
+      (uuid 6e4fea47-be14-5f41-bf03-700cfe2aa7f3))
     (pin "7"
-      (uuid 49f08f8b-82d6-5b90-88dc-651a3afdc8c5))
+      (uuid 00aa8d3e-f99f-56cf-b09d-63c9d88f19a4))
     (pin "8"
-      (uuid b75e21ac-b41b-5888-b880-292498148c00))
+      (uuid 8c377ab0-dd41-5a4f-8577-a66f79158de6))
     (pin "9"
-      (uuid f7db54a9-d285-5231-aa68-a9e2e5beb1a1))
+      (uuid 0f8cd7cb-b797-5ebd-981b-f5c4b6b31d78))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -7553,8 +8346,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 70f589e4-add4-55a8-a431-2f15c7dc37ea)
-    (property "Reference" "R1014"
+    (uuid d82077b4-59cf-5841-a753-41899e608920)
+    (property "Reference" "R1013"
       (at 259.08 83.566 90)
       (effects
         (font
@@ -7575,13 +8368,13 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 71c5c784-65ea-535f-83cf-2e32951e045a))
+      (uuid 5eec6557-9101-508c-b45b-400bc606622b))
     (pin "2"
-      (uuid 25a9ec4e-f273-5a1c-8b2d-c312d9913466))
+      (uuid e66ec974-f178-594f-9623-c0b5ec3c3d88))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "R1014")
+          (reference "R1013")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:R")
@@ -7590,8 +8383,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid d82077b4-59cf-5841-a753-41899e608920)
-    (property "Reference" "R1015"
+    (uuid c389a95b-0607-5602-bddc-9e5001df32d9)
+    (property "Reference" "R1014"
       (at 259.08 93.726 90)
       (effects
         (font
@@ -7612,13 +8405,13 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 5eec6557-9101-508c-b45b-400bc606622b))
+      (uuid f56688fc-f502-5a79-9217-fba1aeb2d591))
     (pin "2"
-      (uuid e66ec974-f178-594f-9623-c0b5ec3c3d88))
+      (uuid c515b33d-94ca-5c96-9208-86129efed324))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "R1015")
+          (reference "R1014")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:C")
@@ -7627,7 +8420,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid c389a95b-0607-5602-bddc-9e5001df32d9)
+    (uuid 01c213cc-b406-5f6d-b02f-b68b27ef9d7f)
     (property "Reference" "C1011"
       (at 264.033 110.617 0)
       (effects
@@ -7651,9 +8444,9 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid f56688fc-f502-5a79-9217-fba1aeb2d591))
+      (uuid 419aa18e-a329-558f-befb-5a090b6fd000))
     (pin "2"
-      (uuid c515b33d-94ca-5c96-9208-86129efed324))
+      (uuid c8c2f6ae-bba5-584d-a040-18e238250af1))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -7666,7 +8459,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 01c213cc-b406-5f6d-b02f-b68b27ef9d7f)
+    (uuid 91fbeea8-c241-5885-8650-b584a77934c8)
     (property "Reference" "C1012"
       (at 248.793 130.937 0)
       (effects
@@ -7690,9 +8483,9 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 419aa18e-a329-558f-befb-5a090b6fd000))
+      (uuid 1bcbb450-66b3-5ad3-98ea-29d21f035911))
     (pin "2"
-      (uuid c8c2f6ae-bba5-584d-a040-18e238250af1))
+      (uuid 737f24d3-ddf7-5df9-95fe-d9117eb7003b))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -7705,7 +8498,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 91fbeea8-c241-5885-8650-b584a77934c8)
+    (uuid 5f78ba8a-59ee-5520-9e04-0ec7f37fb44a)
     (property "Reference" "C1013"
       (at 284.353 130.937 0)
       (effects
@@ -7729,9 +8522,9 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 1bcbb450-66b3-5ad3-98ea-29d21f035911))
+      (uuid 5321bf03-0988-5c3f-8c71-3e081116e316))
     (pin "2"
-      (uuid 737f24d3-ddf7-5df9-95fe-d9117eb7003b))
+      (uuid 6c766d93-1379-57c7-a138-a9eea3f03bca))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -7744,7 +8537,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 5f78ba8a-59ee-5520-9e04-0ec7f37fb44a)
+    (uuid a4728c30-9972-5d87-a0dd-dc8fbbf57597)
     (property "Reference" "FB1001"
       (at 360.68 92.202 90)
       (effects
@@ -7766,9 +8559,9 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 5321bf03-0988-5c3f-8c71-3e081116e316))
+      (uuid 0bff155d-ee75-58fc-a04d-a3c995c09740))
     (pin "2"
-      (uuid 6c766d93-1379-57c7-a138-a9eea3f03bca))
+      (uuid fa983025-b3c5-59ad-9f8e-d5c843726aaa))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -7781,7 +8574,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid a4728c30-9972-5d87-a0dd-dc8fbbf57597)
+    (uuid 4aa7c3fc-56d6-5c37-9f84-4c815bce5456)
     (property "Reference" "C1014"
       (at 363.093 113.157 0)
       (effects
@@ -7805,9 +8598,9 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 0bff155d-ee75-58fc-a04d-a3c995c09740))
+      (uuid 5c59731e-51cc-52bb-9c0e-e91f40f713ee))
     (pin "2"
-      (uuid fa983025-b3c5-59ad-9f8e-d5c843726aaa))
+      (uuid 830017e5-efaa-5753-aece-34b18e4b3536))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -7820,7 +8613,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 4aa7c3fc-56d6-5c37-9f84-4c815bce5456)
+    (uuid aeae35a6-ae3b-5049-9614-60079e6194b6)
     (property "Reference" "C1015"
       (at 377.063 113.157 0)
       (effects
@@ -7844,9 +8637,9 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 5c59731e-51cc-52bb-9c0e-e91f40f713ee))
+      (uuid 4bac20fa-3cfb-5d18-b0ed-89fc8fd9e8cc))
     (pin "2"
-      (uuid 830017e5-efaa-5753-aece-34b18e4b3536))
+      (uuid 16689222-ae60-59e4-8424-689ddc44f53c))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -7859,7 +8652,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid aeae35a6-ae3b-5049-9614-60079e6194b6)
+    (uuid 8572eb35-8e84-5657-bd22-65c10677bfc7)
     (property "Reference" "C1016"
       (at 398.653 113.157 0)
       (effects
@@ -7883,9 +8676,9 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 4bac20fa-3cfb-5d18-b0ed-89fc8fd9e8cc))
+      (uuid 54f7b8b3-af0a-5d96-a372-b7f6e2b42deb))
     (pin "2"
-      (uuid 16689222-ae60-59e4-8424-689ddc44f53c))
+      (uuid 721a29a9-fa0a-572b-ae53-21d33bfd0b62))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -7898,8 +8691,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 8572eb35-8e84-5657-bd22-65c10677bfc7)
-    (property "Reference" "R1016"
+    (uuid a56e2504-7261-5208-9e62-7c302e69c8b3)
+    (property "Reference" "R1015"
       (at 398.653 136.017 0)
       (effects
         (font
@@ -7922,13 +8715,13 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 54f7b8b3-af0a-5d96-a372-b7f6e2b42deb))
+      (uuid 7e40f3c3-6ab2-591c-b824-68e7b93acef7))
     (pin "2"
-      (uuid 721a29a9-fa0a-572b-ae53-21d33bfd0b62))
+      (uuid c9d9f646-5d2e-57e9-bc7b-c0c39c280b8f))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "R1016")
+          (reference "R1015")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:PWR_FLAG")
@@ -7937,7 +8730,7 @@
     (in_bom no)
     (on_board yes)
     (dnp no)
-    (uuid a56e2504-7261-5208-9e62-7c302e69c8b3)
+    (uuid ac2f2528-9d4e-5bc1-8333-9fc5c193afcb)
     (property "Reference" "#FLG16"
       (at 375.92 130.175 0)
       (effects
@@ -7961,11 +8754,134 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 7e40f3c3-6ab2-591c-b824-68e7b93acef7))
+      (uuid 6ad7d734-1b62-599b-b6c0-c9259d9e21bc))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
           (reference "#FLG16")
+          (unit 1)))))
+  (symbol
+    (lib_id "jetcu:BAV70")
+    (at 142.24 226.06 180)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid e590531a-d7ef-5527-859e-bcf48d4eeab4)
+    (property "Reference" "D1002"
+      (at 144.78 228.6 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)))
+    (property "Value" "BAV70"
+      (at 144.78 230.886 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)))
+    (property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+      (at 142.24 226.06 0)
+      (effects
+        (font
+          (size 1.27 1.27)) hide))
+    (property "Datasheet" "~"
+      (at 142.24 226.06 0)
+      (effects
+        (font
+          (size 1.27 1.27)) hide))
+    (pin "1"
+      (uuid 3268e62a-e0cb-521d-bfff-865feb05d774))
+    (pin "2"
+      (uuid 4d7a7c7c-1d94-593d-8bc6-49c29f74c7c9))
+    (pin "3"
+      (uuid 5161a9fd-337c-5f32-89b0-278a8286a39c))
+    (instances
+      (project "jetcu_v7"
+        (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
+          (reference "D1002")
+          (unit 1)))))
+  (symbol
+    (lib_id "jetcu:BAV70")
+    (at 200.66 226.06 180)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid c737c1b5-4838-5486-b0ea-38541e308728)
+    (property "Reference" "D1003"
+      (at 203.2 228.6 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)))
+    (property "Value" "BAV70"
+      (at 203.2 230.886 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify right)))
+    (property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+      (at 200.66 226.06 0)
+      (effects
+        (font
+          (size 1.27 1.27)) hide))
+    (property "Datasheet" "~"
+      (at 200.66 226.06 0)
+      (effects
+        (font
+          (size 1.27 1.27)) hide))
+    (pin "1"
+      (uuid a906141d-3ddc-5f31-a367-9d680361323d))
+    (pin "2"
+      (uuid f5dc62e2-6822-5068-a1d1-4d68c1173fad))
+    (pin "3"
+      (uuid 94dd1e41-c6ae-5080-a858-d27c88587835))
+    (instances
+      (project "jetcu_v7"
+        (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
+          (reference "D1003")
+          (unit 1)))))
+  (symbol
+    (lib_id "jetcu:ESD2CAN36DBZRQ1")
+    (at 259.08 220.98 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid 1d0de5ce-37fb-533b-a812-a3220fe49868)
+    (property "Reference" "D1004"
+      (at 264.16 219.71 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Value" "ESD2CAN36DBZRQ1"
+      (at 264.16 222.25 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+      (at 259.08 220.98 0)
+      (effects
+        (font
+          (size 1.27 1.27)) hide))
+    (property "Datasheet" "~"
+      (at 259.08 220.98 0)
+      (effects
+        (font
+          (size 1.27 1.27)) hide))
+    (pin "3"
+      (uuid f7874e1b-d730-583e-a280-7d0f215ef555))
+    (pin "1"
+      (uuid da9957d0-8357-5ae5-b020-715af973019c))
+    (pin "2"
+      (uuid c5a59402-f08f-5804-94a4-16e21a1a0736))
+    (instances
+      (project "jetcu_v7"
+        (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
+          (reference "D1004")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:ICM-42688-P")
@@ -7974,7 +8890,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid ac2f2528-9d4e-5bc1-8333-9fc5c193afcb)
+    (uuid 07b800b9-09a1-5f19-8f48-a65668de2d53)
     (property "Reference" "U1003"
       (at 48.26 163.83 0)
       (effects
@@ -7998,33 +8914,33 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "12"
-      (uuid 108a67de-968a-5637-a2de-093aa3d7070f))
+      (uuid 46258067-1f75-5ff6-959b-f560d9c99e8a))
     (pin "13"
-      (uuid 8cb11fa9-eb28-503f-a535-7976517b3fe5))
+      (uuid 6b529f25-b652-54a4-8b87-49688383c06d))
     (pin "14"
-      (uuid e1ead982-0846-5311-b33c-db1ba63fb6c6))
+      (uuid aa8b4607-6c8a-5dad-a8f2-f32c23582fcc))
     (pin "1"
-      (uuid 6ad7d734-1b62-599b-b6c0-c9259d9e21bc))
+      (uuid 90cee569-b6e5-5ee0-92f1-a7fe258eff0a))
     (pin "9"
-      (uuid 5ad61de9-d888-5696-913a-ccde1eb3e7c0))
+      (uuid c64303ad-433f-5a12-b3b1-8bf978d84102))
     (pin "4"
-      (uuid e7de646a-6f46-58d1-9d60-d4333d902277))
+      (uuid 8ae986ce-b916-5f84-9ee0-73dcf8d1a382))
     (pin "8"
-      (uuid 67e1dcba-5645-53eb-8939-990bc238e53b))
+      (uuid c9347d7b-b6d6-59e7-bca3-5c7f8b47387b))
     (pin "5"
-      (uuid 4312a4d0-ee1d-5b94-8b7d-2e3503b5689e))
+      (uuid 2fb0ea6b-7ae3-5c23-a4b7-7f56841ae3a7))
     (pin "6"
-      (uuid 988fc5af-48c6-55e9-b94d-8b10c8ae7e83))
+      (uuid b8fbe246-0337-58cc-a43f-d5e1982140bf))
     (pin "7"
-      (uuid cc69a662-c962-56c7-80b2-062f44e62c79))
+      (uuid 77f16bb5-aa31-525d-b582-2ea804153558))
     (pin "11"
-      (uuid 41487c64-ab30-554c-8f04-5021f4512e5d))
+      (uuid f3bf37ae-3617-5773-8ba6-2e6b5b3fcf66))
     (pin "2"
-      (uuid 6ef20c88-66b8-5f40-878a-0d6783fd22ef))
+      (uuid 70b646d5-4151-5998-8714-67ca05be5d6c))
     (pin "3"
-      (uuid 366d06a0-9da0-52b0-908e-0dfd7d37a9ea))
+      (uuid 1e48fdea-a754-5c2b-bb3d-78bb95e4ffc5))
     (pin "10"
-      (uuid 8cc69d5f-d433-5c9d-9cce-2b2babd5a0ad))
+      (uuid 935104fb-f1f5-569f-8a9f-1049577a94b3))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -8037,8 +8953,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid e590531a-d7ef-5527-859e-bcf48d4eeab4)
-    (property "Reference" "R1017"
+    (uuid c404f06a-3f54-5f49-84fd-cdf496845216)
+    (property "Reference" "R1016"
       (at 101.6 164.846 90)
       (effects
         (font
@@ -8059,13 +8975,13 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 3268e62a-e0cb-521d-bfff-865feb05d774))
+      (uuid ddf8d6a4-4c92-5d08-ac13-6a8c768094d2))
     (pin "2"
-      (uuid 4d7a7c7c-1d94-593d-8bc6-49c29f74c7c9))
+      (uuid f0738890-9759-5685-bd66-e8a0f1c536d0))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "R1017")
+          (reference "R1016")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:C")
@@ -8074,7 +8990,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid c737c1b5-4838-5486-b0ea-38541e308728)
+    (uuid 8c70d47d-b2aa-503e-a4be-71585229cc92)
     (property "Reference" "C1017"
       (at 98.933 184.277 0)
       (effects
@@ -8098,9 +9014,9 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid a906141d-3ddc-5f31-a367-9d680361323d))
+      (uuid 7e45183c-a11b-5e05-917f-850ee42e367b))
     (pin "2"
-      (uuid f5dc62e2-6822-5068-a1d1-4d68c1173fad))
+      (uuid 2603c257-711a-54ce-91cb-35cc250dda8e))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -8113,7 +9029,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 1d0de5ce-37fb-533b-a812-a3220fe49868)
+    (uuid 8cecde6e-d467-5559-a567-dc7a0f2f3438)
     (property "Reference" "C1018"
       (at 112.903 184.277 0)
       (effects
@@ -8137,9 +9053,9 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid da9957d0-8357-5ae5-b020-715af973019c))
+      (uuid 32836cb5-48f1-5878-9f04-12dabb948842))
     (pin "2"
-      (uuid c5a59402-f08f-5804-94a4-16e21a1a0736))
+      (uuid 3d89fcfd-2286-58f2-948a-38406ff86998))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -8152,8 +9068,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 07b800b9-09a1-5f19-8f48-a65668de2d53)
-    (property "Reference" "R1018"
+    (uuid 5786b1c9-296a-5a6a-85f2-3d7eec1702b7)
+    (property "Reference" "R1017"
       (at 137.033 174.117 0)
       (effects
         (font
@@ -8176,13 +9092,13 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 90cee569-b6e5-5ee0-92f1-a7fe258eff0a))
+      (uuid 4145787e-27fa-54d7-afbc-4f01df33f253))
     (pin "2"
-      (uuid 70b646d5-4151-5998-8714-67ca05be5d6c))
+      (uuid 1ab8a60d-2557-5f74-9221-54ad0e00f4dd))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "R1018")
+          (reference "R1017")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:PWR_FLAG")
@@ -8191,7 +9107,7 @@
     (in_bom no)
     (on_board yes)
     (dnp no)
-    (uuid c404f06a-3f54-5f49-84fd-cdf496845216)
+    (uuid e17316e5-6b27-5981-a2d9-2cd5768198ff)
     (property "Reference" "#FLG17"
       (at 147.32 163.195 0)
       (effects
@@ -8215,7 +9131,7 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid ddf8d6a4-4c92-5d08-ac13-6a8c768094d2))
+      (uuid 873a734d-b304-56bb-9ba3-2af6b36f3cc1))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -8228,7 +9144,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 8c70d47d-b2aa-503e-a4be-71585229cc92)
+    (uuid 199695a8-23d9-5e85-b0c8-0c26bcd9a698)
     (property "Reference" "U1004"
       (at 199.39 165.1 0)
       (effects
@@ -8252,25 +9168,25 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "2"
-      (uuid 2603c257-711a-54ce-91cb-35cc250dda8e))
+      (uuid eaa1baba-821d-5b1f-ac47-ed0603ad6959))
     (pin "4"
-      (uuid 1211c95c-1f3d-5f9e-a335-afcfa7235db2))
+      (uuid d340645c-4d86-51e0-a144-bc3735931848))
     (pin "5"
-      (uuid 84453b9d-b071-5135-8a8d-0eb6d595d509))
+      (uuid 5712d097-ec6d-51a9-8cda-8e4085888ad8))
     (pin "6"
-      (uuid d412011d-4c38-5970-8c8e-b776c45a7866))
+      (uuid a317c3e5-8d05-5362-960a-8c39c12950a6))
     (pin "7"
-      (uuid 8357744d-6b72-5671-8027-ca47b32c6bad))
+      (uuid 82ea11ee-fe13-5462-ab08-0219ca743c0d))
     (pin "10"
-      (uuid ddb1e2bf-9cc2-51c8-855f-cec5a8eaef59))
+      (uuid 5bed5068-171b-5304-ac37-f3b28cc2bf30))
     (pin "1"
-      (uuid 7e45183c-a11b-5e05-917f-850ee42e367b))
+      (uuid fd009aa4-546b-51e2-ae38-4b3c00bd576e))
     (pin "3"
-      (uuid efcb1a16-0753-5f06-97e7-d05206358e09))
+      (uuid d6b3ac06-8918-5e1d-b0b9-f80c53385d9d))
     (pin "8"
-      (uuid 8f89fe4a-8011-5755-989d-a297b85e0b91))
+      (uuid cca048b3-b777-523f-ae1f-bf45a4cdaac9))
     (pin "9"
-      (uuid 46979cba-c658-5a02-a332-b719cc1936d1))
+      (uuid b8287289-aacd-5296-a4eb-77a3e6e233cb))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -8283,7 +9199,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 8cecde6e-d467-5559-a567-dc7a0f2f3438)
+    (uuid 3e94d9bc-6ee0-58b4-a13c-d06078f66517)
     (property "Reference" "C1019"
       (at 246.253 176.657 0)
       (effects
@@ -8307,9 +9223,9 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 32836cb5-48f1-5878-9f04-12dabb948842))
+      (uuid 8a5740c5-9545-5c0a-97c2-207f3ea5d2f6))
     (pin "2"
-      (uuid 3d89fcfd-2286-58f2-948a-38406ff86998))
+      (uuid e797a7fe-7df6-5dc2-ae86-23ddd99274f5))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -8322,7 +9238,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 5786b1c9-296a-5a6a-85f2-3d7eec1702b7)
+    (uuid 701ace2f-1c60-554c-80a1-520875597291)
     (property "Reference" "C1020"
       (at 260.223 176.657 0)
       (effects
@@ -8346,9 +9262,9 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 4145787e-27fa-54d7-afbc-4f01df33f253))
+      (uuid 15b06bcc-5e73-5919-8993-1b503366513c))
     (pin "2"
-      (uuid 1ab8a60d-2557-5f74-9221-54ad0e00f4dd))
+      (uuid 6a0dcf6c-8a06-522a-ac61-57eabac838e0))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -8361,7 +9277,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid e17316e5-6b27-5981-a2d9-2cd5768198ff)
+    (uuid 10aebda9-03cf-5952-b642-e6cf6a65dc98)
     (property "Reference" "U1005"
       (at 320.04 168.402 0)
       (effects
@@ -8385,21 +9301,21 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 873a734d-b304-56bb-9ba3-2af6b36f3cc1))
+      (uuid c2b74289-a071-56c1-a2db-7e71a250d3cd))
     (pin "2"
-      (uuid 5174dc75-43e9-5568-b375-588001292f47))
+      (uuid b515aeec-a4b0-5569-a376-068caf992cc6))
     (pin "3"
-      (uuid a9bf0092-d05b-5e8a-be44-bef66dd7bbb1))
+      (uuid 363a45e6-215a-5d50-9117-8abfebb21a85))
     (pin "4"
-      (uuid 3d4175a3-3fe0-557c-a069-3d10444a3d2e))
+      (uuid 66239fb3-9d3f-5ffe-9fc4-61572fa1bd76))
     (pin "5"
-      (uuid 32978b76-d4ce-5cde-82b8-7fb38b662fa8))
+      (uuid 23d25afd-6ed1-536c-9b1a-ad160fcaa45e))
     (pin "6"
-      (uuid ed49a82f-d0fe-53df-b7ee-e01a5bee2922))
+      (uuid 07f53fa7-f89b-52d5-bb01-2b393657dd43))
     (pin "7"
-      (uuid 628a7053-22f0-5931-a970-88ab5b2e45ab))
+      (uuid 12d7ecbd-ad1a-5e5e-b573-e25dce16d03a))
     (pin "8"
-      (uuid 94d58e95-25c4-5f30-85ad-56a6aa0a788f))
+      (uuid 0323f9ec-e53b-5218-ab52-f3cb1e62adf6))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -8412,8 +9328,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 199695a8-23d9-5e85-b0c8-0c26bcd9a698)
-    (property "Reference" "R1019"
+    (uuid 269c76f0-554b-5bd7-8b92-a93a96272c8f)
+    (property "Reference" "R1018"
       (at 358.013 174.117 0)
       (effects
         (font
@@ -8436,13 +9352,13 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid fd009aa4-546b-51e2-ae38-4b3c00bd576e))
+      (uuid 6d8cd984-a53a-5d49-926c-aabc1811525b))
     (pin "2"
-      (uuid eaa1baba-821d-5b1f-ac47-ed0603ad6959))
+      (uuid f807bbf9-81a7-5d9a-9bae-ff74d725a3f3))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "R1019")
+          (reference "R1018")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:R")
@@ -8451,8 +9367,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 3e94d9bc-6ee0-58b4-a13c-d06078f66517)
-    (property "Reference" "R1020"
+    (uuid 95adb8e1-e490-592d-a5c6-5e0f344f3c83)
+    (property "Reference" "R1019"
       (at 373.253 174.117 0)
       (effects
         (font
@@ -8475,13 +9391,13 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 8a5740c5-9545-5c0a-97c2-207f3ea5d2f6))
+      (uuid 4282fc64-3839-59fd-b5a8-aca3bb0ea198))
     (pin "2"
-      (uuid e797a7fe-7df6-5dc2-ae86-23ddd99274f5))
+      (uuid eaffc9da-0cc4-5738-8567-3830f55fc925))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "R1020")
+          (reference "R1019")
           (unit 1)))))
   (symbol
     (lib_id "jetcu:C")
@@ -8490,7 +9406,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 701ace2f-1c60-554c-80a1-520875597291)
+    (uuid 0cfdc855-01ab-5d81-9727-b2b45e512f1b)
     (property "Reference" "C1021"
       (at 388.493 174.117 0)
       (effects
@@ -8514,9 +9430,9 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 15b06bcc-5e73-5919-8993-1b503366513c))
+      (uuid d46ea6cd-ffc5-5f5f-aa85-e07845583f91))
     (pin "2"
-      (uuid 6a0dcf6c-8a06-522a-ac61-57eabac838e0))
+      (uuid 648a0c57-99bc-5f49-b6a5-4cb6c722c198))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -8529,7 +9445,7 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 10aebda9-03cf-5952-b642-e6cf6a65dc98)
+    (uuid 3bab53b6-4d85-53ce-854a-8e546a94bab5)
     (property "Reference" "J1002"
       (at 30.48 217.17 0)
       (effects
@@ -8553,17 +9469,17 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid c2b74289-a071-56c1-a2db-7e71a250d3cd))
+      (uuid 280a5187-a13f-5785-8c5c-c4f6deae6fd5))
     (pin "2"
-      (uuid b515aeec-a4b0-5569-a376-068caf992cc6))
+      (uuid 87ed3a34-5ede-514d-8627-a802b3b19bbb))
     (pin "3"
-      (uuid 363a45e6-215a-5d50-9117-8abfebb21a85))
+      (uuid 5ad7e812-d1ce-5bd7-aa99-eb06fe4f504e))
     (pin "4"
-      (uuid 66239fb3-9d3f-5ffe-9fc4-61572fa1bd76))
+      (uuid f37c6ece-3dec-5bf5-896d-84ae2dfa0f64))
     (pin "5"
-      (uuid 23d25afd-6ed1-536c-9b1a-ad160fcaa45e))
+      (uuid 8c371fa2-6971-5631-8a59-9b0d6e7cc86a))
     (pin "6"
-      (uuid 07f53fa7-f89b-52d5-bb01-2b393657dd43))
+      (uuid 4d076172-ffa9-5b66-83fa-e132da51b06e))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
@@ -8576,8 +9492,8 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid 269c76f0-554b-5bd7-8b92-a93a96272c8f)
-    (property "Reference" "R1021"
+    (uuid 331afda1-6a4f-5e12-993f-534b70b2ac9e)
+    (property "Reference" "R1020"
       (at 73.533 224.917 0)
       (effects
         (font
@@ -8600,11 +9516,11 @@
         (font
           (size 1.27 1.27)) hide))
     (pin "1"
-      (uuid 6d8cd984-a53a-5d49-926c-aabc1811525b))
+      (uuid b8e2bd37-9609-5d2e-89c9-a2cc19487753))
     (pin "2"
-      (uuid f807bbf9-81a7-5d9a-9bae-ff74d725a3f3))
+      (uuid 95fd2648-951f-50a2-a7fc-a2add5aec358))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/2dc097b6-76a9-5311-80c1-4f49dcc7c325"
-          (reference "R1021")
+          (reference "R1020")
           (unit 1))))))

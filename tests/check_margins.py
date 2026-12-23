@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Worst-case limits of board V7, calculated from the values that are really in the schematic.
+
+Part data comes from the datasheets named in docs/BOARD_V7_REVIEW.md. Resistors: 1 % plus 0.6 % for temperature.
+Prints every quantity with its worst values and what it has to stay between.
+"""
+import csv
+import itertools
+import os
+import re
+import sys
+
+V7 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hardware", "v7")
+RT = 0.016       # resistor tolerance
+OFF = 0.009      # LMV339 offset, V
+INF = float("inf")
+
+
+def number(s):
+    m = re.match(r"([\d.]+)([munpkMR]?)", s)
+    return float(m[1]) * {"": 1, "R": 1, "k": 1e3, "M": 1e6, "m": 1e-3, "u": 1e-6, "n": 1e-9, "p": 1e-12}[m[2]]
+
+
+class Board:
+    def __init__(self, nets=None, value=None):
+        if nets is None:
+            nets, value = {}, {}
+            for r in csv.DictReader(open(os.path.join(V7, "kicad", "intended_nets.csv"), newline="")):
+                nets.setdefault(r["part"], {})[r["pin"]] = r["net"]
+            for r in csv.DictReader(open(os.path.join(V7, "bom.csv"), newline="")):
+                for p in r["parts"].split():
+                    value[p] = "" if r["note"] == "not fitted" else r["value"]
+        self.nets, self.value = nets, value
+
+    def between(self, kind, a, b):
+        l = [number(self.value[p]) for p, n in self.nets.items() if re.fullmatch(kind + r"\d+", p) and set(n.values()) == {a, b} and self.value[p]]
+        if not l:
+            raise KeyError("no %s between %s and %s" % (kind, a, b))
+        return l
+
+    def r(self, a, b):
+        return 1 / sum(1 / x for x in self.between("R", a, b))
+
+    def c(self, a, b="GND"):
+        return sum(self.between("C", a, b))
+
+
+def corners(f, *ranges):
+    v = [f(*x) for x in itertools.product(*ranges)]
+    return min(v), max(v)
+
+
+def pm(x, t=RT):
+    return x * (1 - t), x * (1 + t)
+
+
+def check(b, show=print):
+    bad = []
+
+    def test(name, lo, hi, least, most, unit="V", why=""):
+        ok = least <= lo and hi <= most
+        want = " to ".join("" if abs(x) == INF else "%g" % x for x in (least, most))
+        show("%s %-58s %8.3g to %-8.3g %-3s must be %s%s" % ("  " if ok else "!!", name, lo, hi, unit, want, "  (%s)" % why if why else ""))
+        if not ok:
+            bad.append(name)
+
+    # Supplies: reference 1.0 V +-1.2 % with load, line and temperature
+    rail = {}
+    for net, fb, lo, hi in (("+3V3", "B3_FB", 3.2, 3.45), ("+5V", "B5_FB", 4.75, 5.25), ("+12V", "B12_FB", 11.4, 12.7)):
+        rail[net] = corners(lambda v, a, c: v * (1 + a / c), pm(1, 0.012), pm(b.r(net, fb)), pm(b.r(fb, "GND")))
+        test("Supply " + net, *rail[net], lo, hi, why="RT1064 up to 3.6 V, CAN 4.5 to 5.5 V, gates 10 to 20 V")
+    v33 = rail["+3V3"]
+    lim = {}
+    for n in ("LIM_ST", "LIM_FP", "LIM_BK", "LIM_REV", "LIM_V"):
+        lim[n] = corners(lambda a, c: c / (a + c), pm(b.r("+3V3A", n)), pm(b.r(n, "GND")))
+
+    # Current trips. The amplifier is only sure to reach its supply minus 0.2 V.
+    for n, m, use, most in (("LIM_ST", "ST", 58, 82), ("LIM_FP", "FP", 28, 41), ("LIM_FP", "SP", 28, 41)):
+        shunt = b.r(m + "U_SRC", "GND")
+        test("%s: comparator limit below the reach of the amplifier" % m, lim[n][0] * v33[1] + OFF - (v33[1] - 0.2), lim[n][1] * v33[0] + OFF - (v33[0] - 0.2), -INF, -0.03)
+        test("%s: trip current" % m, *corners(lambda f, v, s, o: ((f - 0.5) * v + o) / (20 * s), lim[n], v33, pm(shunt), (-OFF, OFF)), use, most, "A")
+        amps = 40 if m == "ST" else 20
+        test("%s: shunt heat at %d A RMS" % (m, amps), 0, amps ** 2 * shunt, 0, 2, "W", "2512 metal, 3 W")
+    s = b.r("BK1_L", "V28")
+    test("Converter: trip current per phase", *corners(lambda f, v, s, o: ((f - 0.5) * v + o) / (20 * s), lim["LIM_BK"], v33, pm(s), (-OFF, OFF)), 26.5, 33, "A", "peak in use 26 A, inductor 32.8 A")
+    test("Converter: reverse current trip", *corners(lambda f, v, s, o: ((f - 0.5) * v + o) / (20 * s), lim["LIM_REV"], v33, pm(s), (-OFF, OFF)), -8, -2.5, "A")
+
+    # Voltages
+    def ratio(topnet, out, mid=None):
+        a = b.r(topnet, "." + out + "_M") + b.r("." + out + "_M", out) if mid else b.r(topnet, out)
+        return corners(lambda a, c: c / (a + c), pm(a), pm(b.r(out, "GND")))
+
+    k28, kbus, k12 = ratio("V28", "V_28"), ratio("VBUS", "V_BUS", True), ratio("+12V", "V_12_LIM")
+    ov28 = corners(lambda f, v, k, o: (f * v + o) / k, lim["LIM_V"], v33, k28, (-OFF, OFF))
+    ovbus = corners(lambda f, v, k, o: (f * v + o) / k, lim["LIM_V"], v33, kbus, (-OFF, OFF))
+    test("28 V bus: converter off above", *ov28, 30, 36, why="charging up to 29.4 V, modules 36 V")
+    test("100 V bus: converter off above", *ovbus, 100, 120, why="100 V required, TVS stands off 120 V")
+    test("Gate supply: bridges off below", *corners(lambda f, v, k, o: (f * v + o) / k, lim["LIM_V"], v33, k12, (-OFF, OFF)), 9.2, 11.2, why="UCC21540 needs 9.2 V")
+    ovp = corners(lambda v, k: v / k, (1.88, 2.12), corners(lambda a, c: c / (a + c), pm(b.r("V28", "SW_OVP")), pm(b.r("SW_OVP", "GND"))))
+    test("Main switch: opens above", *ovp, 30, 40, why="charging up to 29.4 V, module input 40 V")
+    ra, rb = b.r("V28", "SW_UVLO"), b.r("SW_UVLO", "GND")
+    on = corners(lambda v, i, a, c: v * (1 + a / c) + i * a, (1.45, 1.75), (3.8e-6, 7.2e-6), pm(ra), pm(rb))
+    off = corners(lambda v, h, i, a, c: (v - h) * (1 + a / c) + i * a, (1.45, 1.75), (0.12, 0.23), (3.8e-6, 7.2e-6), pm(ra), pm(rb))
+    test("Main switch: closes when the bus is above", *on, 11, 17, why="lead acid battery at rest 24 V")
+    test("Main switch: opens when the bus falls below", *off, 9, 16, why="battery during a start, 18 V assumed")
+    test("Main switch: short circuit threshold", *corners(lambda i, r: i * r, (14e-6, 18e-6), pm(b.r("VBAT_SW", "SW_SENSE"))), 0.08, 0.14)
+    en = corners(lambda v, a, c: v * (1 + a / c), (1.161, 1.365), pm(b.r("VAUX", "B5_EN")), pm(b.r("B5_EN", "GND")))
+    test("5 V: starts above", *en, 9, 13)
+
+    # Fault voltages at gates and inputs. 47 V: converter MOSFET shorted at 109 V without a battery.
+    for name, src, g, c in (("Fuel valve", "F_OUT_VALVE", "OUT_VALVE_G", ".OUT_VALVE_C"), ("Igniter", "F_OUT_IGN", "OUT_IGN_G", ".OUT_IGN_C"), ("Precharge", "PRE_S", "PRE_G", ".PRE_C")):
+        k = corners(lambda a, d: a / (a + d), pm(b.r(src, g)), pm(b.r(g, c)))
+        test(name + ": gate voltage, 16 V to 47 V", 16 * k[0] - 0.1, 47 * k[1], 4.5, 18, why="4.5 V needed, 20 V allowed")
+    for f, top_ in (("FUSE_FP", "FP_VM"), ("FUSE_SP", "SP_VM"), ("FUSE_VALVE", "F_OUT_VALVE"), ("FUSE_IGN", "F_OUT_IGN")):
+        k = ratio(top_, f)
+        test(f + ": reads high above", 0.7 * v33[0] / k[1], 0.7 * v33[1] / k[0], 0, 18.5, why="battery during a start")
+        test(f + ": clamp current at 47 V", 0, (47 - 3.6) / b.r(top_, f) * 1e3, 0, 5, "mA")
+    k = b.r("X_SW", "SW_IN"), b.r("+3V3", "SW_IN")
+    test("Switch input: low level", 0, v33[1] * k[0] / sum(k), 0, 0.3 * v33[0])
+    for n, out in (("X_SW", "SW_IN"), ("X_RPM", "RPM_OUT"), ("X_THR", "THROTTLE_S"), ("FUEL_P", "FUEL_P_S"), ("T_INLET", "T_INLET_S"), ("P5V_SENS", "MON_5V")):
+        r = b.r(n, out)
+        test("%s shorted to 33 V: current" % n, 0, 33 / r * 1e3, 0, 10, "mA")
+        test("%s shorted to 33 V: heat in the resistor" % n, 0, 33 ** 2 / r, 0, 0.25 if n in ("X_SW", "X_RPM") else 0.125, "W")
+    r = b.r(".X12_D", "X_12V")
+    test("X_12V shorted to ground: heat in the resistor", 0, rail["+12V"][1] ** 2 / r, 0, 0.5, "W", "1 W part")
+
+    # ESP32 current limit, datasheet of the TPS2553
+    r = b.r("ESP_ILIM", "GND") / 1e3
+    test("ESP32: current limit", 25230 / (r * 1.016) ** 1.016, 22980 / (r * 0.984) ** 0.94, 600, 1100, "mA", "module up to 0.5 A")
+
+    # Gate supply while a high side stays on during the start: 2.5 mA driver current, 91 nC, half the capacitance lost
+    c = b.c("BK1_VB", "BK1_SW") * 0.5
+    test("Converter: bootstrap after 1 ms without a pulse", rail["+12V"][0] - 1.0 - (2.5e-3 * 1e-3 + 107e-9) / c, rail["+12V"][1], 9.2, 20)
+    test("Precharge: time constant times five", 0, 5 * 4e-3 * 94, 0, 3, "s")
+    return bad
+
+
+def main():
+    bad = check(Board())
+    print("%d problems" % len(bad))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -34,7 +34,9 @@ should also run simpler engines, with the parts they do not have switched off.
 | `docs/MOSFET_FAILURES.md` | Why the MOSFETs fail, and the order of repair |
 | `docs/BOARD_V7_POWER.md` | Hardware selection for the next board |
 | `docs/BOARD_V7_PINS.md` | Pin assignment of the next board. Master list in `hardware/v7/` |
-| `docs/BOARD_V7_SCHEMATIC.md` | Schematic of the next board, first draft. KiCad files and PDF in `hardware/v7/` |
+| `docs/BOARD_V7_SCHEMATIC.md` | Schematic of the next board, draft 2. KiCad files and PDF in `hardware/v7/` |
+| `docs/BOARD_V7_REVIEW.md` | Review of that schematic: voltages, faults, noise, temperature |
+| `docs/BOARD_V7_LAYOUT.md` | Rules for drawing its PCB |
 | `docs/ROADMAP.md` | The proposed order of work |
 | `Frameware.rar`, `JetcuV6.1.rar` | The original archives, unchanged |
 

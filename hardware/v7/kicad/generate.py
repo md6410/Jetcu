@@ -11,11 +11,11 @@ import os
 from sch import Project, Q, box, dump, prop, renumber, symbol, uid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REV, DATE = "V7 draft 1", "2026-12-23"
+REV, DATE = "V7 draft 2", "2026-12-23"
 
 R8, C8, C6 = "Resistor_SMD:R_0805_2012Metric", "Capacitor_SMD:C_0805_2012Metric", "Capacitor_SMD:C_0603_1608Metric"
 C10, C1206, C2220 = "Capacitor_SMD:C_1210_3225Metric", "Capacitor_SMD:C_1206_3216Metric", "Capacitor_SMD:C_2220_5750Metric"
-R25, CP = "Resistor_SMD:R_2512_6332Metric", "Capacitor_THT:CP_Radial_D12.5mm_P5.00mm"
+R12, R25, CP = "Resistor_SMD:R_1206_3216Metric", "Resistor_SMD:R_2512_6332Metric", "Capacitor_THT:CP_Radial_D12.5mm_P5.00mm"
 STUD = "MountingHole:MountingHole_3.2mm_M3_Pad_Via"
 
 P = Project("jetcu_v7")
@@ -23,10 +23,10 @@ P = Project("jetcu_v7")
 # Symbols ----------------------------------------------------------------------------------------------------------
 for l, n in [("Device", "R"), ("Device", "C"), ("Device", "C_Polarized"), ("Device", "L"), ("Device", "LED"), ("Device", "Fuse"),
              ("Device", "D_Zener"), ("Device", "Thermistor_NTC"), ("Device", "Crystal"), ("Device", "Crystal_GND24"), ("Device", "FerriteBead"),
-             ("Diode", "US1D"), ("Diode", "MBR0540"), ("Diode", "SS110"), ("Transistor_BJT", "BC846"), ("Transistor_FET", "2N7002"),
+             ("Diode", "US1D"), ("Diode", "MBR0540"), ("Diode", "SS110"), ("Diode", "BAT54C"), ("Diode", "BAV70"), ("Device", "Polyfuse"), ("Connector", "TestPoint"), ("Transistor_BJT", "BC846"), ("Transistor_FET", "2N7002"),
              ("Amplifier_Current", "INA241A2xD"), ("Comparator", "LMV339"), ("Regulator_Linear", "AP2112K-3.3"),
              ("Power_Management", "LM5060"), ("Sensor_Temperature", "MAX31856"), ("74xx", "74HC4051"), ("RF_Module", "ESP32-S3-WROOM-1"),
-             ("Power_Protection", "USBLC6-2SC6"), ("Power_Protection", "NUP2105L"), ("Memory_EEPROM", "CAT24C256"),
+             ("Power_Protection", "USBLC6-2SC6"), ("Memory_EEPROM", "CAT24C256"),
              ("Connector", "USB_C_Receptacle_USB2.0_16P"), ("Connector_Generic", "Conn_01x01"), ("Connector_Generic", "Conn_01x02"),
              ("Connector_Generic", "Conn_01x03"), ("Connector_Generic", "Conn_01x06"), ("Connector_Generic", "Conn_01x07"), ("Jumper", "SolderJumper_2_Open"),
              ("power", "GND"), ("power", "+3V3"), ("power", "+3.3VA"), ("power", "+5V"), ("power", "+12V"), ("power", "PWR_FLAG")]:
@@ -44,6 +44,7 @@ fet("Q_NMOS_GSD", "IPT067N20NM6", "Package_TO_SOT_SMD:Infineon_PG-HSOF-8-1", {"1
 fet("Q_NMOS_GSD", "TPH1R306PL", "Package_SO:PowerPAK_SO-8_Single", SO8)
 fet("Q_PMOS_GSD", "SI7469DP", "Package_SO:PowerPAK_SO-8_Single", SO8)
 P.use(symbol("Driver_FET", "UCC21520DW", "UCC21540DW"))
+P.use(symbol("Power_Protection", "NUP2105L", "ESD2CAN36DBZRQ1"))
 choke = renumber(symbol("Device", "Filter_EMI_CommonMode", "ACT45B-510-2P"), {"1": ["1"], "2": ["4"], "3": ["2"], "4": ["3"]})
 prop(choke, "Reference")[2] = Q("FL")
 P.use(choke)
@@ -63,6 +64,8 @@ P.use(box("TPSM63603", "U", "", [(
     [("3,4,18,19", "VIN", W), None, ("2", "EN/SYNC", I), None, ("1,31,32", "RT", S), None, None, ("24,27", "AGND", W), ("5,6,16,17,28,29", "PGND", W)],
     [("7,8,9,10,12,13,14,15,30,33,34,35,36", "VOUT", S), ("22", "VLDOIN", S), None, ("25", "FB", I), None, ("26", "PG", "open_collector"), None, ("21,37,38", "RBOOT", S), ("20", "CBOOT", S),
      ("23", "VCC", S), ("11", "SW", S)])], 16, "Step down module with inductor, 36 V, 3 A, as on V6.1"))
+P.use(box("TPS2553", "U", "Package_TO_SOT_SMD:SOT-23-6", [(
+    [("1", "IN", W), None, ("3", "EN", I), None, ("2", "GND", W)], [("6", "OUT", "power_out"), None, ("4", "~{FAULT}", "open_collector"), None, ("5", "ILIM", S)])], 14, "Switch with current limit"))
 P.use(box("TPS3823-33", "U", "Package_TO_SOT_SMD:SOT-23-5", [(
     [("5", "VDD", W), ("3", "~{MR}", I), ("4", "WDI", I)], [("1", "~{RESET}", O), None, ("2", "GND", W)])], 14, "Reset at 2.93 V"))
 P.use(box("ICM-42688-P", "U", "Package_LGA:LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y", [(
@@ -126,8 +129,8 @@ def divider(s, x, y, top, out, bottom="GND", rt="100k", rb="11k", c="1n", rt2=No
     s.tag(out, e + 2, y1 + 1)
 
 
-def amplifier(s, x, y, plus, minus, out, wired=None):
-    """INA241A2 with the filter to the ADC, output label to the right."""
+def amplifier(s, x, y, plus, minus, out, wired=None, cf="10n C0G"):
+    """INA241A2 with a filter against the inductance of the shunt and one to the ADC. The shunt side ends at x - 20, y -+ 4."""
     a = s.add("INA241A2xD", "INA241A2", x, y, prefix="U", text=((3, -5, "left"), (3, -3.4, "left")))
     s.net(a, {"6": "+3V3A"})
     s.wire((x - 2, y + 6), (x - 2, y + 8))
@@ -138,11 +141,22 @@ def amplifier(s, x, y, plus, minus, out, wired=None):
     s.join("GND", (a, "2"), (a, "3"))
     s.join("+3V3A", (a, "7"))
     s.intend("GND", a, "4")
+    rp = s.h(R, "10R", x - 17, y - 4, fp=R8)
+    rn = s.h(R, "10R", x - 17, y + 4, fp=R8)
+    cd = s.v(C, cf, x - 11, y, fp=C8)
+    for k in (-1, 1):
+        s.wire((x - 14, y + 4 * k), (x - 9, y + 4 * k), (x - 9, y + 2 * k), (x - 6, y + 2 * k))
+        s.wire((x - 11, y + 4 * k), (x - 11, y + 3 * k))
+    s.join("." + out + "_P", (rp, rp.right), (cd, cd.top), (a, "8"))
+    s.join("." + out + "_N", (rn, rn.right), (cd, cd.bottom), (a, "1"))
+    s.tag("." + out + "_P", x - 9, y - 4, 1, 0)
+    s.tag("." + out + "_N", x - 9, y + 4, 1, 0)
     if wired:
-        s.join(plus, (a, "8"))
-        s.join(minus, (a, "1"))
+        s.join(plus, (rp, rp.left))
+        s.join(minus, (rn, rn.left))
     else:
-        s.net(a, {"8": plus, "1": minus}, 2)
+        s.net(rp, {rp.left: plus})
+        s.net(rn, {rn.left: minus})
     r = s.h(R, "100R", x + 11, y, fp=R8)
     s.wire((x + 6, y), (x + 8, y))
     s.join("." + out + "_A", (a, "5"), (r, r.left))
@@ -152,6 +166,26 @@ def amplifier(s, x, y, plus, minus, out, wired=None):
     s.wire((x + 16, y), (x + 16, y + 1))
     s.join(out, (r, r.right), (c, c.top))
     s.tag(out, x + 18, y)
+
+
+def snubber(s, x, y, node):
+    """Place for a damping network at a switching node, fitted only if the measurement asks for it."""
+    r = s.v(R, "4.7R 1W", x, y, node, fp=R25, dnp="1")
+    c = s.v(C, "1n 250V", x, y + 8, bottom="GND", fp=C1206, dnp="1")
+    s.wire((x, y + 3), (x, y + 5))
+    s.join("." + node + "_SN", (r, r.bottom), (c, c.top))
+    s.tag("." + node + "_SN", x, y + 4)
+
+
+def clamp(s, x, y, sym, a, b, rail):
+    """Two signals held below the rail."""
+    d = s.add(sym, sym, x, y, prefix="D", rot=180, text=((2, 2, "left"), (2, 3.8, "left")))
+    s.net(d, {"1": a, "2": b, "3": rail}, 2)
+
+
+def esd(s, x, y, a, b):
+    u = s.add("ESD2CAN36DBZRQ1", "ESD2CAN36DBZRQ1", x, y, prefix="D", text=((4, -1, "left"), (4, 1, "left")))
+    s.net(u, {"1": a, "2": b, "3": "GND"}, 2)
 
 
 def gate(s, x, y, drv, name, ron, roff, sym, label):
@@ -201,9 +235,9 @@ def half_bridge(s, x, y, vbus, phase, pre, ron, roff, sym, shunt=None, isense=No
     s.join(pre + "_SRC", (r, r.top))
     s.tag(pre + "_SRC", x + 2, y + 29, -1, 0)
     # Kelvin connection
-    s.wire((x + 2, y + 30), (x + 7, y + 30), (x + 7, y + 32), (x + 9, y + 32))
-    s.wire((x + 2, y + 37), (x + 7, y + 37), (x + 7, y + 36), (x + 9, y + 36))
-    amplifier(s, x + 15, y + 34, pre + "_SRC", "GND", isense, wired=True)
+    s.wire((x + 2, y + 30), (x + 9, y + 30))
+    s.wire((x + 2, y + 37), (x + 7, y + 37), (x + 7, y + 38), (x + 9, y + 38))
+    amplifier(s, x + 29, y + 34, pre + "_SRC", "GND", isense, wired=True, cf="47n")
 
 
 def bootstrap(s, x, y, pre, vb, vs, cap):
@@ -304,7 +338,7 @@ s.tag(".PRE_R", X, 76, 1, 0)
 q = s.add("SI7469DP", "SI7469DP", X + 2, Y, prefix="Q", rot=180, text=((-4, -1, "right"), (-4, 1, "right")))
 s.wire((X, 83), (X, Y - 4))
 r3 = s.v(R, "4.7k", X + 12, Y - 7, fp=R8)
-r4 = s.v(R, "4.7k", X + 12, Y + 7, fp=R8)
+r4 = s.v(R, "10k", X + 12, Y + 7, fp=R8)
 s.wire((X, Y - 11), (X + 12, Y - 11), (X + 12, Y - 10))
 s.join("PRE_S", (r2, r2.bottom), (q, "1"), (q, "2"), (q, "3"), (r3, r3.top))
 s.tag("PRE_S", X + 12, Y - 11)
@@ -358,7 +392,7 @@ for i, x in ((1, 14), (2, 172)):
     s.v(R, "10k", x + 32, 60, "BK_H%d" % i, "GND", fp=R8)
     s.v(R, "10k", x + 44, 60, "BK_L%d" % i, "GND", fp=R8)
     s.v(R, "20k", x + 6, 76, p + "_DT", "GND", fp=R8)
-    s.v(C, "2.2n", x + 18, 76, p + "_DT", "GND", fp=C8)
+    s.v(C, "1n", x + 18, 76, p + "_DT", "GND", fp=C8)
     s.text("200 ns", x + 2, 85)
     s.bank(x + 32, 76, [(C, "100n", C8), (C, "1u 25V", C8)], "+3V3", step=11)
     s.bank(x + 6, 94, [(C, "1u 25V", C8), (C, "10u 25V", C1206)], "+12V", step=11)
@@ -373,13 +407,11 @@ for i, x in ((1, 14), (2, 172)):
     s.join(p + "_L", (l, l.right), (r, r.left))
     s.join("V28", (r, r.right))
     s.tag(p + "_L", x + 121, 41, 0, -1)
-    amplifier(s, x + 118, 58, p + "_L", "V28", "BK_I%d" % i)
-    r = s.v(R, "4.7R 1W", x + 114, 78, p + "_SW", fp=R25, dnp="1")
-    c = s.v(C, "1n 250V", x + 114, 86, bottom="GND", fp=C1206, dnp="1")
-    s.wire((x + 114, 81), (x + 114, 83))
-    s.join("." + p + "_SN", (r, r.bottom), (c, c.top))
-    s.tag("." + p + "_SN", x + 114, 82)
-    s.text("Snubber: not fitted,\nvalues by measurement", x + 106, 96)
+    amplifier(s, x + 92, 100, p + "_L", "V28", "BK_I%d" % i)
+    snubber(s, x + 114, 78, p + "_SW")
+    s.text("Snubber: not fitted,\nvalues by measurement", x + 122, 84)
+    s.v(C, "100p C0G", x + 56, 76, p + "_INA", "GND", fp=C8)
+    s.v(C, "100p C0G", x + 68, 76, p + "_INB", "GND", fp=C8)
 s.text("100 V bus: half of the ceramics directly at each phase", 14, 114, 2.5)
 s.bank(20, 126, [(C, "2.2u 250V", C2220)] * 10, "VBUS", step=13)
 s.bank(178, 126, [(C, "2.2u 250V", C2220)] * 10, "VBUS", step=13)
@@ -414,7 +446,8 @@ def motor(name, title, m, sym, vbus, ron, roff, shunt, boot, notes):
         for j, hl in enumerate("HL"):
             n, y = "%s_%s%s" % (m, hl, ph), 18 + 8 * k
             s.h(R, "51R", 90 + 66 * j, y, n, n + "_R", fp=R8)
-            s.v(R, "10k", 90 + 14 * (2 * k + j), 52, n, "GND", fp=R8)
+            s.v(R, "10k", 14 + 16 * (2 * k + j), 56, n, "GND", fp=R8)
+            s.v(C, "100p C0G", 116 + 16 * (2 * k + j), 56, n + "_R", "GND", fp=C8)
     s.text("Bootstrap", 218, 12, 2.5)
     for k, ph in enumerate("UVW"):
         p = "%s%s" % (m, ph)
@@ -426,13 +459,14 @@ def motor(name, title, m, sym, vbus, ron, roff, shunt, boot, notes):
         x = 46 + 100 * k
         s.text("Phase " + ph, x - 30, 64, 2.5)
         half_bridge(s, x, 80, vbus, "%s_%s" % (m, ph), "%s%s" % (m, ph), ron, roff, sym, shunt, "%s_I%s" % (m, ph))
+        snubber(s, x + 50, 82, "%s_%s" % (m, ph))
         terminal(s, x + 26, 96, "%s_%s" % (m, ph), "%s %s M3" % (name.capitalize(), ph))
     s.text(notes, 12, 188)
     return s
 
 
 s = motor("starter", "Starter and generator bridge, 100 V bus", "ST", "IPT067N20NM6", "VBUS", "10R", "2.2R", "1m 3W", "2.2u 25V",
-          "Range +-82 A. Hardware trip about 70 A.\nShorting the generator with the three low sides\nalso trips this limit. The firmware has to ignore\nTRIP_ST while it does so.")
+          "Range +-82 A. Hardware trip about 67 A.\nShorting the generator with the three low sides\nalso trips this limit. The firmware has to ignore\nTRIP_ST while it does so.")
 s.bank(90, 142, [(C, "2.2u 250V", C2220)] * 6, "VBUS", step=13)
 s.text("One pair of ceramics at each phase", 88, 154)
 for k, ph in enumerate("UVW"):
@@ -441,14 +475,14 @@ s.text("Phase voltages, 3.3 V = 153 V. Needed to catch the turning generator.", 
 
 for name, title, m in (("pump", "Fuel and oil pump bridge, 28 V bus", "FP"), ("separator", "Separator bridge, 28 V bus", "SP")):
     s = motor(name, title, m, "TPH1R306PL", m + "_VM", "5.1R", "1R", "2m 3W", "1u 25V",
-              "Range +-41 A. Hardware trip about 38 A.\nThe fuses are the last barrier against fire,\nthe hardware trip acts first.")
+              "Range +-41 A. Hardware trip about 33 A.\nThe fuses are the last barrier against fire,\nthe hardware trip acts first.")
     for i in range(3):
         s.v("Fuse", "7A", 90 + 12 * i, 142, "V28", m + "_VM", fp="Fuse:Fuse_1206_3216Metric")
     s.text("Replace with the 6125 footprint of V6.1", 86, 154)
     s.bank(134, 142, [(C, "10u 50V", C10)] * 6 + [(CPOL, "470u 50V", CP)], m + "_VM", step=13)
     s.text("At least one pair of ceramics at each phase", 130, 154)
-    divider(s, 238, 136, m + "_VM", "FUSE_" + m, rt="100k", rb="11k", c="10n")
-    s.text("Fuse check, reads high above 23 V", 232, 154)
+    divider(s, 238, 136, m + "_VM", "FUSE_" + m, rt="100k", rb="16k", c="10n")
+    s.text("Fuse check, reads high above 17 V", 232, 154)
 
 # 6 Hardware trip --------------------------------------------------------------------------------------------------
 s = P.sheet("trip", "Hardware trip, works without any code")
@@ -470,11 +504,12 @@ for c in range(4):
     u = s.add("LMV339", "LMV339", x, 116, unit=5, ref=ref, fp="Package_SO:SOIC-14_3.9x8.7mm_P1.27mm", text=((1, -1, "left"), (1, 1, "left")))
     s.net(u, {"3": "+5V", "12": "GND"})
     s.v(C, "100n", x + 16, 116, "+5V", "GND", fp=C8)
-s.text("Pull-ups", 12, 134, 2.5)
+s.text("Pull-ups and noise filters", 12, 134, 2.5)
 for k, n in enumerate(("TRIP_ST", "TRIP_FP", "TRIP_SP", "TRIP_BK", "TRIP_REV", "TRIP_OV", "TRIP_12V")):
     s.v(R, "2.2k", 20 + 14 * k, 146, "+3V3", n, fp=R8)
+    s.v(C, "100p C0G", 134 + 14 * k, 146, n, "GND", fp=C8)
 s.text("Limits, from the same 3.3 V as the amplifiers", 12, 166, 2.5)
-for k, (n, rt, note) in enumerate((("LIM_ST", "820R", "3.05 V = 70 A"), ("LIM_FP", "412R", "3.17 V = 38 A"), ("LIM_BK", "4.64k", "2.25 V = 30 A"),
+for k, (n, rt, note) in enumerate((("LIM_ST", "1k", "3.0 V = 67 A"), ("LIM_FP", "1k", "3.0 V = 33 A"), ("LIM_BK", "4.75k", "2.24 V = 29 A"),
                                   ("LIM_REV", "11.3k", "1.55 V = -5 A"), ("LIM_V", "4.02k", "2.35 V: 109 V, 33 V"))):
     divider(s, 20 + 34 * k, 176, "+3V3A", n, rt=rt, rb="10k", c="100n")
     s.text(note, 16 + 34 * k, 194)
@@ -533,6 +568,11 @@ for k, (n, rv) in enumerate((("+12V", "4.7k"), ("+5V", "1.5k"), ("+3V3", "680R")
     s.tag(".LED_%d" % k, d.x, 182)
 for i, n in enumerate(("+12V", "+5V", "+3V3", "+3V3A")):
     flag(s, 230 + 10 * i, 176, n)
+
+s.text("Test points", 12, 197, 2.5)
+for k, n in enumerate(("GND", "GND", "VAUX", "V28", "VBUS", "+12V", "+5V", "+3V3", "+3V3A", "+1V1", "+3V3_SNVS", "POR_B", "TRIP_ST", "TRIP_FP", "TRIP_SP", "TRIP_BK", "TRIP_REV", "TRIP_OV", "TRIP_12V")):
+    p = s.add("TestPoint", "TP", 16 + 11 * k, 206, prefix="TP", fp="TestPoint:TestPoint_Pad_D1.5mm", text=((1, -3, "left"), (1, -1.4, "left")))
+    s.net(p, {"1": n}, 2)
 
 # 8, 9 Processor ---------------------------------------------------------------------------------------------------
 MCU = "U800"
@@ -651,16 +691,21 @@ ntc(s, 86, 20, "T_STARTER", "At the starter MOSFETs")
 ntc(s, 126, 20, "T_CONV", "At the converter MOSFETs")
 ntc(s, 166, 20, "T_PUMP", "At the pump MOSFETs")
 divider(s, 206, 20, "+12V", "MON_12V", rt="39k", rb="10k", c="100n")
-divider(s, 238, 20, "+5V", "MON_5V", rt="10k", rb="10k", c="100n")
+divider(s, 238, 20, "P5V_SENS", "MON_5V", rt="10k", rb="10k", c="100n")
 s.text("Connector to the engine sensors", 12, 78, 2.5)
 j = s.add("Conn_01x07", "Sensors", 26, 92, prefix="J", fp="Connector_JST:JST_XH_B7B-XH-A_1x07_P2.50mm_Vertical", text=((-2, -9, "left"), (-2, 9.5, "left")))
 s.net(j, {"1": "TC_P", "2": "TC_N", "3": "T_INLET", "4": "GND", "5": "FUEL_P", "6": "P5V_SENS", "7": "GND"}, 3)
-s.h(R, "10R", 60, 84, "+5V", "P5V_SENS", fp=R8)
-s.v(C, "1u 25V", 78, 88, "P5V_SENS", "GND", fp=C8)
+d = s.h("SS110", "SS110", 54, 85, "+5V", flip=True)
+f = s.h("Polyfuse", "0.1A 60V", 63, 85, right="P5V_SENS", prefix="F", fp="Fuse:Fuse_1812_4532Metric")
+s.wire((57, 85), (60, 85))
+s.join(".P5V_D", (d, d.right), (f, f.left))
+s.tag(".P5V_D", 58, 85, 0, 1)
+s.v(C, "100n 100V", 76, 100, "P5V_SENS", "GND", fp=C1206)
 divider(s, 92, 84, "FUEL_P", "FUEL_P_S", rt="10k", rb="15k", c="100n")
 s.text("Pressure sensor 0 to 5 V", 88, 104)
+s.text("A cable shorted to 28 V or to ground stops here.\nMON_5V measures the voltage that the sensor really gets.", 238, 40)
 s.v(R, "10k", 126, 86, "+3V3A", "T_INLET", fp=R8)
-s.h(R, "1k", 146, 86, "T_INLET", "T_INLET_S", fp=R8)
+s.h(R, "10k", 146, 86, "T_INLET", "T_INLET_S", fp=R8)
 s.v(C, "100n", 166, 90, "T_INLET_S", "GND", fp=C8)
 s.text("Inlet air: 10k NTC assumed. Change the 10k when the\nsensor of the engine is known.", 122, 104)
 s.text("Exhaust gas thermocouple, with cold junction and fault detection", 190, 50, 2.5)
@@ -677,6 +722,11 @@ s.bank(284, 86, [(C, "100n", C8), (C, "100n", C8)], "TC_AVDD", step=11)
 s.v(C, "100n", 312, 86, "+3V3", "GND", fp=C8)
 s.v(R, "10k", 312, 104, "+3V3", "TC_CS", fp=R8)
 flag(s, 296, 100, "TC_AVDD")
+s.text("Use a probe whose junction is insulated from its sheath.", 190, 55)
+s.text("Clamps and ESD protection", 92, 158, 2.5)
+clamp(s, 112, 174, "BAV70", "THROTTLE_S", "FUEL_P_S", "+3V3A")
+clamp(s, 158, 174, "BAV70", "T_INLET_S", "MON_5V", "+3V3A")
+esd(s, 204, 170, "T_INLET", "FUEL_P")
 s.text("Motion sensor", 12, 118, 2.5)
 u = s.add("ICM-42688-P", "ICM-42688-P", 46, 134, prefix="U")
 s.net(u, {"12": "ICM_CS", "13": "ICM_SCK", "14": "ICM_MOSI", "1": "ICM_MISO", "9": "ICM_INT", "4": None, "8": "ICM_VCC", "5": "ICM_VCC", "6": "GND"}, 2)
@@ -721,7 +771,7 @@ def switch(s, x, net, out, fuse, title):
     s.wire((x + 40, 27), (x + 52, 27), (x + 52, 28))
     s.wire((x + 46, 38), (x + 52, 38))
     s.wire((x + 52, 34), (x + 52, 42))
-    r2 = s.v(R, "4.7k", x + 52, 45, fp=R8)
+    r2 = s.v(R, "10k", x + 52, 45, fp=R8)
     s.join(v, (r1, r1.top))
     s.tag(v, x + 52, 27)
     s.join(out + "_G", (q, "4"), (r1, r1.bottom), (r2, r2.top))
@@ -742,7 +792,7 @@ def switch(s, x, net, out, fuse, title):
     s.join(out, (q, "5"), (d, d.top))
     s.tag(out, x + 12, 46, 1, 0)
     terminal(s, x + 16, 30, out, title + " M3")
-    divider(s, x + 82, 28, v, fuse, rt="100k", rb="11k", c="10n")
+    divider(s, x + 82, 28, v, fuse, rt="100k", rb="16k", c="10n")
 
 
 switch(s, 12, "FUEL_VALVE", "OUT_VALVE", "FUSE_VALVE", "Fuel valve")
@@ -763,8 +813,7 @@ can(s, 38, 96, "CAN_TX", "CAN_RX", "CAN_STB")
 s.v(R, "100k", 104, 96, "+3V3", "CAN_STB", fp=R8)
 f = s.add("ACT45B-510-2P", "ACT45B-510-2P", 132, 96, prefix="FL")
 s.net(f, {"1": "CAN_L", "4": "CANL_X", "2": "CAN_H", "3": "CANH_X"}, 2)
-u = s.add("NUP2105L", "NUP2105L", 162, 96, prefix="D", text=((4, -1, "left"), (4, 1, "left")))
-s.net(u, {"1": "CANL_X", "2": "CANH_X", "3": "GND"}, 2)
+esd(s, 162, 96, "CANL_X", "CANH_X")
 s.h(R, "62R", 186, 92, "CANL_X", "CAN_M", fp=R8)
 s.h(R, "62R", 186, 100, "CANH_J", "CAN_M", fp=R8)
 s.v(C, "4.7n", 206, 96, "CAN_M", "GND", fp=C8)
@@ -774,30 +823,44 @@ s.text("Close the jumper only if the ECU sits\nat the end of the bus.", 176, 116
 s.text("Connector to the aircraft, pins 1 to 6 as on V6.1", 12, 126, 2.5)
 j = s.add("Conn_01x07", "Aircraft", 26, 142, prefix="J", fp="Connector_JST:JST_XH_B7B-XH-A_1x07_P2.50mm_Vertical", text=((-2, -9, "left"), (-2, 9.5, "left")))
 s.net(j, {"1": "X_SW", "2": "X_RPM", "3": "X_THR", "4": "X_12V", "5": "CANL_X", "6": "CANH_X", "7": "GND"}, 3)
-s.h(R, "470R", 70, 134, "X_SW", "SW_IN", fp=R8)
-s.v(R, "10k", 92, 134, "+3V3", "SW_IN", fp=R8)
+s.h(R, "4.7k", 70, 134, "X_SW", "SW_IN", fp=R12)
+s.v(R, "22k", 92, 134, "+3V3", "SW_IN", fp=R8)
 s.v(C, "10n", 104, 134, "SW_IN", "GND", fp=C8)
-s.h(R, "330R", 70, 144, "X_RPM", "RPM_OUT", fp=R8)
-s.h(R, "560R", 70, 152, "+12V", "X_12V", fp=R8)
+s.h(R, "4.7k", 70, 144, "X_RPM", "RPM_OUT", fp=R12)
+d = s.h("SS110", "SS110", 64, 154, "+12V", flip=True)
+r = s.h(R, "560R 1W", 74, 154, right="X_12V", fp=R25)
+s.wire((67, 154), (71, 154))
+s.join(".X12_D", (d, d.right), (r, r.left))
+s.tag(".X12_D", 69, 154, 0, 1)
+s.text("Clamps and ESD protection", 170, 126, 2.5)
+clamp(s, 190, 138, "BAT54C", "FUSE_FP", "FUSE_SP", "+3V3")
+clamp(s, 232, 138, "BAT54C", "FUSE_VALVE", "FUSE_IGN", "+3V3")
+clamp(s, 274, 138, "BAT54C", "SW_IN", "RPM_OUT", "+3V3")
+esd(s, 190, 158, "X_SW", "X_RPM")
+esd(s, 232, 158, "X_THR", "X_12V")
+s.text("Every wire of this connector may touch 28 V or ground without damage.\nRPM output: 4.7k in series, for a high impedance input.", 12, 170)
 divider(s, 124, 134, "X_THR", "THROTTLE_S", rt="10k", rb="2.2k", c="100n")
 s.text("Throttle: 3.3 V = 18 V, as on V6.1", 118, 154)
 
 # 12 ESP32 ---------------------------------------------------------------------------------------------------------
 s = P.sheet("esp32", "ESP32-S3: web station, by CAN and serial")
-u = s.add("ESP32-S3-WROOM-1", "ESP32-S3-WROOM-1-N16R8", 80, 60, prefix="U", text=((3, -24, "left"), (3, -22.4, "left")))
-t = {"1": "GND", "2": "+3V3_ESP", "3": "ESP_EN", "27": "ESP_BOOT", "36": "ESP_RX", "37": "ESP_TX", "4": "ESP_CTX", "5": "ESP_CRX", "6": "ESP_STB", "13": "USB_N", "14": "USB_P", "25": "ESP_LED"}
+u = s.add("ESP32-S3-WROOM-1", "ESP32-S3-WROOM-1-N16R2", 80, 60, prefix="U", text=((3, -24, "left"), (3, -22.4, "left")))
+t = {"1": "GND", "2": "+3V3_ESP", "3": "ESP_EN", "27": "ESP_BOOT", "36": "ESP_RXM", "37": "ESP_TXM", "4": "ESP_CTX", "5": "ESP_CRX", "6": "ESP_STB", "13": "USB_N", "14": "USB_P", "25": "ESP_LED"}
 for _, n, *_ in P.pins["ESP32-S3-WROOM-1"]:
     if n not in t and n not in ("40", "41"):
         t[n] = None
 s.net(u, t, 2)
 for n in ("40", "41"):
     s.intend("GND", u, n)
-s.text("Own supply, so a fault in the radio cannot pull the processor down", 130, 14, 2.5)
-v = s.add("AP2112K-3.3", "AP2112K-3.3", 150, 28, prefix="U", text=((-4, -5.4, "left"), (-4, -3.8, "left")))
-s.net(v, {"1": "+5V", "3": "+5V", "2": "GND", "5": "+3V3_ESP"}, 2)
-P.open.add((v.ref, "4"))
-s.v(C, "1u 25V", 178, 28, "+5V", "GND", fp=C8)
-s.bank(196, 28, [(C, "22u 16V", C1206), (C, "10u 16V", C8), (C, "100n", C8)], "+3V3_ESP", step=12)
+s.text("Own current limit, so a fault in the radio cannot pull the processor down", 130, 14, 2.5)
+v = s.add("TPS2553", "TPS2553DBVR", 156, 28, prefix="U")
+s.net(v, {"1": "+3V3", "3": "+3V3", "2": "GND", "6": "+3V3_ESP", "4": None, "5": "ESP_ILIM"}, 2)
+s.v(R, "30k", 182, 34, "ESP_ILIM", "GND", fp=R8)
+s.bank(196, 28, [(C, "1u 25V", C8), (C, "100n", C8)], "+3V3", step=11)
+s.bank(222, 28, [(C, "22u 16V", C1206), (C, "10u 16V", C8), (C, "100n", C8)], "+3V3_ESP", step=12)
+s.text("Limit about 0.85 A", 262, 28)
+s.h(R, "470R", 256, 60, "ESP_RX", "ESP_RXM", fp=R8)
+s.h(R, "470R", 256, 68, "ESP_TXM", "ESP_TX", fp=R8)
 s.text("Start and flashing. The RT1064 can reset the module and load new firmware over the serial line.", 130, 48, 2.5)
 s.v(R, "10k", 140, 64, "+3V3_ESP", "ESP_EN", fp=R8)
 s.v(C, "1u 25V", 154, 64, "ESP_EN", "GND", fp=C8)
@@ -821,7 +884,7 @@ v = s.add("USBLC6-2SC6", "USBLC6-2SC6", 200, 138, prefix="U", text=((2, 6, "left
 s.net(v, {"1": "USB_CN", "6": "USB_N", "3": "USB_CP", "4": "USB_P", "5": "USB_VBUS", "2": "GND"}, 2)
 s.v(R, "5.1k", 230, 138, "USB_CC1", "GND", fp=R8)
 s.v(R, "5.1k", 244, 138, "USB_CC2", "GND", fp=R8)
-s.text("If the module stops, the engine control continues without it.\nIO35 to IO37 are used inside the N16R8 module and must stay open.", 12, 100)
+s.text("If the module stops, the engine control continues without it.\nN16R2: up to 85 C. N16R8 also fits, but only up to 65 C, and uses IO35 to IO37 inside: leave them open.", 12, 100)
 
 # Root -------------------------------------------------------------------------------------------------------------
 P.save(HERE, REV, DATE)
@@ -865,6 +928,22 @@ with open(os.path.join(HERE, "intended_nets.csv"), "w", newline="") as f:
     key = lambda k: (k[0], k[1])
     for k in sorted(P.intent, key=key):
         w.writerow([k[0], k[1], P.intent[k]])
+# What to buy. Where only a requirement stands here, every part that meets it is fine.
+GENERIC = {"R_": "1 %, 100 ppm/K, 0805 with 150 V", "C_": "X7R, 50 V if no voltage is given"}
+ORDER = {
+    "IPT067N20NM6": "IPT067N20NM6ATMA1", "SI7469DP": "SI7469DP-T1-GE3", "TPH1R306PL": "TPH1R306PL,L1Q: compare the package outline with the footprint",
+    "FD6288Q": "Fortior FD6288Q, QFN-24", "INA241A2": "INA241A2IDR", "LMV339": "LMV339IDR", "LM5060": "LM5060MMX/NOPB", "TPS3823-33": "TPS3823-33QDBVRQ1, 125 C",
+    "ESP32-S3-WROOM-1-N16R2": "85 C. ESP32-S3-WROOM-1-N16R8 only if the air at the module stays below 65 C", "AP2112K-3.3": "AP2112K-3.3TRG1",
+    "24C256": "Type for 125 C, 3.3 V", "74HC4051": "74HC4051PW, 125 C", "BC846B": "65 V", "MBR0540": "40 V, 0.5 A, SOD-123", "US1D": "200 V, 1 A, fast. Not US1A or US1B", "SS110": "100 V, 1 A",
+    "SMDJ30A": "Unidirectional, 3 kW. Not SMDJ33A", "SMDJ120A": "Unidirectional, 3 kW",
+    "1m 3W": "Metal element, 1 %, 3 W or more, low inductance, for example Bourns CSS2H-2512R-1L00F", "2m 3W": "Metal element, 1 %, 3 W or more, low inductance",
+    "47R 3W": "Pulse proof, 1 J in 0.5 s", "2.2R 1W": "Pulse proof, 13 A peak for some microseconds", "4.7R 1W": "Not fitted at first",
+    "2.2u 250V": "X7T or X7R. At 100 V at least 1.2 uF must remain", "10u 50V": "X7R. At 28 V at least 4 uF must remain", "4.7u 100V": "X7R",
+    "470u 50V": "Low ESR, 105 C, 5000 h or more, ripple current 2 A or more", "220u 160V": "105 C, 5000 h or more", "100u 63V": "Low ESR, 105 C",
+    "7A": "6125, 63 V or more, breaking capacity 100 A or more", "0.1A 60V": "Resettable fuse, 1812, 0.1 A hold, 60 V", "600R 1A": "600 Ohm at 100 MHz, 1 A",
+    "4.7p": "C0G", "10p": "C0G", "100p": "C0G", "100p C0G": "C0G", "4.7u VLCF5028T-4R7N1R5-2": "Footprint of V6.1, the one named here is a placeholder",
+    "UCC21540DW": "UCC21540DWR, the 8 V version. Not UCC21540A", "TPS2553DBVR": "Not TPS2553DBVR-1, which stays off after an overload", "1n C0G": "C0G", "10n C0G": "C0G", "10k NTC": "10 k at 25 C, B 3435 or as in the firmware table, 125 C",
+}
 group = {}
 for s in P.sheets:
     for p in s.parts:
@@ -872,8 +951,9 @@ for s in P.sheets:
             group.setdefault((p.value, p.fp.split(":")[-1], "not fitted" if p.fields.get("dnp") else ""), set()).add(p.ref)
 with open(os.path.join(HERE, "..", "bom.csv"), "w", newline="") as f:
     w = csv.writer(f, lineterminator="\n")
-    w.writerow(["quantity", "value", "footprint", "note", "parts"])
+    w.writerow(["quantity", "value", "footprint", "note", "order", "parts"])
     for k in sorted(group, key=lambda k: (min(r.rstrip("0123456789") for r in group[k]), k)):
-        w.writerow([len(group[k])] + list(k) + [" ".join(sorted(group[k]))])
+        v, fp, note = k
+        w.writerow([len(group[k]), v, fp, note, ORDER.get(v, "") or GENERIC.get(fp[:2], ""), " ".join(sorted(group[k]))])
 print("%d sheets, %d parts, %d pins, %d nets" % (len(P.sheets), len({p.ref for s in P.sheets for p in s.parts if p.ref[0] != "#"}), len(P.intent), len(set(P.intent.values()))))
 raise SystemExit(1 if bad else 0)

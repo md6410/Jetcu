@@ -6,7 +6,7 @@
   (title_block
     (title "28 V side: terminals, monitor, main switch")
     (date "2026-12-23")
-    (rev "V7 draft 1")
+    (rev "V7 draft 2")
     (company "Jetcu")
     (comment 1 "Not built, not tested. See docs/BOARD_V7_SCHEMATIC.md"))
   (lib_symbols
@@ -6223,7 +6223,7 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "4.7k"
+    (property "Value" "10k"
       (at 373.253 142.113 0)
       (effects
         (font

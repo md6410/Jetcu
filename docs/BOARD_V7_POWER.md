@@ -151,7 +151,7 @@ V6.1 ran its motors at 96 kHz, which only produced heat.
 
 | Item | Choice |
 |---|---|
-| Inductors | 2 x Coilcraft AGP4233-223ME, 22 µH, 2.95 mΩ, 32.8 A. At 100 V and 40 A: ripple 12 A, peak 26 A. Current limit 30 A per phase |
+| Inductors | 2 x Coilcraft AGP4233-223ME, 22 µH, 2.95 mΩ, 32.8 A. At 100 V and 40 A: ripple 12 A, peak 26 A. Current limit 29 A per phase |
 | 100 V bus | At least 30 µF ceramic or film (effective at 100 V, rated 200 V) next to the MOSFETs, plus 2 x 220 µF, 160 V. Ripple current 10 A RMS |
 | 28 V bus | At least 2000 µF low-ESR plus 100 µF ceramic, 50 V. V6.1 had about 50 µF |
 | Each pump bridge | At least 20 µF ceramic plus 470 µF, 50 V, after the fuse |
@@ -188,7 +188,7 @@ The converter then supplies the board alone:
 
 ## ESP32-S3
 
-- Module ESP32-S3-WROOM-1 (N16R8) with its own CAN transceiver on the ECU's CAN bus, and a serial line to the RT1064.
+- Module ESP32-S3-WROOM-1 (N16R2, rated to 85 °C) with its own CAN transceiver on the ECU's CAN bus, and a serial line to the RT1064.
 - It uses the same CAN messages as any other controller, so it can also be connected to a factory ECU.
 - The engine never depends on it. If the ESP32 stops, the RT1064 continues or shuts down by its own rules.
 - The present firmware contains a CANaerospace-style register and message table. Whether it matches the factory ECU is not confirmed.
@@ -200,10 +200,10 @@ The converter then supplies the board alone:
 |---|---|---|---|
 | 100 V bus | up to 100 V | 110 V | 200 V MOSFETs, 160 V capacitors |
 | 28 V bus | 28 V | 33 V | 60 V MOSFETs, 50 V capacitors |
-| Converter output | 40 A total (30 A plus pumps) | 30 A peak per phase | Inductor 32.8 A, peak 26 A in use |
-| Starter | 40 A | about 70 A peak | 137 A at 25 °C case, 97 A at 100 °C |
+| Converter output | 40 A total (30 A plus pumps) | 29 A peak per phase | Inductor 32.8 A, peak 26 A in use |
+| Starter | 40 A | about 67 A peak | 137 A at 25 °C case, 97 A at 100 °C |
 | Rectifier | 15 A at 80 V for 40 A output | | 137 A continuous |
-| Pump, separator | up to 20 A RMS each | about 40 A peak | Fuses 3 x 7 A per bridge, as on V6.1 |
+| Pump, separator | up to 20 A RMS each | about 33 A peak | Fuses 3 x 7 A per bridge, as on V6.1 |
 | Fuel valve, igniter | | | Fuse 7 A each |
 
 ## Heat and cooling

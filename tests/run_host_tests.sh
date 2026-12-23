@@ -13,6 +13,9 @@ python3 tests/check_pins.py
 echo "== schematic of board V7"
 python3 tests/check_schematic.py
 
+echo "== worst-case limits of board V7"
+python3 tests/check_margins.py | grep -E "^!!|problems"
+
 found=0
 for cc in gcc clang; do
 	command -v "$cc" >/dev/null || continue

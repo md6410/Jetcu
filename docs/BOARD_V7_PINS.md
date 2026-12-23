@@ -36,9 +36,9 @@ Decided with the owner: three low side shunts for every motor.
 
 | Place | Shunt | Amplifier | Range | Hardware trip |
 |---|---|---|---|---|
-| Starter, 3 phases | 1 mΩ | INA241A2, gain 20 | ±82 A | 70 A |
-| Pump and separator, 3 phases each | 2 mΩ | INA241A2 | ±41 A | about 38 A |
-| Converter, 2 phases, after the inductor | 1 mΩ | INA241A2 | ±82 A | 30 A, and reverse current |
+| Starter, 3 phases | 1 mΩ | INA241A2, gain 20 | ±82 A | 67 A |
+| Pump and separator, 3 phases each | 2 mΩ | INA241A2 | ±41 A | about 33 A |
+| Converter, 2 phases, after the inductor | 1 mΩ | INA241A2 | ±82 A | 29 A, and reverse current |
 | Battery line | ACS37800 of V6.1 | built in | | Display of voltage, current and power only |
 
 - Amplifiers run from 3.3 V with the zero at 1.65 V. The zero is measured at every start with all bridges off.
