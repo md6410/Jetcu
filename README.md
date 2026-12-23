@@ -33,6 +33,7 @@ should also run simpler engines, with the parts they do not have switched off.
 | `docs/REVIEW.md` | Review of the firmware and hardware, by severity |
 | `docs/MOSFET_FAILURES.md` | Why the MOSFETs fail, and the order of repair |
 | `docs/BOARD_V7_POWER.md` | Hardware selection for the next board |
+| `docs/BOARD_V7_PINS.md` | Pin assignment of the next board. Master list in `hardware/v7/` |
 | `docs/ROADMAP.md` | The proposed order of work |
 | `Frameware.rar`, `JetcuV6.1.rar` | The original archives, unchanged |
 

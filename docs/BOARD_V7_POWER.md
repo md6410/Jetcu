@@ -1,8 +1,7 @@
 # Board V7: hardware selection
 
 **A selection on paper, not a tested design.** Losses and currents are calculated, not simulated or measured. Inductor, gate driver,
-amplifier and IPT067N20NM6 data was read in the datasheets. The SOP Advance MOSFETs are from product pages, with estimated switching charge. The pin assignment of the RT1064 is the next step and can still
-change details.
+amplifier and IPT067N20NM6 data was read in the datasheets. The SOP Advance MOSFETs are from product pages, with estimated switching charge. The pin assignment is in [`BOARD_V7_PINS.md`](BOARD_V7_PINS.md).
 
 ## Requirements from the owner
 
@@ -151,21 +150,20 @@ V6.1 ran its motors at 96 kHz, which only produced heat.
 | 100 V bus | At least 30 µF ceramic or film (effective at 100 V, rated 200 V) next to the MOSFETs, plus 2 x 220 µF, 160 V. Ripple current 10 A RMS |
 | 28 V bus | At least 2000 µF low-ESR plus 100 µF ceramic, 50 V. V6.1 had about 50 µF |
 | Each pump bridge | At least 20 µF ceramic plus 470 µF, 50 V, after the fuse |
-| Converter current | 0.5 mΩ per phase on the 28 V side, INA241A |
-| Motor currents | Low side shunts, two or three phases per motor |
+| Current sensors | Low side shunts in all three phases of every motor, INA241A2, see [`BOARD_V7_PINS.md`](BOARD_V7_PINS.md) |
 | Bus divider | 100 kΩ / 2.2 kΩ, which reaches 153 V |
 | Auxiliary supplies | Input rating at least 60 V. The TPSM63603 of V6.1 takes 36 V |
 
 ## Protection without software
 
-Comparators act on the PWM fault inputs of the RT1064, which switch the outputs off without the processor. The four built-in
-comparators are not enough for all of these, so two simple comparator chips are added.
+Comparators act on the PWM fault inputs of the RT1064, which switch the outputs off without any code running. Four quad comparator chips of one
+type are needed, see [`BOARD_V7_PINS.md`](BOARD_V7_PINS.md).
 
 | Event | Reaction |
 |---|---|
 | Overcurrent in a motor or converter phase | That stage off within about 1 µs |
 | Reverse current in the converter while generating | Low side off, so the battery is never pumped into the 100 V bus |
-| 100 V bus above 110 V | Converter off, generator shorted by the three low sides |
+| 100 V bus above 110 V | Converter off in hardware. Generator shorted by the three low sides, by interrupt within about 10 µs |
 | 28 V bus above 36 V | Same, and main switch open |
 | 12 V gate supply below 10 V | All bridges off, before the gate voltage gets too low |
 | Processor stops | Watchdog reset. Pull-down resistors hold every gate off |

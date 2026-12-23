@@ -7,6 +7,9 @@ trap 'rm -rf "$build"' EXIT
 flags="-std=c99 -O1 -g -Wall -Wextra -Wpedantic -Wshadow -Werror"
 sanitize="-fsanitize=address,undefined -fno-sanitize-recover=all"
 core="firmware/core/jetcu_engine.c firmware/core/jetcu_profile.c firmware/core/profiles/*.c"
+echo "== pin assignment of board V7"
+python3 tests/check_pins.py
+
 found=0
 for cc in gcc clang; do
 	command -v "$cc" >/dev/null || continue
