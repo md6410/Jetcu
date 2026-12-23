@@ -24,7 +24,7 @@ P = Project("jetcu_v7")
 for l, n in [("Device", "R"), ("Device", "C"), ("Device", "C_Polarized"), ("Device", "L"), ("Device", "LED"), ("Device", "Fuse"),
              ("Device", "D_Zener"), ("Device", "Thermistor_NTC"), ("Device", "Crystal"), ("Device", "Crystal_GND24"), ("Device", "FerriteBead"),
              ("Diode", "US1D"), ("Diode", "MBR0540"), ("Diode", "SS110"), ("Transistor_BJT", "BC846"), ("Transistor_FET", "2N7002"),
-             ("Amplifier_Current", "INA241A2xD"), ("Comparator", "LMV339"), ("Regulator_Switching", "LM5164DDA"), ("Regulator_Linear", "AP2112K-3.3"),
+             ("Amplifier_Current", "INA241A2xD"), ("Comparator", "LMV339"), ("Regulator_Linear", "AP2112K-3.3"),
              ("Power_Management", "LM5060"), ("Sensor_Temperature", "MAX31856"), ("74xx", "74HC4051"), ("RF_Module", "ESP32-S3-WROOM-1"),
              ("Power_Protection", "USBLC6-2SC6"), ("Power_Protection", "NUP2105L"), ("Memory_EEPROM", "CAT24C256"),
              ("Connector", "USB_C_Receptacle_USB2.0_16P"), ("Connector_Generic", "Conn_01x01"), ("Connector_Generic", "Conn_01x02"),
@@ -58,6 +58,11 @@ P.use(box("ACS37800", "U", "Package_SO:SOIC-16W_7.5x10.3mm_P1.27mm", [(
     [("13", "VCC", W), ("12", "SDA", B), ("11", "SCL", I), ("9", "DIO1", B), ("10", "DIO0", S), ("14", "GND", W)])], 16, "Power monitor, I2C version"))
 P.use(box("TCAN1462V", "U", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", [(
     [("1", "TXD", I), ("4", "RXD", O), ("8", "STB", I), ("5", "VIO", W)], [("3", "VCC", W), ("7", "CANH", B), ("6", "CANL", B), ("2", "GND", W)])], 14, "CAN transceiver"))
+# 30 pins. 31 to 38 are the extra pads of the V6.1 footprint.
+P.use(box("TPSM63603", "U", "", [(
+    [("3,4,18,19", "VIN", W), None, ("2", "EN/SYNC", I), None, ("1,31,32", "RT", S), None, None, ("24,27", "AGND", W), ("5,6,16,17,28,29", "PGND", W)],
+    [("7,8,9,10,12,13,14,15,30,33,34,35,36", "VOUT", S), ("22", "VLDOIN", S), None, ("25", "FB", I), None, ("26", "PG", "open_collector"), None, ("21,37,38", "RBOOT", S), ("20", "CBOOT", S),
+     ("23", "VCC", S), ("11", "SW", S)])], 16, "Step down module with inductor, 36 V, 3 A, as on V6.1"))
 P.use(box("TPS3823-33", "U", "Package_TO_SOT_SMD:SOT-23-5", [(
     [("5", "VDD", W), ("3", "~{MR}", I), ("4", "WDI", I)], [("1", "~{RESET}", O), None, ("2", "GND", W)])], 14, "Reset at 2.93 V"))
 P.use(box("ICM-42688-P", "U", "Package_LGA:LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y", [(
@@ -253,8 +258,8 @@ s.bank(122, 40, [(C, "1u 25V", C8), (C, "100n", C8)], "PM_VCC")
 s.v(R, "4.7k", 146, 26, "PM_VCC", "I2C2_SDA", fp=R8)
 s.v(R, "4.7k", 158, 26, "PM_VCC", "I2C2_SCL", fp=R8)
 s.v(R, "4.7k", 170, 26, "PM_VCC", "PM_DIO1", fp=R8)
-s.v("D_Zener", "SMDJ33A", 192, 26, "VBAT", "GND", fp="Diode_SMD:D_SMC")
-s.v("D_Zener", "SMDJ33A", 206, 26, "V28", "GND", fp="Diode_SMD:D_SMC")
+s.v("D_Zener", "SMDJ30A", 192, 26, "VBAT", "GND", fp="Diode_SMD:D_SMC")
+s.v("D_Zener", "SMDJ30A", 206, 26, "V28", "GND", fp="Diode_SMD:D_SMC")
 s.text("Unidirectional, cathode on top. A reversed battery blows\nthe external fuse in the battery cable (needed, 60 A).", 186, 42)
 
 s.text("Main switch: two MOSFETs in parallel per direction, common source", 12, 62, 2.5)
@@ -284,9 +289,9 @@ s.v(C, "1u 25V", 146, 106, "SW_TIMER", "GND", fp=C8)
 s.v(C, "100n 100V", 160, 106, "VAUX", "GND", fp=C1206)
 s.v(R, "10k", 174, 106, "MAIN_SW_EN", "GND", fp=R8)
 divider(s, 192, 100, "V28", "SW_UVLO", rt="100k", rb="14k")
-divider(s, 222, 100, "V28", "SW_OVP", rt="180k", rb="10.5k", c="100p")
+divider(s, 222, 100, "V28", "SW_OVP", rt="180k", rb="11.3k", c="100p")
 s.text("Closes only when the firmware asks for it and the 28 V bus is precharged above about 13.6 V, so never into a short or empty bus.\n"
-       "Opens above 36.3 V on the 28 V bus, and on a dead short (110 mV across the battery side pair).\n"
+       "Opens above 33.9 V on the 28 V bus, and on a dead short (110 mV across the battery side pair).\n"
        "24 uA into 220 nF raises the gate at 110 V/s. Timer 0.33 s.", 12, 140)
 
 s.text("Precharge of the 28 V bus", 256, 54, 2.5)
@@ -325,13 +330,15 @@ s.tag("PRE_D", X - 10, Y + 7)
 s.text("Charges about 4 mF in 1.5 s, at most 0.35 A.\nSwitch it off after 3 s at the latest: if V_28 has not\nfollowed the battery by then, the bus has a short.", 256, 137)
 
 s.text("Auxiliary feed: from the battery or from the 28 V bus, whichever is higher", 12, 152, 2.5)
-s.h("SS110", "SS110", 40, 162, "VBAT_SW", "VAUX", flip=True)
-s.h("SS110", "SS110", 40, 172, "V28", "VAUX", flip=True)
+s.h("SS110", "SS110", 40, 162, "VBAT_SW", "VAUX_D", flip=True)
+s.h("SS110", "SS110", 40, 170, "V28", "VAUX_D", flip=True)
+s.h(R, "2.2R 1W", 40, 178, "VAUX_D", "VAUX", fp=R25)
+s.v("D_Zener", "SMDJ30A", 132, 168, "VAUX", "GND", fp="Diode_SMD:D_SMC")
 s.bank(76, 168, [(C, "4.7u 100V", C10)] * 3 + [(CPOL, "100u 63V", "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm")], "VAUX", step=12)
-s.text("The processor and the gate supply stay alive when the battery is disconnected.", 12, 184)
+s.text("The processor and the gate supply stay alive when the battery is disconnected.\nResistor and SMDJ30A hold VAUX below 40 V, even if a converter MOSFET fails as a short.", 12, 186)
 s.text("Bulk capacitors of the 28 V bus, and its voltage divider", 150, 152, 2.5)
 s.bank(160, 168, [(CPOL, "470u 50V", CP)] * 5, "V28", step=13)
-divider(s, 246, 162, "V28", "V_28", rt="100k", rb="6.98k")
+divider(s, 246, 162, "V28", "V_28", rt="100k", rb="7.68k")
 for i, n in enumerate(("VBAT", "GND", "VAUX", "V28", "PM_VCC")):
     flag(s, 250 + 12 * i, 24, n)
 
@@ -468,7 +475,7 @@ for k, n in enumerate(("TRIP_ST", "TRIP_FP", "TRIP_SP", "TRIP_BK", "TRIP_REV", "
     s.v(R, "2.2k", 20 + 14 * k, 146, "+3V3", n, fp=R8)
 s.text("Limits, from the same 3.3 V as the amplifiers", 12, 166, 2.5)
 for k, (n, rt, note) in enumerate((("LIM_ST", "820R", "3.05 V = 70 A"), ("LIM_FP", "412R", "3.17 V = 38 A"), ("LIM_BK", "4.64k", "2.25 V = 30 A"),
-                                  ("LIM_REV", "11.3k", "1.55 V = -5 A"), ("LIM_V", "4.02k", "2.35 V: 109 V, 36 V"))):
+                                  ("LIM_REV", "11.3k", "1.55 V = -5 A"), ("LIM_V", "4.02k", "2.35 V: 109 V, 33 V"))):
     divider(s, 20 + 34 * k, 176, "+3V3A", n, rt=rt, rb="10k", c="100n")
     s.text(note, 16 + 34 * k, 194)
 divider(s, 194, 176, "+12V", "V_12_LIM", rt="33k", rb="10k")
@@ -478,52 +485,27 @@ s.text("Trips below 10.1 V", 190, 194)
 s = P.sheet("supply", "Auxiliary supplies: 12 V, 5 V, 3.3 V from VAUX")
 
 
-def buck(s, x, y, out, name, en, pg, ron, rfb, ra, vout, cout):
-    s.text("%s, 1 A" % vout, x, y - 22, 2.5)
-    u = s.add("LM5164DDA", "LM5164DDA", x + 28, y, prefix="U", text=((-8, -11, "left"), (-8, -9.4, "left")))
-    s.net(u, {"2": "VAUX", "3": en, "1": "GND", "9": "GND", "6": pg, "5": name + "_FB"}, 2)
-    r = s.v(R, ron, x + 12, y + 8, bottom="GND", fp=R8)
-    s.wire((x + 18, y + 4), (x + 12, y + 4), (x + 12, y + 5))
-    s.join(name + "_RON", (u, "4"), (r, r.top))
-    s.tag(name + "_RON", x + 12, y + 4, -1, 0)
-    c = s.v(C, "2.2n 50V", x + 44, y - 3, fp=C8)
-    s.wire((x + 38, y - 6), (x + 44, y - 6))
-    s.join("." + name + "_BST", (u, "7"), (c, c.top))
-    s.tag("." + name + "_BST", x + 40, y - 6, 0, -1)
-    s.wire((x + 38, y - 2), (x + 40, y - 2), (x + 40, y), (x + 56, y))
-    l = s.h("L", "68u 2A", x + 59, y, fp="Inductor_SMD:L_12x12mm_H8mm")
-    r = s.v(R, ra, x + 52, y + 5, fp=R8)
-    ca = s.v(C, "3.3n", x + 52, y + 13, fp=C8)
-    s.wire((x + 52, y), (x + 52, y + 2))
-    s.wire((x + 52, y + 8), (x + 52, y + 10))
-    s.wire((x + 52, y + 16), (x + 66, y + 16), (x + 66, y))
-    s.join("." + name + "_SW", (u, "8"), (c, c.bottom), (l, l.left), (r, r.top))
-    s.tag("." + name + "_SW", x + 48, y)
-    cb = s.v(C, "56p", x + 44, y + 13, fp=C8, text=((-1.6, -0.9, "right"), (-1.6, 0.9, "right")))
-    s.wire((x + 44, y + 10), (x + 44, y + 9), (x + 52, y + 9))
-    s.join("." + name + "_RA", (r, r.bottom), (ca, ca.top), (cb, cb.top))
-    s.tag("." + name + "_RA", x + 45, y + 9)
-    f1 = s.v(R, rfb, x + 74, y + 5, fp=R8)
-    f2 = s.v(R, "49.9k", x + 74, y + 23, bottom="GND", fp=R8)
-    s.wire((x + 62, y), (x + 86, y))
-    s.wire((x + 74, y), (x + 74, y + 2))
-    s.wire((x + 74, y + 8), (x + 74, y + 20))
-    s.wire((x + 44, y + 18), (x + 74, y + 18))
-    s.wire((x + 44, y + 16), (x + 44, y + 18))
-    s.join(name + "_FB", (cb, cb.bottom), (f1, f1.bottom), (f2, f2.top))
-    s.tag(name + "_FB", x + 56, y + 18)
-    s.join(out, (l, l.right), (ca, ca.bottom), (f1, f1.top))
-    s.wire((x + 86, y), (x + 86, y - 1))
-    s.tag(out, x + 86, y - 1, 0, -1)
-    s.bank(x + 90, y + 14, [(C, "22u 25V", C10)] * cout, out, step=11)
-    s.bank(x + 4, y + 24, [(C, "2.2u 100V", C10)] * 2, "VAUX", step=12)
+def module(s, x, y, out, name, en, pg, rt, rfb, title, cout):
+    s.text(title + ", 3 A", x, y - 22, 2.5)
+    u = s.add("TPSM63603", "TPSM63603RDHR", x + 28, y, prefix="U")
+    s.net(u, {"3": "VAUX", "2": en, "1": name + "_RT", "24": "GND", "5": "GND", "7": out, "22": out, "25": name + "_FB", "26": pg,
+              "21": name + "_BOOT", "20": name + "_BOOT", "23": name + "_VCC", "11": None}, 2)
+    for net, extra in (("VAUX", "4,18,19"), (name + "_RT", "31,32"), ("GND", "27,6,16,17,28,29"), (out, "8,9,10,12,13,14,15,30,33,34,35,36"), (name + "_BOOT", "37,38")):
+        for n in extra.split(","):
+            s.intend(net, u, n)
+    s.bank(x + 4, y + 24, [(C, "4.7u 100V", C10)] * 2, "VAUX", step=12)
+    s.v(R, rt, x + 34, y + 24, name + "_RT", "GND", fp=R8)
+    s.v(C, "1u 25V", x + 46, y + 24, name + "_VCC", "GND", fp=C8)
+    divider(s, x + 64, y - 6, out, name + "_FB", rt=rfb, rb="10k", c=None)
+    s.bank(x + 84, y, [(C, "22u 25V", C10)] * cout, out, step=12)
 
 
-buck(s, 12, 40, "+12V", "B12", "GATE_12V_EN", "PG_12V", "100k", "453k", "226k", "12 V for the gate drivers", 2)
-buck(s, 170, 40, "+5V", "B5", "B5_EN", "PG_5V", "41.2k", "158k", "200k", "5 V", 3)
-buck(s, 12, 110, "+3V3", "B3", "B3_EN", "PG_3V3", "27.4k", "86.6k", "140k", "3.3 V for the processor", 3)
-s.text("All three run at about 300 kHz with the same inductor.\nThe parts take 100 V, so a spike on the 28 V bus cannot kill them (V6.1: 36 V).", 12, 152)
-divider(s, 176, 96, "VAUX", "B5_EN", rt="1M", rb="158k", c="10n")
+module(s, 12, 40, "+12V", "B12", "GATE_12V_EN", "PG_12V", "6.34k", "110k", "12 V for the gate drivers", 2)
+module(s, 170, 40, "+5V", "B5", "B5_EN", "PG_5V", "13k", "40.2k", "5 V", 3)
+module(s, 12, 108, "+3V3", "B3", "B3_EN", "PG_3V3", "16.5k", "23.2k", "3.3 V for the processor", 3)
+s.text("The module of V6.1 (TPSM63603), adjustable version for all three. Resistors from the tables 7-1 and 7-4 of its datasheet.\n"
+       "Its input takes 36 V, at most 40 V for a moment. VAUX is limited to that on the sheet battery.", 12, 150)
+divider(s, 176, 96, "VAUX", "B5_EN", rt="100k", rb="13k", c="10n")
 s.text("Starts at 11 V", 172, 116)
 s.v(R, "10k", 214, 100, "GATE_12V_EN", "GND", fp=R8)
 s.text("No gate supply before\nthe firmware is running", 208, 116)

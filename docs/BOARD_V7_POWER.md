@@ -24,6 +24,8 @@ starter/generator <-> bridge <----+----> two-phase converter <----+----> main sw
                               capacitors                          +----> 12 V, 5 V, 3.3 V, igniter, valves
 ```
 
+- **Everything on the board runs from the 28 V bus:** pumps, separator, valves, processor. The battery feeds it while the engine is off, the converter
+  while it runs. The "100 V bus" is only the piece between the generator and the converter. Normally it carries up to 80 V.
 - **Generating:** the starter bridge rectifies, the converter steps down to 28 V.
 - **Starting:** the converter high sides are held on, so the battery feeds the 100 V bus through the two inductors. This replaces a separate
   start path. The high sides need a very short pause every few milliseconds to recharge their gate supply.
@@ -44,7 +46,7 @@ supplies. None of them holds a program or makes a control decision.
 | Fuel valve, igniter | SI7469DP, P-channel, as on V6.1 (owner: works well) | 2 |
 
 **Pumps: same package, 60 V instead of 40 V.** The TPHR8504PL of V6.1 is the right size, but 40 V is too close: with the hardware limit of
-36 V and 10 V of ringing it sees 46 V. The TPH1R306PL of the same family has the same package, 60 V, a slightly smaller gate charge
+33 V and 10 V of ringing it sees 43 V. The TPH1R306PL of the same family has the same package, 60 V, a slightly smaller gate charge
 (91 nC instead of 103 nC), and practically the same heat:
 
 | Loss per pump bridge at 40 kHz | 5 A RMS | 10 A | 15 A | 20 A |
@@ -155,7 +157,7 @@ V6.1 ran its motors at 96 kHz, which only produced heat.
 | Each pump bridge | At least 20 µF ceramic plus 470 µF, 50 V, after the fuse |
 | Current sensors | Low side shunts in all three phases of every motor, INA241A2, see [`BOARD_V7_PINS.md`](BOARD_V7_PINS.md) |
 | Bus divider | 100 kΩ / 2.2 kΩ, which reaches 153 V |
-| Auxiliary supplies | 3 x LM5164, 100 V input. The TPSM63603 of V6.1 takes 36 V |
+| Auxiliary supplies | 3 x TPSM63603, the module of V6.1, fed from the 28 V bus. Input limited below 40 V by 2.2 Ω and a SMDJ30A |
 
 ## Protection without software
 
@@ -167,7 +169,7 @@ type are needed, see [`BOARD_V7_PINS.md`](BOARD_V7_PINS.md).
 | Overcurrent in a motor or converter phase | That stage off within about 1 µs |
 | Reverse current in the converter while generating | Low side off, so the battery is never pumped into the 100 V bus |
 | 100 V bus above 110 V | Converter off in hardware. Generator shorted by the three low sides, by interrupt within about 10 µs |
-| 28 V bus above 36 V | Same, and main switch open |
+| 28 V bus above 33 V | Same, and main switch open |
 | 12 V gate supply below 10 V | All bridges off, before the gate voltage gets too low |
 | Processor stops | Watchdog reset. Pull-down resistors hold every gate off |
 
@@ -197,7 +199,7 @@ The converter then supplies the board alone:
 | Part | Normal | Hardware limit | Rating of the parts |
 |---|---|---|---|
 | 100 V bus | up to 100 V | 110 V | 200 V MOSFETs, 160 V capacitors |
-| 28 V bus | 28 V | 36 V | 60 V MOSFETs, 50 V capacitors |
+| 28 V bus | 28 V | 33 V | 60 V MOSFETs, 50 V capacitors |
 | Converter output | 40 A total (30 A plus pumps) | 30 A peak per phase | Inductor 32.8 A, peak 26 A in use |
 | Starter | 40 A | about 70 A peak | 137 A at 25 °C case, 97 A at 100 °C |
 | Rectifier | 15 A at 80 V for 40 A output | | 137 A continuous |

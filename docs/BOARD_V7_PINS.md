@@ -55,7 +55,7 @@ Sixteen comparators, four chips of one quad type with open-drain outputs and a r
 | TRIP_ST, TRIP_FP, TRIP_SP | 3 each, one per phase | That motor bridge off |
 | TRIP_BK | 2 | Converter off for the rest of the cycle |
 | TRIP_REV | 2 | Converter low sides off. Ignored during the start, when the current is meant to flow backwards |
-| TRIP_OV | 100 V bus above 110 V, 28 V bus above 36 V | Converter off |
+| TRIP_OV | 100 V bus above 110 V, 28 V bus above 33 V | Converter off |
 | TRIP_12V | Gate supply below 10 V | All bridges off |
 
 The comparators inside the RT1064 are not used, because each one can only watch one signal at a time.

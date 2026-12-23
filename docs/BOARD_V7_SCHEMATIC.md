@@ -24,7 +24,7 @@ Altium or is continued by hand in KiCad, the script is retired.
 
 | Check | Result |
 |---|---|
-| `python3 tests/check_schematic.py`: netlist read by KiCad against the intended connections and `pins.csv` | 715 parts, 2002 pins, no difference |
+| `python3 tests/check_schematic.py`: netlist read by KiCad against the intended connections and `pins.csv` | 705 parts, 2066 pins, no difference |
 | Electrical rules check of KiCad 7.0.11, run in the program | 0 errors, 0 warnings |
 | The same check on damaged copies of the drawing (wires removed, signals exchanged) | 24 of 24 found |
 
@@ -34,8 +34,8 @@ These checks find wrong and missing connections. They do not find a wrong value 
 
 | Part | Why |
 |---|---|
-| LM5164, 3 pieces | 100 V supplies for 12 V, 5 V and 3.3 V, one type and one inductor. V6.1 used parts for 36 V |
-| LM5060 | Drives the main switch, opens above 36.3 V without the processor |
+| TPSM63603RDHR, 3 pieces | 12 V, 5 V and 3.3 V. The module of V6.1, here the adjustable version for all three |
+| LM5060 | Drives the main switch, opens above 33.9 V without the processor |
 | LMV339, 4 pieces | The 16 comparators |
 | TPS3823-33 | Reset at 2.93 V and by the watchdog. Replaces two chips of V6.1 |
 | MAX31856 | Thermocouple with cold junction and broken wire detection |
@@ -64,19 +64,33 @@ the voltage on the 28 V bus, so the switch cannot close into a short or onto an 
 |---|---|
 | Starter, pump, separator phase current | 70 A, 38 A, 38 A |
 | Converter phase current, reverse current | 30 A, -5 A |
-| 100 V bus, 28 V bus | 109 V, 36 V |
+| 100 V bus, 28 V bus | 109 V, 33 V |
 | Gate supply too low | 10.1 V |
-| Main switch opens, may close | above 36.3 V, when the 28 V bus is above 13.6 V |
+| Main switch opens, may close | above 33.9 V, when the 28 V bus is above 13.6 V |
 
 Two things the firmware has to know:
 
 - The trip comparators see only current from the MOSFET into ground. Current in the other direction shows up in the other two phases, at a higher limit.
 - Shorting the generator with the low sides trips `TRIP_ST`. The firmware must ignore that signal while it does so.
 
+## Auxiliary supplies
+
+An earlier draft used three LM5164 with 100 V input. The owner pointed out that everything runs from 28 V and that the module of V6.1 is good. Checked again: that is right.
+The TPSM63603 has the inductor inside, delivers 3 A instead of 1 A and saves 10 parts. It works up to 36 V and survives 40 V. Calculated voltage at its input:
+
+| Event | 28 V bus | Input of the modules |
+|---|---|---|
+| Battery plugged in, 0.5 to 5 µH of cable | | below 30 V |
+| Converter MOSFET fails as a short at 80 V, battery disconnected | 41 V | 37.0 V |
+| The same at 109 V | 47 V | 37.4 V |
+
+This needs three small changes: 2.2 Ω and a SMDJ30A in front of the modules, SMDJ30A instead of SMDJ33A everywhere, and a limit of 33 V instead of 36 V for the 28 V bus.
+On V6.1 the power good outputs have no pull-up (H12). Here they have.
+
 ## Open before a layout
 
 1. **Processor pins.** Compare the ADC channel numbers with the reference manual.
-2. **Footprints.** Missing: RT1064 (BGA, 0.8 mm), AGP4233 inductors, ACT45B choke, BMP390L. Placeholders: fuses (V6.1 has 6125), the 4.7 µH inductor of the
+2. **Footprints.** Missing: RT1064 (BGA, 0.8 mm), TPSM63603, AGP4233 inductors, ACT45B choke, BMP390L. Placeholders: fuses (V6.1 has 6125), the 4.7 µH inductor of the
    processor, TPH1R306PL and SI7469DP (PowerPAK SO-8). Take the footprints of V6.1, which were built and fit.
    The TPH1R306PL comes in two packages, SOP Advance and SOP Advance(N), with slightly different pads. The TPHR8504PL of V6.1 must be checked against the one that is bought.
 3. **100 V ceramics.** 26 x 2.2 µF, 250 V. How much remains at 100 V has to be read in the datasheet of the part that is bought. At least 30 µF are needed.
