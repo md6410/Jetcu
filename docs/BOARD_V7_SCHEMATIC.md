@@ -97,7 +97,7 @@ blown fuse, or the main switch open, which opens in exactly this fault.
 
 ## Open before a layout
 
-1. **Processor pins.** Compare the ADC channel numbers with the reference manual. Those that V6.1 already used agree with its net names.
+1. ~~Processor pins~~: done, all agree with the reference manual of NXP.
 2. **Footprints.** Missing: RT1064 (BGA, 0.8 mm), TPSM63603, AGP4233 inductors, ACT45B choke, BMP390L. Placeholders: fuses (V6.1 has 6125), the 4.7 µH inductor of the
    processor, TPH1R306PL and SI7469DP (PowerPAK SO-8). Take the footprints of V6.1, which were built and fit.
    The TPH1R306PL comes in two packages, SOP Advance and SOP Advance(N), with slightly different pads. The TPHR8504PL of V6.1 must be checked against the one that is bought.

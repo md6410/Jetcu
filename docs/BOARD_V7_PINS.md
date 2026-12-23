@@ -6,8 +6,8 @@ Same processor and package as V6.1 (MIMXRT1064CVJ5B). The master list is [`hardw
 NXP's `fsl_iomuxc.h`: no ball or function used twice, every function exists on its pad, no boot pin used, each half bridge on one PWM
 submodule, and any two phases of a motor on different converters.
 
-**What was not checked.** The ADC channel numbers come from memory of NXP's reference manual. The eleven channels V6.1 used agree with its
-netlist, the others follow the same pattern. Compare them with the manual before the layout.
+**Checked against NXP.** All ADC channels and the 50 other pin functions agree with the i.MX RT1060 reference manual, rev. 3 (the RT1064 has the same pins and mux tables).
+Routing for the hardware trip: TRIP_ST, TRIP_FP, TRIP_SP, TRIP_BK go to FAULT0 of their own PWM unit, TRIP_REV to FAULT1 of unit 4, TRIP_12V to FAULT2 and TRIP_OV to FAULT3, which are shared by all four units.
 
 | Group | Signal and ball | Note |
 |---|---|---|
