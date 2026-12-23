@@ -4,7 +4,7 @@ export class Socket {
   open() {
     const ws = this.ws = new WebSocket(`ws://${location.host}/ws`); ws.binaryType = 'arraybuffer';
     ws.onopen = () => this.onstate(true);
-    ws.onmessage = e => { if (typeof e.data === 'string') { const m = JSON.parse(e.data); this.control = !!m.control; this.locked = !!m.locked; } else this.onbytes(new Uint8Array(e.data)); };
+    ws.onmessage = e => { if (typeof e.data === 'string') { const m = JSON.parse(e.data); this.control = !!m.control; this.locked = !!m.locked; this.oncontrol?.(); } else this.onbytes(new Uint8Array(e.data)); };
     ws.onclose = () => { if (this.ws !== ws) return; this.onstate(false); this.control = false; setTimeout(() => this.open(), 1000); };
   }
   send(bytes) { if (this.ws?.readyState === 1) this.ws.send(bytes); }

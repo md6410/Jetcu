@@ -159,6 +159,7 @@ typedef struct {
 	uint32_t telemetry_ms, telemetry_due, param_at, param_end, signal_at, signal_end, event_at, map_at, blob_out;
 	uint32_t blob_out_len;
 	bool send_hello, send_tune, send_state;
+	bool by_can;                             /* the station's last message came over CAN */
 	int scope_left, scope_n;
 	int16_t scope[3 * 80];
 	uint32_t tune_due;
@@ -182,9 +183,15 @@ void ecu_init(ecu_app *a, const ecu_io *io);
 void ecu_step(ecu_app *a, const ecu_measure *m, uint32_t now_ms, ecu_drive *d);
 void ecu_acceleration(ecu_app *a, const float (*g)[3], int n, float rpm);     /* from the sensor task */
 
+/* The bytes of the station link can also travel in CAN messages, if the serial line fails.
+ * The identifiers are the least important ones on the bus. */
+#define ECU_CAN_FROM_STATION 0x1FFFFFF1u
+#define ECU_CAN_TO_STATION 0x1FFFFFF0u
 void ecu_can_rx(ecu_app *a, uint32_t id, bool extended, const uint8_t *data, uint8_t len);
 void ecu_serial_rx(ecu_app *a, const uint8_t *data, uint32_t len);
 void ecu_station_rx(ecu_app *a, const uint8_t *data, uint32_t len);
+
+uint32_t ecu_can_kbit(const ecu_app *a);             /* speed of the CAN bus, 0: CAN is off */
 
 /* The table of all settings; it points into a->edit. */
 int ecu_param_count(void);
@@ -202,6 +209,7 @@ void ecu_tune_step(ecu_app *a, const ecu_measure *m, float dt);
 const char *ecu_tune_accept(ecu_app *a);
 void ecu_tune_end(ecu_app *a);
 void ecu_link_step(ecu_app *a);
+void ecu_station_bytes(ecu_app *a, const uint8_t *data, uint32_t len);
 void ecu_text(ecu_app *a, uint8_t level, const char *text);
 void ecu_protocols(ecu_app *a);
 enum { ECU_BUS_SERIAL = 1, ECU_BUS_SENT = 2, ECU_BUS_EXTENDED = 4 };

@@ -7,7 +7,9 @@ calls, so the same files run on the ECU and in the tests on a PC:
 tests/run_host_tests.sh
 ```
 
-> **Not connected to the Keil project yet, and never run on a board or an engine.** The tests use a simulated engine
+It is one part of the ECU program in [`firmware/app/`](../app/README.md).
+
+> **Never run on a board or an engine.** The tests use a simulated engine
 > that has the right shape but is not fitted to a real one. They show that the logic is right, not that the numbers are.
 
 | File | What it is |

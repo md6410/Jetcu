@@ -59,6 +59,7 @@ export const CMD = { NONE: 0, STOP: 1, START: 2, COOL: 3, CRANK: 4 };
 export const ACT = { DEFAULTS: 1, PRESET: 2, TUNE: 3, TUNE_STOP: 4, ACCEPT: 5, TEST: 6, BASELINE: 7, CLEAR_MAP: 8, LEARN: 9, CLEAR_FUEL: 10 };
 export const GET = { MAP: 1, SCOPE: 2, OWN: 3, SWIWIN: 4, JETCU: 5, MONITOR: 6 };
 export const BINS = 64;
+const WRITES = [0x83, 0x87, 0x88, 0x8a];
 const HISTORY = 6000;                  /* 10 minutes at 10 per second */
 
 /* Everything the page knows about the ECU. transport: { send(bytes), onbytes, onstate, control } */
@@ -83,20 +84,30 @@ export class Ecu extends EventTarget {
       if (on) { this.forget(); this.send(0x81); } else { this.online = false; }
       this.tell('link', on);
     };
+    let had = false;
+    transport.oncontrol = () => {
+      /* taking over must not move the throttle */
+      if (transport.control && !had) this.throttle = (this.s.THROTTLE || 0) / 100;
+      had = transport.control; this.tell('control');
+    };
     clearInterval(this.beat);
     /* the demo keeps its own time */
     if (transport.demo) transport.onbeat = () => this.tick(); else this.beat = setInterval(() => this.tick(), 200);
     transport.open();
   }
-  send(type, payload) { if (this.transport) this.transport.send(frame(type, payload)); }
+  send(type, payload) {
+    /* the station lets only one page change things, and nobody before the password is changed */
+    if (this.transport?.control === false && (WRITES.includes(type) || type === 0x86 && payload[0] > CMD.STOP)) { this.tell('refused'); return; }
+    if (this.transport) this.transport.send(frame(type, payload));
+  }
   /* The ECU goes to idle if these stop. */
   tick() {
     if (!this.linked) return;
     this.send(0x86, [CMD.NONE, ...f32(this.throttle)]);
     if (Date.now() - (this.lastRx || 0) > 1500) {
       if (this.online) { this.online = false; this.tell('link', false); }
-      this.send(0x81);
     }
+    if (!this.online && Date.now() - (this.helloAt || 0) > 600) { this.helloAt = Date.now(); this.send(0x81); }
     /* ask again for what got lost */
     if (this.paramCount && Date.now() - (this.paramAsk || 0) > 1500) {
       const i = this.params.findIndex(p => !p), at = i >= 0 ? i : this.params.length;

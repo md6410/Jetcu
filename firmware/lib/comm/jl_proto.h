@@ -109,6 +109,6 @@ typedef struct {
 const char *jl_user_protocol_load(jl_user_protocol *u, const uint8_t *data, uint32_t len);
 uint32_t jl_protocol_store(const jl_protocol *p, uint8_t *data, uint32_t room);   /* 0: no room */
 
-/* Built-in tables take their signal numbers from the program: see jl_swiwin.h. */
+/* Built-in tables take their signal numbers from the program: see jl_turbine.h. */
 
 #endif

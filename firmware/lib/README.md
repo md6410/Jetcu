@@ -7,9 +7,37 @@ Only `port/` knows a certain microcontroller.
 |---|---|---|
 | `base/` | Small maths: clamp, sine, arc tangent, tables, filters. One header | nothing |
 | `motor/` | Brushless motor control: FOC or six-step (ESC), without position sensor, with motor identification | `base` |
+| `comm/` | Protocols as tables for CAN and serial, ready ones for turbines, frames with check value | `base` |
+| `param/` | Table of settings with limits, and safe storage in two places | `comm` |
+| `sense/` | Vibration of a machine with one shaft, drivers for ICM-42688-P and BMP390 | `base` |
 | `motor/port/rt1064/` | Runs up to four motors on an i.MX RT1060 / RT1064 | `motor` |
 
 Build with `-I firmware/lib` and compile the `.c` files of the folders you use.
+
+## Protocols
+
+`jl_proto.h` works from tables: which message, how often, which value sits at which bits, scale, check value. The same table
+sends and receives. A new protocol needs no new code, and a table can also come from the web page while the ECU runs
+([format](comm/proto.md)).
+
+| Ready in `jl_turbine.h` | Based on | State |
+|---|---|---|
+| `jl_swiwin`: Swiwin "ZK", serial | Swiwin's published program of 2020 | not tried with a real ECU |
+| `jl_tj100` with `jl_canas`: CANaerospace registers | public documents only | register numbers and bit rate **not confirmed** by the factory |
+| `jl_turbine_can`: simple messages for own devices, 500 kbit/s | our own | tested on the PC |
+| MAVLink `EFI_STATUS` for autopilots | MAVLink definition | checked against the official Python library |
+
+## Settings
+
+A `jl_param` table gives each value a name, unit, standard value and limits. It serves storage, communication and the web
+page. Values are stored with a hash of their name, so a new program version keeps the old settings.
+`jl_store_write()` uses two places in turn: a power cut while writing leaves the older record.
+
+## Vibration
+
+`jl_vibe` splits the acceleration into the part at shaft speed (imbalance), twice and half of it, and the rest (bearings,
+rubbing). It keeps a map over speed, finds resonances in it, and compares every speed with the healthy machine.
+The sensor drivers are written from the data sheets and **not tried on real parts**.
 
 ## Motor
 

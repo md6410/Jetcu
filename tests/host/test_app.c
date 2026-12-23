@@ -57,8 +57,9 @@ static bool to_station(void *c, const uint8_t *p, uint32_t n)
 }
 static bool to_can(void *c, uint32_t id, bool e, const uint8_t *p, uint8_t n)
 {
-	(void)c; (void)e;
+	(void)c;
 	CHECK(n <= 8);
+	if (e && id == ECU_CAN_TO_STATION) { to_station(0, p, n); return true; }
 	if (can_frames < 4096) { can_id[can_frames] = id; memcpy(can_data[can_frames++], p, n); }
 	return true;
 }
@@ -69,10 +70,15 @@ static bool to_serial(void *c, const uint8_t *p, uint32_t n)
 	return true;
 }
 
+static bool over_can;
 static void tell(uint8_t type, const void *p, uint32_t n)
 {
 	uint8_t f[JL_LINK_MAX + JL_LINK_EXTRA];
-	ecu_station_rx(&a, f, jl_link_build(f, type, 0, p, n));
+	uint32_t i, len = jl_link_build(f, type, 0, p, n);
+	if (over_can)
+		for (i = 0; i < len; i += 8) ecu_can_rx(&a, ECU_CAN_FROM_STATION, true, f + i, (uint8_t)(len - i < 8 ? len - i : 8));
+	else
+		ecu_station_rx(&a, f, len);
 }
 static void control(int command)
 {
@@ -346,6 +352,18 @@ static void test_others(void)
 		CHECK(ecu_save(&a)); power_on(); CHECK(a.user_ok && !a.pending_error);
 	}
 	ecu_set(&a, "comm.serial", ECU_SERIAL_MAVLINK); serial_n = 0; run(2); CHECK(serial_n == 10 * JL_EFI_STATUS_LEN);
+
+	/* the speed of the bus */
+	fresh();
+	CHECK(ecu_can_kbit(&a) >= 125);
+	ecu_set(&a, "comm.can_kbit", 250); run(0.1); CHECK(ecu_can_kbit(&a) == 250);
+	ecu_set(&a, "comm.can", 0); run(0.1); CHECK(ecu_can_kbit(&a) == 0);
+
+	/* the serial line to the station fails: the same over CAN */
+	fresh(); over_can = true; telemetry = params_seen = 0; run(1);
+	{ uint8_t q[4] = { 0, 0, 0xFF, 0x7F }; tell(0x82, q, 4); run(0.6); telemetry = 0; run(5); CHECK(params_seen == ecu_param_count()); }
+	NEAR(telemetry, 10, 1);                  /* two per second */
+	start(); control(JC_CMD_STOP); run(0.1); CHECK(a.engine.mode == JC_COOL); over_can = false;
 
 	/* thin air: corrected by the pressure sensor */
 	fresh(); s.air_pa = 70000; s.air_c = -5; start(); old = m.egt.value; CHECK(old < 760);

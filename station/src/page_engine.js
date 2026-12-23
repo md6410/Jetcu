@@ -34,6 +34,7 @@ export function enginePage(ecu, view) {
 
   /* control */
   const out = h('output', { dir: 'ltr' }, '0 %');
+  let had = true;
   const slider = h('input.throttle', { type: 'range', min: '0', max: '100', step: '0.5', id: 'throttle', 'aria-label': t('گاز', 'Throttle'), oninput: () => { ecu.throttle = slider.value / 100; paint(); } });
   slider.value = String(ecu.throttle * 100);
   const paint = () => { text(out, slider.value + ' %'); slider.style.setProperty('--v', slider.value + '%'); };
@@ -86,12 +87,13 @@ export function enginePage(ecu, view) {
     for (const [k, d] of cells) { const m = ecu.signals.find(x => x.key === k); if (m) text(d, `${(s[k] ?? 0).toFixed(m.decimals)} ${m.unit === 'C' ? '°C' : m.unit}`); }
     const src = v('command.source'), here = src === 0 || src === 3, ctl = ecu.transport?.control !== false;
     start.disabled = !ecu.online || running || !here || !ctl; cool.disabled = crank.disabled = !ecu.online || (running && s.PHASE !== 8) || !here || !ctl;
-    slider.disabled = !ecu.online || src !== 0 || !ctl; take.hidden = ctl;
-    if (!ctl && document.activeElement !== slider) { slider.value = String((s.THROTTLE || 0).toFixed(1)); paint(); }
+    slider.disabled = !ecu.online || src !== 0 || !ctl; take.hidden = ctl || ecu.transport.locked || !ecu.linked;
+    if (!ctl || !had) { slider.value = ctl ? (ecu.throttle * 100).toFixed(1) : (s.THROTTLE || 0).toFixed(1); paint(); }
+    had = ctl;
     const e = ecu.state.error, b = s.START_BLOCK | 0;
-    text(why, !ecu.online ? '' : running ? '' : e ? t('استارت ممکن نیست: تنظیمات خطا دارد', 'Cannot start: the settings contain an error') : b ? t('مانع استارت: ', 'Cannot start: ') + pick(BLOCKS[b]) : t('آماده. برای استارت دکمه را یک ثانیه نگه دارید. کلید Esc موتور را خاموش می‌کند.', 'Ready. Hold the button for a second to start. The Esc key stops the engine.'));
+    text(why, !ecu.online || !ctl ? '' : running ? '' : e ? t('استارت ممکن نیست: تنظیمات خطا دارد', 'Cannot start: the settings contain an error') : b ? t('مانع استارت: ', 'Cannot start: ') + pick(BLOCKS[b]) : t('آماده. برای استارت دکمه را یک ثانیه نگه دارید. کلید Esc موتور را خاموش می‌کند.', 'Ready. Hold the button for a second to start. The Esc key stops the engine.'));
     cls(why, 'bad', !running && ecu.online && (e || b));
-    text(source, !ctl ? t('فرمان دست صفحه‌ی دیگری است. توقف از همین‌جا هم کار می‌کند.', 'Another page has control. STOP works from here too.') : src === 0 ? '' : t('فرمان از جای دیگری می‌آید (تنظیمات، «منبع فرمان»). توقف از همین‌جا هم کار می‌کند.', 'Commands come from another source (settings, "Command source"). STOP works from here too.'));
+    text(source, !ctl && !ecu.linked ? '' : !ctl && ecu.transport.locked ? t('فرمان‌دادن بسته است تا رمز کارخانه‌ی وای‌فای در صفحه‌ی «ایستگاه» عوض شود. توقف کار می‌کند.', 'Commands stay locked until the factory Wi-Fi password is changed on the "Station" page. STOP works.') : !ctl ? t('فرمان دست صفحه‌ی دیگری است. توقف از همین‌جا هم کار می‌کند.', 'Another page has control. STOP works from here too.') : src === 0 ? '' : t('فرمان از جای دیگری می‌آید (تنظیمات، «منبع فرمان»). توقف از همین‌جا هم کار می‌کند.', 'Commands come from another source (settings, "Command source"). STOP works from here too.'));
     source.hidden = !source.textContent;
   }
   function frame() {

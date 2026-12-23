@@ -60,6 +60,7 @@ export function run(transport, Engine3D) {
   ecu.addEventListener('text', e => toast(sentence(e.detail.text), e.detail.level));
   ecu.addEventListener('ack', e => { const a = e.detail; if (a.result === 1) toast(sentence(a.text), 1); else if (a.what === 0x87) toast(t('در حافظه‌ی ECU ذخیره شد', 'Saved in the ECU')); else if (a.what === 5) toast(t('نتیجه اعمال شد؛ یادتان باشد ذخیره کنید', 'Applied; remember to save')); });
   ecu.addEventListener('value', e => { const { p, result } = e.detail; dirty = true; if (p && result) toast(describe(p.key)[0] + ': ' + (result === 3 ? t('هنگام کار موتور عوض نمی‌شود', 'cannot change while running') : t(`بیرون از محدوده است؛ ${show(p)} ماند`, `is out of range; still ${show(p)}`)), 1); });
+  ecu.addEventListener('refused', () => { dirty = true; toast(transport.locked ? t('اول رمز وای‌فای را در صفحه‌ی «ایستگاه» عوض کنید', 'First change the Wi-Fi password on the "Station" page') : t('فرمان دست صفحه‌ی دیگری است؛ در صفحه‌ی «موتور» آن را بگیرید', 'Another page has control; take it on the "Engine" page'), 1); });
   let told = new Set();
   ecu.addEventListener('data', () => { for (const f of ecu.faults) if (!told.has(f) && FAULTS[f] && f !== 44) toast(pick([FAULTS[f][0], FAULTS[f][2]]), f < 40 ? 2 : 1); told = ecu.faults; });
 

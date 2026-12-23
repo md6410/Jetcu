@@ -22,7 +22,15 @@ static float rdf(const uint8_t *d) { union { float f; uint32_t u; } w; w.u = rd(
 static bool post(ecu_app *a, uint8_t type, const packet *p)
 {
 	uint8_t frame[JL_LINK_MAX + JL_LINK_EXTRA];
-	uint32_t n = jl_link_build(frame, type, a->seq, p->d, p->n);
+	uint32_t n = jl_link_build(frame, type, a->seq, p->d, p->n), i;
+
+	if (a->by_can) {
+		for (i = 0; i < n; i += 8)
+			if (!a->io.can || !a->io.can(a->io.ctx, ECU_CAN_TO_STATION, true, frame + i, (uint8_t)(n - i < 8 ? n - i : 8)))
+				return false;                /* the check value makes the rest useless; it is sent again */
+		a->seq++;
+		return true;
+	}
 	if (!a->io.station || !a->io.station(a->io.ctx, frame, n))
 		return false;
 	a->seq++;
@@ -62,6 +70,7 @@ static bool send_state(ecu_app *a)
 	u8(&p, (a->unsaved ? 1u : 0u) | (a->vibe.has_base ? 2u : 0u) | (a->user_ok ? 4u : 0u) | (a->vibe.learning ? 8u : 0u) |
 		(uint32_t)a->pending_motor << 4);
 	str(&p, a->pending_error);
+	u16(&p, ecu_can_kbit(a));                /* the station uses it if the serial line fails */
 	return post(a, M_STATE, &p);
 }
 
@@ -146,7 +155,7 @@ void ecu_monitor(ecu_app *a, int bus, uint32_t id, const uint8_t *data, uint32_t
 void ecu_link_step(ecu_app *a)
 {
 	packet p;
-	int i, budget = 4;
+	int i, budget = a->by_can ? 1 : 4;
 
 	if (!a->station_seen)
 		return;
@@ -164,7 +173,7 @@ void ecu_link_step(ecu_app *a)
 		for (i = 0; i < JL_S_COUNT; i++)
 			f32(&p, a->sig[i]);
 		(void)post(a, M_TELEMETRY, &p);
-		a->telemetry_due = a->now_ms + a->telemetry_ms;
+		a->telemetry_due = a->now_ms + (a->by_can && a->telemetry_ms < 500u ? 500u : a->telemetry_ms);
 	}
 	if (a->send_state && send_state(a))
 		a->send_state = false;
@@ -410,6 +419,12 @@ static void receive(ecu_app *a)
 }
 
 void ecu_station_rx(ecu_app *a, const uint8_t *data, uint32_t len)
+{
+	a->by_can = false;
+	ecu_station_bytes(a, data, len);
+}
+
+void ecu_station_bytes(ecu_app *a, const uint8_t *data, uint32_t len)
 {
 	while (len--)
 		if (jl_link_byte(&a->link, *data++))

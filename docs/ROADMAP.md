@@ -5,9 +5,8 @@ power at full voltage.
 
 ## 1. Engine logic that runs on a PC
 
-**Done on the PC, not connected to the board.** See [`firmware/core/`](../firmware/core/README.md). Still open: connect it to
-the Keil project (needs the speed, temperature and drive functions that are empty now, F6), a hardware watchdog, and
-confirmed numbers for the TJ100.
+**Done on the PC, not connected to a board.** See [`firmware/core/`](../firmware/core/README.md). Still open: a
+hardware watchdog and confirmed numbers for the TJ100.
 
 Move the engine logic into plain C with no hardware calls: modes, start, cooling and cold crank sequences, limits,
 faults, and the speed and temperature controllers. The hardware is reached through a small interface.
@@ -41,10 +40,16 @@ Selected parts and structure: [`BOARD_V7_POWER.md`](BOARD_V7_POWER.md). In this 
 3. FOC for one pump, then the starter, first against a simulated motor on the PC.
 4. Complete board. It also has to fix H1 to H21.
 
-## Web station (ESP32-S3)
+## Software for board V7
 
-Status, settings and full control over CAN and serial, using the same messages as the factory ECU. It needs the confirmed CAN
-protocol. The page can be built and tested against the engine simulator before the board exists.
+Done on the PC: [library](../firmware/lib/README.md), [ECU program](../firmware/app/README.md) and
+[web station](../station/README.md), all tested against a simulated engine. Still open:
+
+1. Hardware layer for the RT1064 on board V7: clocks, pins, CAN, serial, SPI, I2C, EEPROM, watchdog.
+2. Converter control, on the converter test board.
+3. Motor control on a small motor at the bench, then with the real starter and pump.
+4. ESP32 program on the module.
+5. Factory document of the TJ100 CAN messages, and a try with a real Swiwin ECU.
 
 ## 5. Bench, then engine
 

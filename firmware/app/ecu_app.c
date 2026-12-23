@@ -273,8 +273,23 @@ void ecu_protocols(ecu_app *a)
 	a->last_switch = 0;
 }
 
+uint32_t ecu_can_kbit(const ecu_app *a)
+{
+	const ecu_settings *s = &a->active;
+	if ((int)s->can_protocol == ECU_CAN_OFF)
+		return 0;
+	if (s->can_kbit >= 10.0f)
+		return (uint32_t)s->can_kbit;
+	return a->can.def ? a->can.def->baud / 1000u : 500u;
+}
+
 void ecu_can_rx(ecu_app *a, uint32_t id, bool extended, const uint8_t *data, uint8_t len)
 {
+	if (extended && id == ECU_CAN_FROM_STATION) {
+		a->by_can = true;
+		ecu_station_bytes(a, data, len);
+		return;
+	}
 	ecu_monitor(a, extended ? ECU_BUS_EXTENDED : 0, id, data, len);
 	if (a->canas.def && !extended)
 		(void)jl_canas_rx(&a->canas, id, data, len);

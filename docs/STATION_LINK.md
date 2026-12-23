@@ -1,0 +1,55 @@
+# Messages between ECU and web station
+
+Version 1. Used on the serial line between RT1064 and ESP32-S3 (921600 bit/s, 8N1), in the WebSocket of the page, and in the
+browser demo. Written in `firmware/app/ecu_link.c`, read in `station/src/link.js`.
+
+**Frame:** `A5 5A`, type u8, sequence u8, length u16, data (up to 512 bytes), CRC-16-CCITT over type to data. Least significant
+byte first everywhere. Texts end with 0. Damaged frames are dropped; the page asks again.
+
+**If the serial line fails,** the same bytes travel in CAN messages of up to 8 bytes with extended identifiers: `1FFFFFF1` to the
+ECU, `1FFFFFF0` to the station. These are the least important ones on the bus. The ESP32 joins the bus only in this case, and
+only with the speed that the ECU told it before.
+
+## ECU to station
+
+| Type | Name | Data |
+|---|---|---|
+| 1 | HELLO | version u8, settings u16, signals u16, name |
+| 2 | PARAM | index u16, type u8, flags u8, value, standard, min, max f32, key, unit, choices with `\|` |
+| 3 | VALUE | index u16, result u8 (0 taken, 1 unknown, 2 out of range, 3 locked), value now f32 |
+| 4 | SIGNAL | index u16, decimals u8, key, unit |
+| 5 | TELEMETRY | time ms u32, faults u64, every signal f32 |
+| 6 | TEXT | level u8, text |
+| 7 | MAP | vibration: top rpm f32, columns u8, bands u8, map u16 each, healthy map u16 each (0: none, else 1 + mm/s x 100), bands low, high, peak f32 |
+| 8 | TUNE | kind, state, which, progress % u8, text, 5 results f32, points u8 {rpm f32, fuel u16 / 60000, EGT u16, vibration u16 / 100}, bands u8 {low, high f32} |
+| 9 | PROTOCOL | offset u16, total u16, part of a [description](../firmware/lib/comm/proto.md) |
+| 10 | ACK | what u8, result u8 (0 good, 1 refused, 2 next part), text |
+| 11 | SCOPE | rpm f32, 80 x 3 acceleration i16, g x 2047, 8 kHz |
+| 12 | EVENTS | number of the first u32, {second u32, code i16: fault, -10 - phase, or -1 power on} |
+| 13 | STATE | flags u8 (1 not saved, 2 healthy map stored, 4 own protocol, 8 learning, bits 4-5 motor with an error), error text, speed of the CAN bus kbit/s u16 (0: off) |
+| 14 | MONITOR | time ms u32, {bus u8 (1 serial, 2 sent, 4 extended), identifier u32, length u8, data} |
+
+## Station to ECU
+
+| Type | Name | Data |
+|---|---|---|
+| 81 | HELLO | - |
+| 82 | PARAMS | from u16, count u16 |
+| 83 | SET | index u16, value f32 |
+| 84 | SIGNALS | - |
+| 85 | RATE | ms between telemetry u16 |
+| 86 | CONTROL | command u8 (0 none, 1 stop, 2 start, 3 cool, 4 crank), throttle 0..1 f32 |
+| 87 | SAVE | - |
+| 88 | ACTION | action u8, value f32, extra f32: 1 defaults, 2 preset, 3 tune, 4 end of tuning, 5 accept, 6 test one part, 7 store as healthy, 8 clear map, 9 learn, 10 clear fuel counter |
+| 89 | GET | 1 map, 2 scope, 3 own protocol, 4 Swiwin, 5 Jetcu CAN, 6 monitor for 10 s |
+| 8A | PROTOCOL | offset u16, total u16, part |
+
+Types are hexadecimal here. CONTROL is sent five times per second. Without it for `command.timeout_s` the engine goes to idle.
+
+## Rules of the ESP32
+
+- STOP passes from every page, always.
+- One page has control. Only its START, throttle and settings pass. Another page can take control with the button, which
+  does not move the throttle. If the page with control disappears, nobody takes over by itself and the engine goes to idle.
+- With the factory Wi-Fi password only looking and STOP work.
+- Pages from other addresses are refused.

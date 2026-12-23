@@ -35,7 +35,7 @@ with_compiler() {
 	local cc=$1 extra=$sanitize f b="$build/$1"
 	mkdir "$b"
 	# The code for the ECU has to pass stricter checks than the tests.
-	for f in $core $app $(find firmware/lib -name '*.c'); do
+	for f in $core $app station/esp32/main/bridge.c $(find firmware/lib -name '*.c'); do
 		"$cc" $strict $include -DJL_RT_FAKE -c "$f" -o "$b/x.o"
 	done
 	echo 'int main(void){return 0;}' > "$b/empty.c"
@@ -48,8 +48,10 @@ with_compiler() {
 	"$cc" $test_flags -O1 -g $extra $include tests/host/test_comm.c firmware/lib/comm/*.c -lm -o "$b/comm"
 	"$cc" $test_flags -O1 -g $extra $include tests/host/test_sense.c firmware/lib/sense/*.c firmware/lib/param/*.c -lm -o "$b/sense"
 	"$cc" $test_flags -O2 $extra $include tests/host/test_app.c $app $core firmware/lib/{comm,param,sense,motor}/*.c -lm -o "$b/ecu"
+	"$cc" $test_flags -O1 -g $extra $include -Istation/esp32/main tests/host/test_bridge.c station/esp32/main/bridge.c firmware/lib/comm/jl_*.c -lm -o "$b/bridge"
 	{
 		echo "$b/core"
+		echo "$b/bridge"
 		echo "$b/comm"
 		echo "$b/sense"
 		echo "python3 tests/check_mavlink.py $b/comm"
