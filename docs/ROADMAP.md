@@ -34,6 +34,8 @@ manual before any profile is used on a real engine.
 
 ## 4. Board V7
 
+Proposal for the power stage: [`BOARD_V7_POWER.md`](BOARD_V7_POWER.md).
+
 Fix H1 to H17. Needed before the layout: generator voltage at idle and at maximum speed, starter current, the pump and
 separator motors, and the sensors that are really used.
 

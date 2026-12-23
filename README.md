@@ -32,6 +32,7 @@ should also run simpler engines, with the parts they do not have switched off.
 | `hardware/netlist/` | Parts and nets as text, made by `tools/altium_extract.py`, readable without Altium |
 | `docs/REVIEW.md` | Review of the firmware and hardware, by severity |
 | `docs/MOSFET_FAILURES.md` | Why the MOSFETs fail, and the order of repair |
+| `docs/BOARD_V7_POWER.md` | Proposal for the power stage of the next board |
 | `docs/ROADMAP.md` | The proposed order of work |
 | `Frameware.rar`, `JetcuV6.1.rar` | The original archives, unchanged |
 

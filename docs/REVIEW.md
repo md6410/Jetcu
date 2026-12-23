@@ -83,6 +83,7 @@ The 3.3 V, 5 V and 10 V modules share one sheet with 93 kΩ / 10 kΩ. With a 1.0
 | H15 | EGT and inlet amplifiers run from 5 V and can drive 5 V into 3.3 V inputs. `D9`/`D10` do not clamp to 3.3 V | Supply from 3.3 V or clamp |
 | H16 | No cold junction compensation for the thermocouple, and the inlet amplifier has a gain of 285 | Use a thermocouple converter with fault detection |
 | H17 | No hardware overspeed, overvoltage or watchdog path closes the fuel valve. The base of `Q11` has no pull-down | Independent cut-off that keeps fuel closed unless the processor is alive |
+| H19 | The input voltage divider (`R4`/`R3`, 100 kΩ / 3 kΩ) ends at 113 V, so a higher bus voltage is not seen. The generator gives about 100 V according to the owner | Size it for 150 V |
 
 ## Firmware
 
