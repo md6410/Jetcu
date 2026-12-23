@@ -531,6 +531,36 @@ static void test_sixstep(void)
 		CHECK(r.m.fault == JL_MF_CONFIG);
 		jl_motor_speed(&r.m, 5000);
 		CHECK(r.m.state == JL_MOTOR_FAULT);
+		rig_init(&r, &c);
+		r.b.only_sum_i = true;
+		jl_motor_init(&r.m, &c, &r.b); CHECK(!r.m.config_error);
+		CHECK(!jl_motor_identify(&r.m));
+		c.mode = JL_MODE_FOC; CHECK(jl_motor_config_error(&c, &r.b) != 0);
+		c.mode = JL_MODE_AUTO; CHECK(jl_motor_config_error(&c, &r.b) != 0);
+	}
+	/* The board has the resistors for FOC, the settings say six-step: the inputs for the voltages
+	 * show the middle of the range. And the other way round: 0 V where the currents are expected. */
+	{
+		jl_motor_config c = pump_config();
+		jl_motor_sample in = { .v = { 26.5f, 26.4f, 26.6f }, .vbus = 28 };
+		jl_motor_output o;
+		c.mode = JL_MODE_SIXSTEP; c.rpm_max = 20000; c.retries = 0;
+		rig_init(&r, &c);
+		jl_motor_speed(&r.m, 5000);
+		for (k = 0; k < 4000; k++) jl_motor_step(&r.m, &in, &o);
+		CHECK(r.m.state == JL_MOTOR_FAULT && r.m.fault == JL_MF_OFFSET);
+		in.v[1] = 3;                  /* a turning motor does not look like that */
+		rig_init(&r, &c);
+		jl_motor_speed(&r.m, 5000);
+		for (k = 0; k < 1000; k++) jl_motor_step(&r.m, &in, &o);
+		CHECK(r.m.fault == JL_MF_NONE);
+		c.mode = JL_MODE_FOC;
+		in.i[0] = in.i[1] = in.i[2] = -41.25f; in.v[0] = in.v[1] = in.v[2] = 0;
+		c.i_trip = 41;
+		rig_init(&r, &c);
+		jl_motor_speed(&r.m, 5000);
+		for (k = 0; k < 4000; k++) jl_motor_step(&r.m, &in, &o);
+		CHECK(r.m.state == JL_MOTOR_FAULT && r.m.fault == JL_MF_OFFSET);
 	}
 }
 
@@ -542,7 +572,7 @@ static void test_auto(void)
 	for (k = 0; k < 6; k++) {
 		jl_motor_config c = pump_config();
 		c.mode = JL_MODE_AUTO;
-		CHECK(!jl_motor_config_error(&c, &(jl_motor_board){ 25e-6f, 25e-6f, 0.3e-6f, 1.5e-6f, 41.25f, true }));
+		CHECK(!jl_motor_config_error(&c, &(jl_motor_board){ 25e-6f, 25e-6f, 0.3e-6f, 1.5e-6f, 41.25f, true, false }));
 		rig_init(&r, &c);
 		r.s.theta = k;
 		jl_motor_speed(&r.m, 6000); run(&r, 1.5);
@@ -583,7 +613,7 @@ static void test_auto(void)
 static void test_config(void)
 {
 	jl_motor_config ok = pump_config(), c;
-	jl_motor_board b = { 25e-6f, 25e-6f, 0.3e-6f, 1.5e-6f, 41.25f, true };
+	jl_motor_board b = { 25e-6f, 25e-6f, 0.3e-6f, 1.5e-6f, 41.25f, true, false };
 	static jl_motor m;
 	CHECK(jl_motor_config_error(&ok, &b) == 0);
 #define BAD(x) do { c = ok; x; CHECK(jl_motor_config_error(&c, &b) != 0); } while (0)

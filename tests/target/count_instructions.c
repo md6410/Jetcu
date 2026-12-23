@@ -93,7 +93,7 @@ int main(void)
 		c.observer_gain = 1;
 		c.advance_deg = 5;
 		c.start_duty = 0.1f;
-		jl_motor_board b = {25e-6f, 25e-6f, 0.3e-6f, 1.5e-6f, 41.0f, true};
+		jl_motor_board b = {25e-6f, 25e-6f, 0.3e-6f, 1.5e-6f, 41.0f, true, false};
 		jl_motor_init(&m, &c, &b);
 		puts_(m.config_error ? "config bad\n" : "");
 		jl_motor_speed(&m, 8000);

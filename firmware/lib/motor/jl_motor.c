@@ -42,6 +42,8 @@ const char *jl_motor_config_error(const jl_motor_config *c, const jl_motor_board
 		return "control values";
 	if (!(c->mode == (float)JL_MODE_FOC || c->mode == (float)JL_MODE_SIXSTEP || c->mode == (float)JL_MODE_AUTO))
 		return "mode";
+	if (b->only_sum_i && c->mode != (float)JL_MODE_SIXSTEP)
+		return "this output is fitted for six-step only, FOC needs the currents of the phases";
 	if (c->mode != (float)JL_MODE_FOC) {
 		if (!b->has_phase_v)
 			return "six-step needs the phase voltages, which this output does not measure";
@@ -213,7 +215,7 @@ void jl_motor_clear(jl_motor *m)
 
 bool jl_motor_identify(jl_motor *m)
 {
-	if (m->state != JL_MOTOR_OFF || !(m->cfg.ident_i > 0.0f && m->cfg.ident_i <= m->cfg.i_max &&
+	if (m->board.only_sum_i || m->state != JL_MOTOR_OFF || !(m->cfg.ident_i > 0.0f && m->cfg.ident_i <= m->cfg.i_max &&
 	    m->cfg.ident_rpm > 0.0f && m->cfg.ident_rpm <= m->cfg.rpm_max))
 		return false;
 	reset_control(m);
@@ -592,8 +594,20 @@ JL_FAST void jl_motor_step(jl_motor *m, const jl_motor_sample *in, jl_motor_outp
 		for (k = 0; k < 3; k++)
 			m->acc[k] += s.i[k];
 		m->n++;
+		/* Nearly equal high voltages at all three wires: not a motor that turns, but the
+		 * currents instead of the voltages at these inputs, or a shorted high side. */
+		if (m->sixstep) {
+			float hi = jl_max(jl_max(s.v[0], s.v[1]), s.v[2]), lo = jl_min(jl_min(s.v[0], s.v[1]), s.v[2]);
+			if (lo > 0.3f * m->vbus && hi - lo < 0.05f * m->vbus)
+				m->t_ok += dt;
+		}
 		if (m->t < 0.02f)
 			return;
+		if (m->t_ok > 0.018f) {
+			jl_motor_trip(m, JL_MF_OFFSET);
+			return;
+		}
+		m->t_ok = 0.0f;
 		for (k = 0; k < 3; k++) {
 			m->offset[k] = m->acc[k] / (float)m->n;
 			m->acc[k] = m->acc[k + 3] = 0.0f;

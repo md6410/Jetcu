@@ -87,6 +87,7 @@ typedef struct {
 	float min_low;          /* a low side must conduct this long for a valid current */
 	float sense_i_max;      /* end of the current measuring range */
 	bool has_phase_v;
+	bool only_sum_i;        /* one current for all three phases: only six-step, no identification */
 } jl_motor_board;
 
 /* ------------------------------------------------------------- interface */

@@ -196,7 +196,8 @@ static void test_bad_settings(void)
 	CHECK(ecu_set(&a, "pump.rpm_max", 20000) == JL_PARAM_OK && !a.pending_error);
 	CHECK(ecu_set(&a, "separator.rpm_max", 20000) == JL_PARAM_OK && ecu_set(&a, "separator.mode", 1) == JL_PARAM_OK && !a.pending_error);
 	CHECK(ecu_set(&a, "pump.mode", 0) == JL_PARAM_OK && ecu_set(&a, "pump.rpm_max", 30000) == JL_PARAM_OK && !a.pending_error);
-	CHECK(ecu_set(&a, "pump.mode", 2) == JL_PARAM_OK && !a.pending_error && a.active.motor[1].mode == (float)JL_MODE_AUTO);
+	CHECK(ecu_set(&a, "pump.mode", 2) != JL_PARAM_OK && a.active.motor[1].mode == (float)JL_MODE_FOC);     /* chosen by resistors on V7 */
+	CHECK(ecu_set(&a, "starter.mode", 2) == JL_PARAM_OK && !a.pending_error && a.active.motor[0].mode == (float)JL_MODE_AUTO);
 	CHECK(ecu_set(&a, "starter.mode", 1) == JL_PARAM_OK);
 	if (a.pending_error) printf("starter six-step: %s\n", a.pending_error);
 	fresh();

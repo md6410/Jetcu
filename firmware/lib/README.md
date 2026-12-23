@@ -63,7 +63,7 @@ between continuous and clamped modulation (a third less switching), catches a mo
 The motor stands still for a moment during this (0.4 s in the simulation until the old speed is reached). A short circuit ends in a fault in both modes. `m.sixstep` tells what drives the motor now, `m.fallbacks` counts.
 Six-step can follow up to 80000 / pole pairs RPM at 40 kHz control; above that the speed is held there.
 
-**Six-step:** needs the three phase voltages, or one input behind a multiplexer (`JL_ADC_VMUX`) that several motors may share. Commutation is timed by hardware, start from the back-EMF of the first turn.
+**Six-step:** needs the three phase voltages. An output that only does six-step can do with one current for all three phases (`JL_ADC_ISUM`). Commutation is timed by hardware, start from the back-EMF of the first turn.
 
 ### RT1064
 

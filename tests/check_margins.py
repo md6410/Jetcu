@@ -91,9 +91,24 @@ def check(b, show=print):
             if ph == "U":
                 test("%s: end of the phase voltage range" % name, v33[0] / k[1], v33[1] / k[0], full, 1.35 * full)
                 test("%s: phase voltage at %d V, part of the range" % (name, top_), 0.5 * top_ * k[0] / v33[1], 0.5 * top_ * k[1] / v33[0], 0.2, 0.9, "", "half the supply, where the zero crossing is")
-            # 74HC4051 with ADC pin: 35 pF, less than 200 Ohm
-            tau = (high * low / (high + low) + 200) * (b.c(n) + (0 if m == "ST" else 35e-12)) * 1.1
-            test("%s %s: phase voltage settles to 0.5 %%" % (name, ph), 5.3 * tau * 1e6, 5.3 * tau * 1e6, 0, 2.5, "us", "pump and separator are sampled 12.5 us apart, ESC on-time")
+            tau = high * low / (high + low) * b.c(n) * 1.1
+            test("%s %s: phase voltage settles to 0.5 %%" % (name, ph), 5.3 * tau * 1e6, 5.3 * tau * 1e6, 0, 2.5, "us", "ESC on-time")
+        if m == "ST":
+            continue
+        # Resistors choose what the processor sees: exactly one of the two may be fitted for each phase, the same for all three
+        fitted = []
+        for ph in "UVW":
+            pin = "%s_ADC_%s" % (m, ph)
+            fitted.append("".join(k for k in "IV" if any(set(net.values()) == {"%s_%s%s" % (m, k, ph), pin} and b.value[p] for p, net in b.nets.items())))
+        test("%s: fitted for %s" % (name, {"III": "FOC", "VVV": "ESC"}.get("".join(fitted), "?? " + "/".join(fitted))), len(fitted), len("".join(fitted)), 3, 3, "R")
+        if "".join(fitted) not in ("III", "VVV"):
+            bad.append(name + ": resistors for FOC and ESC")
+        # Mean of the three amplifiers for ESC
+        res = [b.r("%s_I%s_A" % (m, ph), m + "_ISUM") for ph in "UVW"]
+        tau = 1 / sum(1 / x for x in res) * b.c(m + "_ISUM") * 1.1
+        test("%s: ESC current settles to 0.5 %%" % name, 5.3 * tau * 1e6, 5.3 * tau * 1e6, 0, 2.5, "us", "ESC on-time")
+        test("%s: ESC current, one step" % name, 0, 3 * v33[1] / 4096 / (20 * b.r(m + "U_SRC", "GND")) * 1e3, 0, 100, "mA")
+        test("%s: load of one amplifier by the other two" % name, 0, v33[1] / 2 / (min(res) * 1.5) * 1e3, 0, 2, "mA")
     s = b.r("BK1_L", "V28")
     test("Converter: trip current per phase", *corners(lambda f, v, s, o: ((f - 0.5) * v + o) / (20 * s), lim["LIM_BK"], v33, pm(s), (-OFF, OFF)), 26.5, 33, "A", "peak in use 26 A, inductor 32.8 A")
     test("Converter: reverse current trip", *corners(lambda f, v, s, o: ((f - 0.5) * v + o) / (20 * s), lim["LIM_REV"], v33, pm(s), (-OFF, OFF)), -8, -2.5, "A")

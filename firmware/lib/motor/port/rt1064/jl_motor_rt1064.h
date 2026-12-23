@@ -31,7 +31,11 @@
 typedef enum {
 	JL_ADC_NONE = 0, JL_ADC_IU, JL_ADC_IV, JL_ADC_IW, JL_ADC_VBUS, JL_ADC_VU, JL_ADC_VV, JL_ADC_VW,
 	JL_ADC_AUX,         /* a free slow signal, see jl_rt1064_aux() */
-	JL_ADC_VMUX         /* phase voltages through a multiplexer, see mux_gpio */
+	/* For an output that only does six-step, in place of the three currents: the mean of the
+	 * three amplifier outputs (three equal resistors to one input). In six-step only one shunt
+	 * carries current at the time of the sample, so this is a third of the motor current.
+	 * amps_per_count stays that of one amplifier. */
+	JL_ADC_ISUM
 } jl_adc_role;
 
 typedef struct { uint8_t channel; uint8_t role; } jl_adc_slot;
@@ -53,11 +57,6 @@ typedef struct {
 	/* current into the motor = (count - zero_count) * amps_per_count; may be negative */
 	float amps_per_count, zero_count;
 	float volts_per_count_bus, volts_per_count_phase;
-	/* One multiplexer for the phase voltages of several motors: 3 select lines, bits mux_shift.. of
-	 * GPIO1..5 as outputs. Six-step needs only the free phase. The code sets it for the motor that is
-	 * sampled next, so motors that share it should not be neighbours in the table: with three motors
-	 * put them first and last, then they are sampled half a period apart. */
-	uint8_t mux_gpio, mux_shift, mux_code[3];
 	const float *shared_vbus;    /* used if no slot has JL_ADC_VBUS */
 } jl_rt1064_motor;
 

@@ -11,7 +11,7 @@ import os
 from sch import Project, Q, box, dump, prop, renumber, symbol, uid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REV, DATE = "V7 draft 4", "2026-12-23"
+REV, DATE = "V7 draft 5", "2026-12-23"
 
 R8, C8, C6 = "Resistor_SMD:R_0805_2012Metric", "Capacitor_SMD:C_0805_2012Metric", "Capacitor_SMD:C_0603_1608Metric"
 C10, C1206, C2220 = "Capacitor_SMD:C_1210_3225Metric", "Capacitor_SMD:C_1206_3216Metric", "Capacitor_SMD:C_2220_5750Metric"
@@ -25,7 +25,7 @@ for l, n in [("Device", "R"), ("Device", "C"), ("Device", "C_Polarized"), ("Devi
              ("Device", "D_Zener"), ("Device", "Thermistor_NTC"), ("Device", "Crystal"), ("Device", "Crystal_GND24"), ("Device", "FerriteBead"),
              ("Diode", "US1D"), ("Diode", "MBR0540"), ("Diode", "SS110"), ("Diode", "BAT54C"), ("Diode", "BAV70"), ("Device", "Polyfuse"), ("Connector", "TestPoint"), ("Transistor_BJT", "BC846"), ("Transistor_FET", "2N7002"),
              ("Amplifier_Current", "INA241A2xD"), ("Comparator", "LMV339"), ("Regulator_Linear", "AP2112K-3.3"),
-             ("Power_Management", "LM5060"), ("Sensor_Temperature", "MAX31856"), ("Sensor_Temperature", "MAX31865xAP"), ("74xx", "74HC4051"), ("RF_Module", "ESP32-S3-WROOM-1"),
+             ("Power_Management", "LM5060"), ("Sensor_Temperature", "MAX31856"), ("Sensor_Temperature", "MAX31865xAP"), ("RF_Module", "ESP32-S3-WROOM-1"),
              ("Power_Protection", "USBLC6-2SC6"), ("Memory_EEPROM", "CAT24C256"),
              ("Connector", "USB_C_Receptacle_USB2.0_16P"), ("Connector_Generic", "Conn_01x01"), ("Connector_Generic", "Conn_01x02"),
              ("Connector_Generic", "Conn_01x03"), ("Connector_Generic", "Conn_01x06"), ("Connector_Generic", "Conn_01x07"), ("Connector_Generic", "Conn_01x08"), ("Jumper", "SolderJumper_2_Open"),
@@ -77,6 +77,10 @@ P.use(box("TPS3823-33", "U", "Package_TO_SOT_SMD:SOT-23-5", [(
 P.use(box("ICM-42688-P", "U", "Package_LGA:LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y", [(
     [("12", "CS", I), ("13", "SCLK", I), ("14", "SDI", I), ("1", "SDO", O), ("9", "INT2", O), ("4", "INT1", O)],
     [("8", "VDD", W), ("5", "VDDIO", W), ("6,7,11", "GND", W), ("2", "RESV", "no_connect"), ("3", "RESV", "no_connect"), ("10", "RESV", "no_connect")])], 16, "Motion sensor, connected as on V6.1"))
+P.use(box("ADC128S102", "U", "Package_SO:TSSOP-16_4.4x5mm_P0.65mm", [(
+    [("4", "IN0", I), ("5", "IN1", I), ("6", "IN2", I), ("7", "IN3", I), ("8", "IN4", I), ("9", "IN5", I), ("10", "IN6", I), ("11", "IN7", I)],
+    [("2", "VA", W), ("13", "VD", W), ("1", "~{CS}", I), ("16", "SCLK", I), ("14", "DIN", I), ("15", "DOUT", "tri_state"), ("3", "AGND", W), ("12", "DGND", W)])], 16,
+    "ADC, 8 inputs, 12 bit, SPI, 105 C, pins as in the datasheet"))
 P.use(box("BMP390L", "U", "", [(
     [("2", "SCK", I), ("4", "SDI", B), ("5", "SDO", I), ("6", "CSB", I), ("7", "INT", O)], [("10", "VDD", W), ("1", "VDDIO", W), None, None, ("3,8,9", "VSS", W)])], 14, "Pressure sensor"))
 
@@ -135,9 +139,9 @@ def divider(s, x, y, top, out, bottom="GND", rt="100k", rb="11k", c="1n", rt2=No
     s.tag(out, e + 2, y1 + 1)
 
 
-def amplifier(s, x, y, plus, minus, out, wired=None, cf="10n C0G"):
+def amplifier(s, x, y, plus, minus, out, wired=None, cf="10n C0G", raw=None):
     """INA241A2 with a filter against the inductance of the shunt and one to the ADC. The shunt side ends at x - 20, y -+ 4."""
-    a = s.add("INA241A2xD", "INA241A2", x, y, prefix="U", text=((3, -5, "left"), (3, -3.4, "left")))
+    a = s.add("INA241A2xD", "INA241A2", x, y, prefix="U", text=((9, -6, "left"), (9, -4.4, "left")) if raw else ((3, -5, "left"), (3, -3.4, "left")))
     s.net(a, {"6": "+3V3A"})
     s.wire((x - 2, y + 6), (x - 2, y + 8))
     s.wire((x, y + 6), (x, y + 7), (x - 2, y + 7))
@@ -165,8 +169,8 @@ def amplifier(s, x, y, plus, minus, out, wired=None, cf="10n C0G"):
         s.net(rn, {rn.left: minus})
     r = s.h(R, "100R", x + 11, y, fp=R8)
     s.wire((x + 6, y), (x + 8, y))
-    s.join("." + out + "_A", (a, "5"), (r, r.left))
-    s.tag("." + out + "_A", x + 6, y, 1, 0)
+    s.join(raw or "." + out + "_A", (a, "5"), (r, r.left))
+    s.tag(raw or "." + out + "_A", x + 7, y, 0, -1)
     c = s.v(C, "1n C0G", x + 16, y + 4, bottom="GND", fp=C8)
     s.wire((x + 14, y), (x + 18, y))
     s.wire((x + 16, y), (x + 16, y + 1))
@@ -243,7 +247,7 @@ def half_bridge(s, x, y, vbus, phase, pre, ron, roff, sym, shunt=None, isense=No
     # Kelvin connection
     s.wire((x + 2, y + 30), (x + 9, y + 30))
     s.wire((x + 2, y + 37), (x + 7, y + 37), (x + 7, y + 38), (x + 9, y + 38))
-    amplifier(s, x + 29, y + 34, pre + "_SRC", "GND", isense, wired=True, cf="47n")
+    amplifier(s, x + 29, y + 34, pre + "_SRC", "GND", isense, wired=True, cf="47n", raw=isense + "_A" if isense[:2] in ("FP", "SP") else None)
 
 
 def bootstrap(s, x, y, pre, vb, vs, cap):
@@ -491,7 +495,17 @@ for name, title, m in (("pump", "Fuel and oil pump bridge, 28 V bus", "FP"), ("s
     s.text("Fuse check, reads high above 17 V", 232, 154)
     for k, ph in enumerate("UVW"):
         divider(s, 96 + 32 * k, 168, "%s_%s" % (m, ph), "%s_V%s" % (m, ph), rt="33k", rb="2.2k", c="100p C0G")
-    s.text("Phase voltages for ESC mode, 3.3 V = 53 V.\nTo the multiplexer on the sheet analog.", 12, 170)
+        y, pin = 172 + 8 * k, "%s_ADC_%s" % (m, ph)
+        s.h(R, "0R", 228, y, "%s_I%s" % (m, ph), pin, fp=R8)
+        s.h(R, "0R", 265, y, "%s_V%s" % (m, ph), pin, fp=R8, dnp="1")
+        s.h(R, "1k", 300, y, "%s_I%s_A" % (m, ph), m + "_ISUM", fp=R8)
+    s.v(C, "1n C0G", 200, 176, m + "_ISUM", "GND", fp=C8)
+    s.text("Phase voltages for ESC mode, 3.3 V = 53 V", 12, 170)
+    s.text("FOC or ESC: fit only one of the two groups", 214, 162, 2)
+    s.text("FOC: fitted", 220, 167)
+    s.text("ESC: not fitted", 257, 167)
+    s.text("Mean current, for ESC", 287, 167)
+    s.text("The hardware trip sees the currents in both cases.", 214, 195)
 
 # 6 Hardware trip --------------------------------------------------------------------------------------------------
 s = P.sheet("trip", "Hardware trip, works without any code")
@@ -670,18 +684,13 @@ for k, x in ((2, 56), (3, 160), (4, 264)):
 
 # 10 Analog --------------------------------------------------------------------------------------------------------
 s = P.sheet("analog", "Sensors and memory")
-s.text("Slow signals through one multiplexer", 12, 12, 2.5)
-u = s.add("74HC4051", "74HC4051", 44, 34, prefix="U", fp="Package_SO:TSSOP-16_4.4x5mm_P0.65mm", text=((2, -10, "left"), (4, 11, "left")))
-MUX = ("T_STARTER", "T_CONV", "T_PUMP", "THROTTLE_S", "FUEL_P_S", "GND", "MON_12V", "MON_5V")
-s.net(u, dict(zip(("13", "14", "15", "12", "1", "5", "2", "4"), MUX)), 2)
-s.net(u, {"3": "MUX_OUT", "11": "MUX_S0", "10": "MUX_S1", "9": "MUX_S2", "6": "GND", "7": "GND", "8": "GND", "16": "+3V3A"}, 1)
-r = s.h(R, "100R", 24, 60, "MUX_OUT", fp=R8)
-c = s.v(C, "1n C0G", 32, 64, bottom="GND", fp=C8)
-s.wire((27, 60), (34, 60))
-s.wire((32, 60), (32, 61))
-s.join("AN_MUX", (r, r.right), (c, c.top))
-s.tag("AN_MUX", 34, 60)
-s.v(C, "100n", 52, 64, "+3V3A", "GND", fp=C8)
+s.text("Slow signals: ADC with SPI", 12, 12, 2.5)
+u = s.add("ADC128S102", "ADC128S102CIMT", 44, 34, prefix="U")
+SLOW = ("T_STARTER", "T_CONV", "T_PUMP", "THROTTLE_S", "FUEL_P_S", "GND", "MON_12V", "MON_5V")
+s.net(u, dict(zip(("4", "5", "6", "7", "8", "9", "10", "11"), SLOW)), 2)
+s.net(u, {"2": "+3V3A", "13": "+3V3A", "1": "ADC_CS", "16": "SPI2_SCK", "14": "SPI2_MOSI", "15": "SPI2_MISO", "3": "GND", "12": "GND"}, 2)
+s.bank(20, 62, [(C, "1u 25V", C8), (C, "100n", C8), (C, "100n", C8)], "+3V3A", step=11)
+s.v(R, "10k", 64, 62, "+3V3", "ADC_CS", fp=R8)
 
 
 def ntc(s, x, y, net, place):
@@ -773,11 +782,6 @@ s.text("Spare SPI", 12, 160, 2.5)
 j = s.add("Conn_01x06", "SPI2", 26, 174, prefix="J", fp="Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical", text=((-2, -7, "left"), (-2, 10, "left")))
 s.net(j, {"1": "+3V3", "2": "GND", "3": "SPI2_SCK", "4": "SPI2_MOSI", "5": "SPI2_MISO", "6": "SPI2_CS"}, 3)
 s.v(R, "10k", 56, 174, "+3V3", "SPI2_CS", fp=R8)
-s.text("Phase voltages of pump and separator, for ESC mode", 226, 156, 2.5)
-u = s.add("74HC4051", "74HC4051", 262, 174, prefix="U", fp="Package_SO:TSSOP-16_4.4x5mm_P0.65mm", text=((2, -10, "left"), (4, 11, "left")))
-s.net(u, dict(zip(("13", "14", "15", "12", "1", "5", "2", "4"), ("FP_VU", "FP_VV", "FP_VW", "GND", "SP_VU", "SP_VV", "SP_VW", "GND"))), 2)
-s.net(u, {"3": "V_MUX", "11": "VMUX_S0", "10": "VMUX_S1", "9": "VMUX_S2", "6": "GND", "7": "GND", "8": "GND", "16": "+3V3A"}, 1)
-s.v(C, "100n", 296, 176, "+3V3A", "GND", fp=C8)
 
 # 11 Outputs and CAN -----------------------------------------------------------------------------------------------
 s = P.sheet("io", "Fuel valve, igniter, CAN, connector to the aircraft")
@@ -958,7 +962,7 @@ ORDER = {
     "IPT067N20NM6": "IPT067N20NM6ATMA1", "SI7469DP": "SI7469DP-T1-GE3", "TPH1R306PL": "TPH1R306PL,L1Q: compare the package outline with the footprint",
     "FD6288Q": "Fortior FD6288Q, QFN-24", "INA241A2": "INA241A2IDR", "LMV339": "LMV339IDR", "LM5060": "LM5060MMX/NOPB", "TPS3823-33": "TPS3823-33QDBVRQ1, 125 C",
     "ESP32-S3-WROOM-1-N16R2": "85 C. ESP32-S3-WROOM-1-N16R8 only if the air at the module stays below 65 C", "AP2112K-3.3": "AP2112K-3.3TRG1",
-    "24C256": "Type for 125 C, 3.3 V", "74HC4051": "74HC4051PW, 125 C", "BC846B": "65 V", "MBR0540": "40 V, 0.5 A, SOD-123", "US1D": "200 V, 1 A, fast. Not US1A or US1B", "SS110": "100 V, 1 A",
+    "24C256": "Type for 125 C, 3.3 V", "ADC128S102CIMT": "ADC128S102CIMT/NOPB, TSSOP-16, 105 C", "BC846B": "65 V", "MBR0540": "40 V, 0.5 A, SOD-123", "US1D": "200 V, 1 A, fast. Not US1A or US1B", "SS110": "100 V, 1 A",
     "SMDJ30A": "Unidirectional, 3 kW. Not SMDJ33A", "SMDJ120A": "Unidirectional, 3 kW",
     "1m 3W": "Metal element, 1 %, 3 W or more, low inductance, for example Bourns CSS2H-2512R-1L00F", "2m 3W": "Metal element, 1 %, 3 W or more, low inductance",
     "47R 3W": "Pulse proof, 1 J in 0.5 s", "2.2R 1W": "Pulse proof, 13 A peak for some microseconds", "4.7R 1W": "Not fitted at first",

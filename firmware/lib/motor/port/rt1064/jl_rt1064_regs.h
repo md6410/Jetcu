@@ -68,11 +68,6 @@ typedef struct {
 typedef struct { jl_rt_tmr_ch CH[4]; } jl_rt_tmr;
 #define JL_RT_TMR(n) JL_RT_AT(jl_rt_tmr, 0x401DC000u + 0x4000u * ((n) - 1u))
 
-/* ---------------------------------------------------------------- GPIO, 12 */
-#define JL_RT_GPIO(n) ((n) == 5u ? 0x400C0000u : 0x401B8000u + 0x4000u * ((n) - 1u))
-#define JL_RT_GPIO_SET(n) JL_RT_AT(uint32_t, JL_RT_GPIO(n) + 0x84u)
-#define JL_RT_GPIO_CLEAR(n) JL_RT_AT(uint32_t, JL_RT_GPIO(n) + 0x88u)
-
 /* ------------------------------------------------------------------ others */
 #define JL_RT_CCGR(n) JL_RT_AT(uint32_t, 0x400FC068u + 4u * (n))
 #define JL_RT_NVIC_ISER(irq) JL_RT_AT(uint32_t, 0xE000E100u + 4u * ((irq) / 32u))

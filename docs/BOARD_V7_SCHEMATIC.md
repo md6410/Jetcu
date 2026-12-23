@@ -14,7 +14,7 @@ Close the open points below before ordering a board.
 | trip | 16 comparators and their limits |
 | supply | 12 V, 5 V, 3.3 V, always-on 3.3 V, analog 3.3 V |
 | mcu_power, mcu_io | RT1064. The signals come from [`pins.csv`](../hardware/v7/pins.csv) |
-| analog | Multiplexer for the phase voltages of pump and separator, temperatures, thermocouple, pressures, motion sensor, memory |
+| analog | ADC for the slow signals, temperatures, thermocouple, pressures, motion sensor, memory |
 | io | Fuel valve, igniter, CAN, aircraft connector |
 | esp32 | ESP32-S3 with its own current limit, CAN transceiver and USB |
 
@@ -25,7 +25,7 @@ Altium or is continued by hand in KiCad, the script is retired.
 
 | Check | Result |
 |---|---|
-| `python3 tests/check_schematic.py`: netlist read by KiCad against the intended connections and `pins.csv` | 844 parts, 2371 pins, no difference |
+| `python3 tests/check_schematic.py`: netlist read by KiCad against the intended connections and `pins.csv` | 863 parts, 2390 pins, no difference |
 | Electrical rules check of KiCad 7.0.11, run in the program | 0 errors, 0 warnings |
 | The same check on damaged copies of the drawing (wires removed, signals exchanged) | 24 of 24 found |
 | `python3 tests/check_margins.py`: limits recalculated from the values in the schematic, worst case | 0 problems |
@@ -39,7 +39,7 @@ They find wrong connections and wrong values of the limits. They do not find a w
 | TPSM63603RDHR, 3 pieces | 12 V, 5 V and 3.3 V. The module of V6.1, here the adjustable version for all three |
 | LM5060 | Drives the main switch, opens above 33.9 V without the processor |
 | LMV339, 4 pieces | The 16 comparators |
-| 74HC4051, 2 pieces | Slow signals, phase voltages of pump and separator |
+| ADC128S102 | Slow signals. Replaces the multiplexer of the earlier drafts |
 | TPS3823-33 | Reset at 2.93 V and by the watchdog. Replaces two chips of V6.1 |
 | MAX31856 | Thermocouple with cold junction and broken wire detection |
 | MAX31865 | Inlet air: low resistance sensor, two or three wires. 1 kΩ 0.1 % reference |

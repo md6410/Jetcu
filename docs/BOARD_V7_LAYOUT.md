@@ -3,7 +3,7 @@
 For the owner, who draws the board. Schematic: [`hardware/v7/jetcu_v7.pdf`](../hardware/v7/jetcu_v7.pdf). Parts and what to buy: [`hardware/v7/bom.csv`](../hardware/v7/bom.csv).
 The numbers are engineering estimates, not measured on a board.
 
-**Into Altium:** File > Import Wizard > KiCad, project `hardware/v7/kicad/jetcu_v7.kicad_pro`. This was not tried here. Afterwards compare the number of parts (844) and nets
+**Into Altium:** File > Import Wizard > KiCad, project `hardware/v7/kicad/jetcu_v7.kicad_pro`. This was not tried here. Afterwards compare the number of parts (863) and nets
 (433) with [`intended_nets.csv`](../hardware/v7/kicad/intended_nets.csv). Take the footprints from V6.1 wherever the part is the same, they are proven.
 
 ## Before placing
@@ -68,8 +68,10 @@ All parts with a large loss (IPT067N20NM6, TPH1R306PL, inductors, 2512 shunts) b
 ## Phase voltages
 
 - The upper resistor (33 kΩ, 49.9 kΩ) at the bridge. Then the line carries only a few volts.
-- The 2.2 kΩ and the 100 pF at the multiplexer U1006, for the starter at the processor. U1006 within 20 mm of ball `J13`, `V_MUX` short and away from PWM lines.
-- The select lines `VMUX_S0` to `S2` may be exchanged among each other or with other free pins of the same port, if that makes the layout easier. Tell the firmware.
+- The 2.2 kΩ and the 100 pF at the processor.
+- The two 0 Ω places of a phase directly side by side, close to the ball, with one pad in common if possible: no open stub on the line, and only one can be fitted.
+- The three 1 kΩ of `FP_ISUM` and `SP_ISUM` at the amplifiers, the 1 nF at the processor.
+- ADC128S102 near the processor on the quiet side, 1 µF and 100 nF within 10 mm.
 
 ## Supplies and processor
 

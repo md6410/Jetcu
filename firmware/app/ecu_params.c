@@ -22,8 +22,9 @@ typedef struct { const char *key, *unit, *choices; size_t at; float standard, mi
 	NUM("avoid.low_" #n, "rpm", engine.avoid[n].low, 0, 0, 300000, 0), \
 	NUM("avoid.high_" #n, "rpm", engine.avoid[n].high, 0, 0, 300000, 0)
 
-#define MOTOR(m, name, sixstep, pp, r_, l_, flux_, j_, imax, ibr, itrip, vmax, rpm_, istart, oacc, orpm, acc, pwm) \
-	ONE(name ".mode", "FOC|Six-step (ESC)|FOC, ESC if it fails", 3, motor[m].mode, sixstep, S), \
+/* Pump and separator: the resistors on board V7 choose the currents (FOC) or the voltages (ESC) */
+#define MOTOR(m, name, modes, mode_count, sixstep, pp, r_, l_, flux_, j_, imax, ibr, itrip, vmax, rpm_, istart, oacc, orpm, acc, pwm) \
+	ONE(name ".mode", modes, mode_count, motor[m].mode, sixstep, S), \
 	INT(name ".pole_pairs", "", motor[m].pole_pairs, pp, 1, 50, S), \
 	NUM(name ".r", "ohm", motor[m].r, r_, 0, 10, S), \
 	NUM(name ".ld", "H", motor[m].ld, l_, 0, 0.1f, S), \
@@ -141,14 +142,14 @@ static const entry table[] = {
 	NUM("vibration.band_min", "mm/s", vibe.band_min_mms, 3, 0.1f, 200, A),
 	NUM("vibration.band_margin", "1", vibe.band_margin, 0.01f, 0, 0.1f, A),
 
-	MOTOR(0, "starter", 2, 1, 0.05f, 30e-6f, 0.002f, 2e-5f, 40, 0, 60, 60, 40000, 25, 5000, 2000, 20000, 20),
-	MOTOR(1, "pump", 2, 4, 0.05f, 30e-6f, 0.001f, 1e-6f, 15, 5, 30, 33, 30000, 8, 20000, 2500, 100000, 40),
+	MOTOR(0, "starter", "FOC|Six-step (ESC)|FOC, ESC if it fails", 3, 2, 1, 0.05f, 30e-6f, 0.002f, 2e-5f, 40, 0, 60, 60, 40000, 25, 5000, 2000, 20000, 20),
+	MOTOR(1, "pump", "FOC|Six-step (ESC)", 2, 0, 4, 0.05f, 30e-6f, 0.001f, 1e-6f, 15, 5, 30, 33, 30000, 8, 20000, 2500, 100000, 40),
 	NUM("pump.curve_0", "1", pump_curve[0], 0, 0, 1, S), NUM("pump.curve_25", "1", pump_curve[1], 0.25f, 0, 1, S),
 	NUM("pump.curve_50", "1", pump_curve[2], 0.5f, 0, 1, S), NUM("pump.curve_75", "1", pump_curve[3], 0.75f, 0, 1, S),
 	NUM("pump.curve_100", "1", pump_curve[4], 1, 0, 1, S),
 	NUM("pump.full_rpm", "rpm", pump_rpm_max, 25000, 100, 200000, S),
 	NUM("pump.full_flow", "ml/min", pump_ml_min, 600, 0, 20000, 0),
-	MOTOR(2, "separator", 2, 4, 0.05f, 30e-6f, 0.001f, 2e-6f, 15, 5, 30, 33, 30000, 8, 20000, 2500, 50000, 40),
+	MOTOR(2, "separator", "FOC|Six-step (ESC)", 2, 0, 4, 0.05f, 30e-6f, 0.001f, 2e-6f, 15, 5, 30, 33, 30000, 8, 20000, 2500, 50000, 40),
 
 	NUM("power.out_v", "V", out_v, 28, 5, 60, S), NUM("power.out_i_max", "A", out_i_max, 25, 0.5f, 60, S),
 	NUM("power.out_i_reverse", "A", out_i_reverse, 5, 0, 30, S | A),

@@ -98,7 +98,7 @@ export const PARAMS = {
   'vibration.band_min': ['کمترین لرزش تشدید', '', 'Weakest resonance', ''],
   'vibration.band_margin': ['حاشیه‌ی بازه', 'نسبت به دور کامل.', 'Range margin', 'As a part of full speed.'],
 
-  'motor.mode': ['روش راه‌اندازی', 'FOC بی‌صداتر و پربازده‌تر است. شش‌پله‌ای مثل ESC معمولی کار می‌کند. در حالت سوم موتور با FOC کار می‌کند و اگر FOC به مشکل بخورد، خودکار تا توقف بعدی با ESC ادامه می‌دهد.', 'Drive mode', 'FOC is quieter and more efficient. Six-step works like a common ESC. The third choice drives with FOC and, if that fails, goes on in six-step until the motor is stopped.'],
+  'motor.mode': ['روش راه‌اندازی', 'FOC بی‌صداتر و پربازده‌تر است. شش‌پله‌ای مثل ESC معمولی کار می‌کند. برای پمپ و جداکننده باید با مقاومت‌های روی برد یکی باشد. استارتر می‌تواند هنگام مشکل FOC خودکار به ESC برود.', 'Drive mode', 'FOC is quieter and more efficient. Six-step works like a common ESC. For pump and separator this has to match the resistors on the board. The starter can change to six-step by itself if FOC fails.'],
   'motor.pole_pairs': ['جفت‌قطب', 'تعداد آهن‌رباها تقسیم بر دو.', 'Pole pairs', 'Number of magnets divided by two.'],
   'motor.r': ['مقاومت هر فاز', 'با شناسایی خودکار اندازه گرفته می‌شود.', 'Phase resistance', 'Measured by the identification.'],
   'motor.ld': ['اندوکتانس d', '', 'Inductance d', ''],
@@ -319,6 +319,7 @@ export const SENTENCES = {
   'rpm_max is too fast for the control rate': 'این دور زیاد است؛ فرکانس PWM را بیشتر کنید',
   'rpm_max': 'بیشترین دور موتور درست نیست',
   'separator values missing': 'مقدارهای جداکننده خالی است',
+  'this output is fitted for six-step only, FOC needs the currents of the phases': 'مقاومت‌های این خروجی برای ESC نصب شده‌اند. FOC جریان هر سه فاز را لازم دارد',
   'six-step needs the phase voltages, which this output does not measure': 'روش شش‌پله‌ای ولتاژ فازها را لازم دارد که این خروجی اندازه نمی‌گیرد',
   'speed band: low must be below high': 'بازه‌ی ممنوع: شروع باید کمتر از پایان باشد',
   'speed bands overlap': 'بازه‌های ممنوع روی هم افتاده‌اند',

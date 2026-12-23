@@ -4,7 +4,7 @@ Draft 3 of the schematic, checked for voltage, current, temperature, noise, faul
 Nothing was simulated in SPICE, measured or built.**
 
 The limits set by resistors are recalculated from the schematic at every test run: `python3 tests/check_margins.py` (resistors 1 % plus temperature, supply,
-comparator and amplifier errors, all at their worst together). It finds 0 problems in draft 3. The same script reports the faults 1, 2, 3 and 5 below in draft 1.
+comparator and amplifier errors, all at their worst together). It finds 0 problems in draft 5. The same script reports the faults 1, 2, 3 and 5 below in draft 1.
 
 ## Faults found in draft 1, all corrected
 
@@ -30,7 +30,7 @@ what was left out. So every connected ball of the V6.1 processor and every part 
 
 | V6.1 | V7 |
 |---|---|
-| Phase voltages of all three motors, with comparators in the processor | Starter was there. **Pump and separator were missing, added in draft 3** |
+| Phase voltages of all three motors, with comparators in the processor | Starter was there. **Pump and separator were missing, added in draft 3.** Since draft 5 resistors choose currents or voltages, without a multiplexer |
 | Starter filter 1 nF (V7 draft 2) | Too slow for ESC at small duty (2.2 µs). Now 100 pF, 0.2 µs |
 | One supply current per pair of motors, 10 mΩ | Three phase currents per motor |
 | Exhaust gas and inlet temperature, both from millivolt amplifiers (gain 83 and 285) | Exhaust gas: MAX31856. **Inlet: a low resistance sensor (owner), so a MAX31865 replaces the NTC input of the earlier drafts** |
@@ -38,9 +38,9 @@ what was left out. So every connected ball of the V6.1 processor and every part 
 | Fuel valve, igniter, four fuse checks, power good signals | There |
 | Power monitor ACS37800, motion sensor, EEPROM, programming connector with serial loader, both crystals | There |
 | Converter with two bridges in parallel | Two phases, each with its own current measurement |
-| Spare PWM outputs without a connection | Not used. Three of these pins now select the phase voltage |
+| Spare PWM outputs without a connection | Not used. Free |
 
-Also checked in draft 3: 0 errors and 0 warnings in the electrical rules check of KiCad, 24 of 24 damaged copies found.
+Also checked in draft 5: 0 errors and 0 warnings in the electrical rules check of KiCad, 24 of 24 damaged copies found.
 
 **A useful extra:** with the bridge off, a motor wire must read 0 V. If it reads the supply, a high side MOSFET is shorted. The firmware can check this before every start.
 

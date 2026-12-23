@@ -12,8 +12,6 @@ typedef struct {
 	uint16_t mask;
 	bool high_sample, forced;
 	uint16_t aux;
-	bool mux;                        /* its phase voltages come through the multiplexer */
-	uint8_t want, shown;             /* phase to be measured next, phase that was measured */
 	float ticks_per_s;
 } channel;
 
@@ -39,11 +37,13 @@ jl_motor_board jl_rt1064_board(const jl_rt1064_motor *hw)
 	b.dead_time = 2.0e-9f * (float)((uint32_t)hw->dead_ns + hw->driver_dead_ns);
 	b.min_low = 1.0e-9f * (float)hw->sense_settle_ns;
 	b.sense_i_max = jl_min(hw->zero_count, 4095.0f - hw->zero_count) * jl_abs(hw->amps_per_count);
-	b.has_phase_v = false;
+	b.has_phase_v = b.only_sum_i = false;
 	for (k = 0; k < hw->segments; k++)
-		if (hw->adc1[k].role == JL_ADC_VU || hw->adc2[k].role == JL_ADC_VU ||
-		    hw->adc1[k].role == JL_ADC_VMUX || hw->adc2[k].role == JL_ADC_VMUX)
+		if (hw->adc1[k].role == JL_ADC_VU || hw->adc2[k].role == JL_ADC_VU)
 			b.has_phase_v = true;
+	for (k = 0; k < hw->segments; k++)
+		if (hw->adc1[k].role == JL_ADC_ISUM || hw->adc2[k].role == JL_ADC_ISUM)
+			b.only_sum_i = true;
 	return b;
 }
 
@@ -76,13 +76,14 @@ const char *jl_rt1064_check(const jl_rt1064_motor *hw, int count, uint32_t ipg_h
 				return "ADC channel";
 			have |= 1u << h->adc1[k].role | 1u << h->adc2[k].role;
 		}
-		if ((have & 0x0Eu) != 0x0Eu)
+		if (have & 1u << JL_ADC_ISUM) {
+			if ((have & 0x0Eu) || (have & 0xE0u) != 0xE0u)
+				return "with the sum of the currents: three phase voltages and no phase current";
+		} else if ((have & 0x0Eu) != 0x0Eu) {
 			return "three phase currents are needed";
+		}
 		if (!(have & 1u << JL_ADC_VBUS) && !h->shared_vbus)
 			return "no supply voltage";
-		if ((have & 1u << JL_ADC_VMUX) && (h->mux_gpio < 1 || h->mux_gpio > 5 || h->mux_shift > 29 ||
-		    (h->mux_code[0] | h->mux_code[1] | h->mux_code[2]) > 7))
-			return "multiplexer";
 	}
 	return 0;
 }
@@ -175,7 +176,7 @@ static void pwm_setup(channel *c, uint32_t ipg_hz, int16_t shift)
 bool jl_rt1064_start(const jl_rt1064_motor *hw, jl_motor *const *motors, int count, uint32_t ipg_hz,
 	uint8_t irq_priority)
 {
-	int n, k;
+	int n;
 
 	if (jl_rt1064_check(hw, count, ipg_hz))
 		return false;
@@ -202,9 +203,6 @@ bool jl_rt1064_start(const jl_rt1064_motor *hw, jl_motor *const *motors, int cou
 		c->lead = (int16_t)clocks(hw[n].sample_lead_ns, ipg_hz);
 		c->ticks_per_s = (float)ipg_hz;
 		c->out.commutate_in = -1.0f;
-		for (k = 0; k < hw[n].segments; k++)
-			if (hw[n].adc1[k].role == JL_ADC_VMUX || hw[n].adc2[k].role == JL_ADC_VMUX)
-				c->mux = true;
 		pwm_setup(c, ipg_hz, (int16_t)(c->half / 2 * n));
 		etc_setup(&hw[n]);
 		jl_rt1064_xbar(XBAR_IN_PWM_TRIG(hw[n].pwm, 3u), XBAR_OUT_ADC_ETC_TRIG(hw[n].trigger));
@@ -225,6 +223,7 @@ bool jl_rt1064_start(const jl_rt1064_motor *hw, jl_motor *const *motors, int cou
 		JL_RT_PWM(hw[n].pwm)->MCTRL = PWM_MCTRL_RUN(15u) | PWM_MCTRL_LDOK(15u);
 	for (n = 0; n < count; n++) {
 		volatile jl_rt_pwm *p = JL_RT_PWM(hw[n].pwm);
+		int k;
 		uint32_t wait = 100000u;
 #ifndef JL_RT_FAKE
 		while ((p->MCTRL & 15u) && --wait)   /* first values taken over */
@@ -312,55 +311,19 @@ JL_FAST static void write_output(channel *c)
 	p->MCTRL = PWM_MCTRL_RUN(15u) | PWM_MCTRL_LDOK(15u);
 }
 
-/* Shows the wanted phase of a motor at the common output of the multiplexer. */
-JL_FAST static void show(channel *c)
-{
-	const jl_rt1064_motor *h = c->hw;
-
-	c->shown = c->want;
-	*JL_RT_GPIO_CLEAR(h->mux_gpio) = 7u << h->mux_shift;
-	*JL_RT_GPIO_SET(h->mux_gpio) = (uint32_t)h->mux_code[c->want] << h->mux_shift;
-}
-
-/* The next motor in six-step that shares the multiplexer with c, or c itself. */
-JL_FAST static channel *next_on_mux(channel *c)
-{
-	int n, at = (int)(c - ch);
-
-	for (n = 1; n < channels; n++) {
-		channel *o = &ch[(at + n) % channels];
-		if (o->mux && o->out.sample_high && o->hw->mux_gpio == c->hw->mux_gpio && o->hw->mux_shift == c->hw->mux_shift)
-			return o;
-	}
-	return c;
-}
-
-/* The phase that will be free when this motor is sampled again. */
-JL_FAST static uint8_t free_phase(const channel *c)
-{
-	const jl_motor_output *o = &c->out;
-	const jl_leg *leg = o->commutate_in >= 0.0f && o->commutate_in < c->motor->board.dt ? o->next : o->leg;
-
-	return leg[0] == JL_LEG_OFF ? 0 : (leg[1] == JL_LEG_OFF ? 1 : 2);
-}
-
 JL_FAST static void run_channel(channel *c)
 {
 	const jl_rt1064_motor *h = c->hw;
 	volatile jl_rt_etc *e = JL_RT_ETC;
 	volatile jl_rt_pwm *p = JL_RT_PWM(h->pwm);
 	jl_motor_sample s;
-	float v[JL_ADC_VMUX + 1];
+	float v[JL_ADC_ISUM + 1];
 	int k;
 	uint16_t status;
-	uint8_t shown = c->shown;
-	channel *other = c;
-
-	if (c->mux && (other = next_on_mux(c)) != c)
-		show(other);                 /* at once, its sample comes soon */
 
 	v[JL_ADC_VBUS] = 0.0f;
 	v[JL_ADC_VU] = v[JL_ADC_VV] = v[JL_ADC_VW] = 0.0f;
+	v[JL_ADC_IU] = v[JL_ADC_IV] = v[JL_ADC_IW] = 0.0f;
 	for (k = 0; k < h->segments; k += 2) {       /* one read brings two results */
 		uint32_t a = e->TRIG[h->trigger].RESULT[k / 2], b = e->TRIG[h->trigger + 4].RESULT[k / 2];
 		v[h->adc1[k].role] = (float)(a & 0xFFFu);
@@ -383,20 +346,14 @@ JL_FAST static void run_channel(channel *c)
 		s.i[k] = (v[JL_ADC_IU + k] - h->zero_count) * h->amps_per_count;
 		s.v[k] = v[JL_ADC_VU + k] * h->volts_per_count_phase;
 	}
+	if (c->motor->board.only_sum_i)  /* belongs to the phase whose low side is on, six-step takes that one */
+		s.i[0] = s.i[1] = s.i[2] = 3.0f * (v[JL_ADC_ISUM] - h->zero_count) * h->amps_per_count;
 	s.vbus = h->shared_vbus ? *h->shared_vbus : v[JL_ADC_VBUS] * h->volts_per_count_bus;
-	if (c->mux)                      /* half the supply says nothing about the rotor */
-		for (k = 0; k < 3; k++)
-			s.v[k] = k == shown ? v[JL_ADC_VMUX] * h->volts_per_count_phase : 0.5f * s.vbus;
 
 	status = p->FSTS;
 	s.hw_trip = (status & h->faults) != 0;
 	jl_motor_step(c->motor, &s, &c->out);
 	write_output(c);
-	if (c->mux) {
-		c->want = free_phase(c);
-		if (other == c)
-			show(c);
-	}
 
 	/* After a trip the outputs stay off by hardware until the motor is stopped and
 	 * its fault cleared, and the trip input is good again. */

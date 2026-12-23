@@ -56,7 +56,8 @@ def check(pins, pads):
     fn = {p["signal"]: p["function"] for p in pins}
     # Any two phases of a motor must be measurable at the same moment, one on each converter.
     for m in ("ST", "FP", "SP"):
-        on = [("1" in fn.get("%s_I%s" % (m, x), "").split("_")[0], "2" in fn.get("%s_I%s" % (m, x), "").split("_")[0]) for x in "UVW"]
+        name = lambda x: ("ST_I%s" % x) if m == "ST" else "%s_ADC_%s" % (m, x)
+        on = [("1" in fn.get(name(x), "").split("_")[0], "2" in fn.get(name(x), "").split("_")[0]) for x in "UVW"]
         for a, b in ((0, 1), (1, 2), (0, 2)):
             if not ((on[a][0] and on[b][1]) or (on[a][1] and on[b][0])):
                 err.append("%s: phases %s and %s cannot be sampled together" % (m, "UVW"[a], "UVW"[b]))

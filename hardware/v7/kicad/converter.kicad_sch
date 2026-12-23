@@ -6,7 +6,7 @@
   (title_block
     (title "Two-phase converter, 100 V to 28 V")
     (date "2026-12-23")
-    (rev "V7 draft 4")
+    (rev "V7 draft 5")
     (company "Jetcu")
     (comment 1 "Not built, not tested. See docs/BOARD_V7_SCHEMATIC.md"))
   (lib_symbols

@@ -30,7 +30,7 @@ static void remember(ecu_app *a, int code)
 void ecu_apply(ecu_app *a)
 {
 	ecu_settings *s = &a->edit;
-	static const jl_motor_board board = { 25e-6f, 25e-6f, 0.6e-6f, 1.5e-6f, 82.0f, true };
+	static const jl_motor_board board = { 25e-6f, 25e-6f, 0.6e-6f, 1.5e-6f, 82.0f, true, false };
 	const char *error;
 	int i, motor = 0;
 
