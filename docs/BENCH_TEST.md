@@ -66,7 +66,7 @@ Do not feed 3.3 V into the board from outside: the always-on part of the process
 | `TP711`, `TP708` | 3.21 to 3.44 V at `TP708`, about 3.3 V at `TP711` | Outside | |
 | `TP710` | About 1.1 V | | |
 | `TP706` +12V | 0 V | Anything else | |
-| Load `firmware/board/v7/build/jetcu_v7.hex` at `J801` (loader and program) | The programmer finds the RT1064 | | |
+| Load `firmware/board/v7/build/jetcu_v7.hex` at `J801` (loader and program). With Keil: target `Loader`, then `Jetcu V7` | The programmer finds the RT1064 | | |
 | LED RUN `D704` | A short flash once a second: alive, start not possible | Dark | |
 
 ## Step 3: Processor and ESP32

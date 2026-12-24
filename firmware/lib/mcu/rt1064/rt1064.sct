@@ -1,0 +1,89 @@
+#!armclang --target=arm-arm-none-eabi -mcpu=cortex-m7 -E -x c
+/*
+ * Memory of the RT1064 for the linker of Keil (Arm Compiler 6). It is all three scripts for
+ * the GNU linker in one: nothing defined = rt1064.ld, JL_LOADER = rt1064_loader.ld,
+ * JL_SLOT = rt1064_slot.ld. Options of the linker:
+ *
+ *   --entry=Reset_Handler --no_scanlib --datacompressor=off --predefine="-DJL_SLOT"
+ *   --keep=*(.vectors), and for each of the other parts that nothing in the program names
+ *
+ * and of the compiler: -nostdlib -nostdlibinc -fno-builtin. See firmware/board/v7/keil/.
+ * jl_rt_start.c does the copying, with the names of the regions. All addresses are fixed: if
+ * something does not fit, the linker says so.
+ */
+#if defined(JL_LOADER)
+#define FLASH 0x70000000
+#define FLASH_SIZE 0x10000
+#define TABLE 0x70002000
+#define CODE 0x70002400
+#elif defined(JL_SLOT)
+#define FLASH 0x70020000
+#define FLASH_SIZE 0x100000
+#define TABLE 0x70020400
+#define CODE 0x70020800
+#else
+#define FLASH 0x70000000
+#define FLASH_SIZE 0x400000
+#define TABLE 0x70002000
+#define CODE 0x70002400
+#endif
+
+FLASH_ALL FLASH FLASH_SIZE {
+#ifdef JL_SLOT
+	HEAD FLASH FIXED 0x400 {
+		* (.image_head, +FIRST)
+	}
+#else
+	BOOT FLASH FIXED 0x1000 {
+		* (.boot_flash, +FIRST)
+	}
+	BOOT_TABLE 0x70001000 FIXED 0x1000 {
+		* (.boot_table, +FIRST)
+		* (.boot_data)
+	}
+#endif
+	VECTORS TABLE FIXED 0x400 {
+		* (.vectors, +FIRST)
+	}
+	TEXT CODE FIXED {
+		.ANY (+RO)
+	}
+
+	; runs without waiting for the flash. The start-up writes the vectors
+	VECTORS_RAM 0x00000000 EMPTY 0x400 {
+	}
+	FAST 0x00000400 0x1FC00 {
+		jl_motor*.o (+RO)
+		jl_ident*.o (+RO)
+		jl_sixstep*.o (+RO)
+		jl_rt_uart*.o (+RO)
+		jl_rt_can*.o (+RO)
+		jl_rt_flash*.o (+RO)
+		jl_rt_system*.o (+RO)
+	}
+
+	; the stack is below the data: if it grows too large that is a fault, not damaged data
+	STACK 0x20000000 EMPTY 0x4000 {
+	}
+	DATA 0x20004000 0x800 {
+		.ANY (+RW)
+	}
+	ZERO 0x20004800 0x1B7C0 {
+		.ANY (+ZI)
+	}
+	; the last crash, at the same place in the loader and the program
+	CRASH 0x2001FFC0 UNINIT 0x40 {
+		* (.bss.jl_noinit)
+	}
+	SLOW 0x20200000 0xC0000 {
+		* (.bss.jl_slow)
+	}
+}
+
+#ifdef JL_LOADER
+JOURNAL_ALL 0x70010000 0x2000 {
+	JOURNAL 0x70010000 FIXED 0x2000 {
+		* (.journal)
+	}
+}
+#endif

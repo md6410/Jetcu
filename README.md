@@ -29,9 +29,9 @@ should also run simpler engines, with the parts they do not have switched off.
 | `firmware/lib/` | [Library](firmware/lib/README.md) for other projects too: motor control (FOC and ESC), protocols, settings, vibration |
 | `firmware/core/` | [Engine logic](firmware/core/README.md): start, cooling, limits, faults, fuel |
 | `firmware/app/` | [ECU program](firmware/app/README.md) without hardware access, and a simulated engine |
-| `firmware/board/v7/` | [Program for board V7](firmware/board/v7/README.md): pins, power, motors, sensors. Builds the file for the RT1064 |
+| `firmware/board/v7/` | [Program for board V7](firmware/board/v7/README.md): pins, power, motors, sensors. Makefile, and Keil project `keil/jetcu_v7.uvprojx` |
 | `station/` | [Web station](station/README.md) for the ESP32-S3 |
-| `tests/` | `run_host_tests.sh`, `run_station_tests.sh`, `run_target_tests.sh`, `run_board_tests.sh`: the finished program on a simulated board, and `run_esp32_tests.sh`: the station program in an emulator |
+| `tests/` | `run_host_tests.sh`, `run_station_tests.sh`, `run_target_tests.sh`, `run_board_tests.sh`: the finished program on a simulated board, `run_esp32_tests.sh`: the station program in an emulator, and `run_keil_tests.sh`: the Keil project without Keil |
 | `hardware/JetcuV6.1/` | Altium project: schematics and PCB |
 | `hardware/netlist/` | Parts and nets as text, made by `tools/altium_extract.py`, readable without Altium |
 | `docs/REVIEW.md` | Review of the firmware and hardware, by severity |
@@ -51,6 +51,8 @@ camera, magnetometer and others), LPC1768 and LPC4078 support, the CANopen examp
 successful build used none of them.
 
 ## Building
+
+Board V7: [`firmware/board/v7/README.md`](firmware/board/v7/README.md). Board V6.1:
 
 Open `firmware/Keil/FramwareV1.0.uvprojx` in Keil µVision 5 and select `EVK_RT1064`. The last recorded build used
 MDK 5.40 with Arm Compiler 6.22 and these packs:

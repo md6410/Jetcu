@@ -14,6 +14,7 @@ core="firmware/core/jetcu_engine.c firmware/core/jetcu_profile.c firmware/core/p
 echo "== pin assignment of board V7"
 python3 tests/check_pins.py
 python3 firmware/board/v7/make_pins.py --check
+python3 firmware/board/v7/keil/make_project.py --check
 echo "== schematic of board V7"
 python3 tests/check_schematic.py
 echo "== worst-case limits of board V7"

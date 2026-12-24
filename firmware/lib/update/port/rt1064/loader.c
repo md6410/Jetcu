@@ -8,6 +8,11 @@
 
 void jl_rt_tick_hook(void) { }
 
+/* The journal as a programmer writes it together with the loader: empty. What it said before
+ * belongs to the programs before. 8 KB of 0xFF */
+#define E4(x) x, x, x, x
+__attribute__((section(".journal"), used)) static const uint64_t journal[1024] = { E4(E4(E4(E4(E4(0xFFFFFFFFFFFFFFFFu))))) };
+
 int main(void)
 {
 	jl_update_flash f = jl_update_rt1064(0);

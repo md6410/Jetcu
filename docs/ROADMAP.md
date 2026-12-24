@@ -53,6 +53,7 @@ Done on the PC: [library](../firmware/lib/README.md), [ECU program](../firmware/
 4. ESP32 program: done and tried in Espressif's emulator together with the ECU program, see [`station/`](../station/README.md). Next: Wi-Fi,
    range and heat on a real module, a development board with the same module is enough.
    The program of the RT1064 can be changed from the Station page too: done, tried on the simulated board.
+   Keil project for it: done, tried with clang and on the simulated board, [not in Keil itself](../firmware/board/v7/README.md#with-keil).
 5. TJ100 CAN messages are those of the V6.1 program. Open: meaning of register 45 ("Yr") and of the bits in 70 and 71, real
    serial numbers. And a try with a real Swiwin ECU.
 

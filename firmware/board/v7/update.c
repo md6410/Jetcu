@@ -9,7 +9,7 @@
 #define GOOD_AFTER_MS 10000u         /* it runs for so long and has heard the station: keep it */
 #define BAD_AFTER_MS 60000u          /* nothing heard: start again. After three times the old one comes back */
 
-static uint8_t buffer[512u * 1024u] __attribute__((section(".slow")));
+static uint8_t buffer[512u * 1024u] JL_RT_SLOW;
 static jl_update_flash flash;
 static char before[sizeof ((jl_image *)0)->version];
 

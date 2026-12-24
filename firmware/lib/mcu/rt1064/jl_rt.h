@@ -18,6 +18,10 @@
 
 /* ---------------------------------------------------------------- start-up */
 
+/* For large variables that are not used often: OCRAM, 768 KB. They start with 0. Everything else
+ * is in the DTCM, 128 KB. */
+#define JL_RT_SLOW __attribute__((section(".bss.jl_slow")))
+
 /* The program's main(). Everything before it, from the reset on, is in jl_rt_start.c. */
 int main(void);
 

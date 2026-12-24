@@ -78,7 +78,7 @@ motor. It needs about 1 V per phase.
 ### RT1064
 
 `mcu/rt1064/` brings the processor up without vendor files. `rt1064.ld` is for a program that has the flash for itself, the other two linker scripts are for a loader
-and its program, see [Updates](#updates). `board/v7/` shows how to use it.
+and its program, see [Updates](#updates). `rt1064.sct` is all three for Keil. `board/v7/` shows how to use them. Large variables that are not used often: `JL_RT_SLOW`.
 A crash (fault, unexpected interrupt, `jl_rt_panic()`) calls `jl_rt_crash_hook()`, which has to make the machine safe, then the
 processor restarts and `jl_rt_last_crash()` says what happened. Tried in the simulator Renode, **not on a real processor**.
 
@@ -169,5 +169,6 @@ jl_update_confirm(&f);
 - On the RT1064 (`mcu/rt1064/jl_rt_flash.c`) nothing else happens while the flash is written, not even an interrupt: up to 2 s per 64 KB by the data sheet, normally 0.15 s.
   So never while a machine runs.
 - Your own project: put `JL_UPDATE_RT1064_HEAD("name", "version");` into one file, link with `rt1064_slot.ld`, and take the steps from the Makefile of `board/v7/`.
+  The check value counts gaps between the parts of the program as 0xFF, like erased flash. For Keil: `board/v7/keil/`.
 
 The whole way is tried in the simulator Renode: transfer, copying, start, going back. **Not on a real processor.**

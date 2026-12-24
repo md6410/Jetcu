@@ -1,22 +1,32 @@
 /*
  * From the reset to main() on the RT1064: boot header for its internal flash, vector
- * table, memory protection, caches, crashes. Needs the symbols of rt1064.ld.
+ * table, memory protection, caches, crashes. Needs the symbols of rt1064.ld, or with the
+ * compiler of Keil those of rt1064.sct. Uses nothing from a C library.
  */
 #include "jl_rt.h"
 #include "jl_rt_regs.h"
 
 /* Three linker scripts belong to this file. rt1064.ld: one program and nothing else.
  * rt1064_loader.ld and rt1064_slot.ld: the loader of update/ and a program that it starts.
- * The boot header is only in the first two. */
+ * The boot header is only in the first two. rt1064.sct is all three for Keil. */
 
 typedef void (*handler)(void);
 
-/* These two are addresses from the linker script */
-extern void jl_rt_stack_top(void);
-extern uint32_t jl_rt_vectors_ram[];
-extern const uint32_t jl_rt_fast_from[], jl_rt_data_from[];
-extern uint32_t jl_rt_fast_start[], jl_rt_fast_end[], jl_rt_data_start[], jl_rt_data_end[], jl_rt_bss_start[], jl_rt_bss_end[],
-	jl_rt_slow_start[], jl_rt_slow_end[];
+/* Addresses from the linker script. The linker of Keil makes names from those in rt1064.sct */
+#ifdef __ARMCC_VERSION
+#define KEIL(name) __asm__(name)
+#else
+#define KEIL(name)
+#endif
+extern void jl_rt_stack_top(void) KEIL("Image$$STACK$$ZI$$Limit");
+extern uint32_t jl_rt_vectors_ram[] KEIL("Image$$VECTORS_RAM$$Base");
+extern const uint32_t jl_rt_fast_from[] KEIL("Load$$FAST$$Base"), jl_rt_data_from[] KEIL("Load$$DATA$$Base");
+extern uint32_t jl_rt_fast_start[] KEIL("Image$$FAST$$Base"), jl_rt_fast_end[] KEIL("Image$$FAST$$Limit");
+extern uint32_t jl_rt_data_start[] KEIL("Image$$DATA$$Base"), jl_rt_data_end[] KEIL("Image$$DATA$$Limit");
+extern uint32_t jl_rt_bss_start[] KEIL("Image$$ZERO$$ZI$$Base"), jl_rt_bss_end[] KEIL("Image$$ZERO$$ZI$$Limit");
+/* weak: 0 for both, if the program has nothing in there and the linker leaves the region out */
+extern uint32_t jl_rt_slow_start[] KEIL("Image$$SLOW$$ZI$$Base") __attribute__((weak));
+extern uint32_t jl_rt_slow_end[] KEIL("Image$$SLOW$$ZI$$Limit") __attribute__((weak));
 
 void Reset_Handler(void) __attribute__((noreturn));
 void crash_entry(void);
@@ -187,7 +197,7 @@ void Reset_Handler(void)
 /* ----------------------------------------------------------------- crashes */
 
 #define CRASH_MAGIC 0x4A4C4352u
-static struct { uint32_t magic; jl_rt_crash c; } record __attribute__((section(".noinit")));
+static struct { uint32_t magic; jl_rt_crash c; } record __attribute__((section(".bss.jl_noinit")));
 
 WEAK void jl_rt_crash_hook(void) { }
 
@@ -244,10 +254,10 @@ __attribute__((noreturn, used)) void jl_rt_crash_c(const uint32_t *frame, uint32
 	restart();
 }
 
-/* The stack may be what went wrong, so start with an empty one */
+/* The stack may be what went wrong, so start with an empty one: its address is the first vector */
 __attribute__((naked)) void crash_entry(void)
 {
-	__asm__ volatile("cpsid i\n\tmrs r0, msp\n\tmrs r1, ipsr\n\tldr r2, =jl_rt_stack_top\n\tmsr msp, r2\n\tb jl_rt_crash_c\n\t.ltorg");
+	__asm__ volatile("cpsid i\n\tmrs r0, msp\n\tmrs r1, ipsr\n\tmovs r2, #0\n\tldr r2, [r2]\n\tmsr msp, r2\n\tb jl_rt_crash_c");
 }
 
 void jl_rt_panic(uint32_t code)
@@ -322,3 +332,27 @@ int memcmp(const void *a, const void *b, __SIZE_TYPE__ n)
 			return *x - *y;
 	return 0;
 }
+
+#ifdef __clang__                             /* the compiler of Keil too: the names of the Arm ABI, no C library needed */
+#define COPIES(name) \
+	void __aeabi_mem##name(void *to, const void *from, __SIZE_TYPE__ n); \
+	void __aeabi_mem##name(void *to, const void *from, __SIZE_TYPE__ n)
+COPIES(cpy) { (void)memcpy(to, from, n); }
+COPIES(cpy4) { (void)memcpy(to, from, n); }
+COPIES(cpy8) { (void)memcpy(to, from, n); }
+COPIES(move) { (void)memmove(to, from, n); }
+COPIES(move4) { (void)memmove(to, from, n); }
+COPIES(move8) { (void)memmove(to, from, n); }
+
+#define FILLS(size) \
+	void __aeabi_memset##size(void *to, __SIZE_TYPE__ n, int value); \
+	void __aeabi_memclr##size(void *to, __SIZE_TYPE__ n); \
+	void __aeabi_memset##size(void *to, __SIZE_TYPE__ n, int value) { (void)memset(to, value, n); } \
+	void __aeabi_memclr##size(void *to, __SIZE_TYPE__ n) { (void)memset(to, 0, n); }
+FILLS() FILLS(4) FILLS(8)
+#endif
+
+#ifdef __ARMCC_VERSION                       /* the linker of Keil looks for it as soon as there is a main() */
+void __main(void);
+void __main(void) { Reset_Handler(); }
+#endif

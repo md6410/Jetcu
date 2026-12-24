@@ -12,6 +12,8 @@ make                                   # needs gcc-arm-none-eabi and python3
 RENODE=/path/renode ../../../tests/run_board_tests.sh
 ```
 
+Or with Keil, see [below](#with-keil).
+
 | In `build/` | For what |
 |---|---|
 | `jetcu_v7.hex` | Loader and program. **The first time**, with an SWD programmer at `J801` |
@@ -44,6 +46,32 @@ The file name does not say what is inside. The page shows the version: date and 
 - **Engine speed** comes from the voltages of the starter: right from about 1 V per phase on. Below that it shows 0.
 - **FOC or ESC** for pump and separator: fit the resistors, then choose the same in the settings (`pump.mode`, `separator.mode`).
   If the two do not agree, the motor does not run. The starter can do both without any change.
+
+## With Keil
+
+`keil/jetcu_v7.uvprojx`, for µVision 5 with Arm Compiler 6 (made for 6.22) and the pack `NXP.MIMXRT1064_DFP`, the same as for V6.1.
+No other packs, no C library. It has the same source files as the Makefile and two targets:
+
+| Target | What it is | How often |
+|---|---|---|
+| `Loader` | Starts the program and does the updates | Once per board, **first**. It also clears the memory of old updates |
+| `Jetcu V7` | The program | Every time |
+
+1. Options for Target, Debug: choose the programmer (J-Link: SW, 4 MHz to begin with). In both targets.
+2. Target `Loader`: Build, Download. 3. Target `Jetcu V7`: Build, Download.
+
+After every build `finish.ps1` runs by itself. It looks at the finished program (vector table, places in the memory, boot header) and writes the check value
+into it, because the loader starts nothing without one. If it says "Do NOT load this program", then do not. It also makes `keil/Objects/jetcu_v7.ecu` for the
+Station page.
+
+**In the debugger:** at a breakpoint the PWM of motors and converter goes off, but the fuel valve, the igniter and the main switch stay as they are, nobody watches the
+engine, and the generator is no longer shorted when its voltage is too high. So never with an engine that runs.
+
+A new source file: put it into its folder, then `python3 keil/make_project.py`. It changes only the file lists in the project.
+
+> **Never opened in Keil yet.** `tests/run_keil_tests.sh` builds the project with clang, which Arm Compiler 6 is made from, and runs the result on the simulated
+> board. The linker file and the options are compared with the manuals of Arm and Keil. What that cannot show: whether µVision and the linker of Arm accept every line. If the first build says anything, the text of the window
+> "Build Output" is what is needed.
 
 ## New program over Wi-Fi
 

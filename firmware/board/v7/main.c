@@ -8,7 +8,6 @@
 #include "param/jl_eeprom.h"
 
 #define CORE_HZ 528000000u           /* the most that the industrial version of the RT1064 may do */
-#define SLOW __attribute__((section(".slow")))
 enum { PRIO_TICK = 4, PRIO_PULSES = 6, PRIO_BUS = 8 };
 enum { CRASH_LOOP = JL_RT_CRASH_PROGRAM | 2 << 8 };
 
@@ -21,7 +20,7 @@ static bool clocks_good, power_good;
 
 /* ------------------------------------------------------------- interfaces */
 
-static uint8_t esp_tx[8192] SLOW, esp_rx[2048], serial_tx[1024], serial_rx[1024];
+static uint8_t esp_tx[8192] JL_RT_SLOW, esp_rx[2048], serial_tx[1024], serial_rx[1024];
 static jl_rt_uart esp = { 3, esp_tx, esp_rx, sizeof esp_tx, sizeof esp_rx, 0, 0, 0, 0, 0, 0, false },
 	serial = { 1, serial_tx, serial_rx, sizeof serial_tx, sizeof serial_rx, 0, 0, 0, 0, 0, 0, false };
 static jl_rt_can_frame can_a[64], can_b[128], can_in[64];
@@ -94,7 +93,7 @@ static void receive(void)
 
 #define PAGE 64u                     /* 24C256 */
 #define STORED 19456u                /* the places in ecu_app.c end before this */
-static uint8_t copy[STORED] SLOW;
+static uint8_t copy[STORED] JL_RT_SLOW;
 static uint16_t order[STORED / PAGE];
 static const jl_rt_i2c_device chip = { 1, 0x50, PIN_EE_SCL, PIN_EE_SDA, 2 };
 

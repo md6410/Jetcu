@@ -669,9 +669,15 @@ def test_update():
     e.quiet("update")
     e.ask(0x86, struct.pack("<Bf", 2, 0), 0.05)
     check("no start on trial", any("on trial" in t for t in e.texts), e.texts)
-    later(e, 9.5)
-    e.wait(0.3)
+    later(e, 9.3)
+    e.wait(0.1)
     e.ask(0x89, b"\x07")
+    check("not kept before its 10 s", e.program[1] == 7, (e.program, e.about))
+    for _ in range(6):                           # how far it is depends on how fast it started
+        e.wait(0.2)
+        e.ask(0x89, b"\x07")
+        if e.program[2]:
+            break
     check("kept", e.program[:3] == (0, 5, 1), (e.program, e.about))
     check("the main loop goes on", not any("restarted" in t for t in e.texts), e.texts)
     e.quiet("after the update")

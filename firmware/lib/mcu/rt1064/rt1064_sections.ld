@@ -46,6 +46,18 @@
 	} > dtcm AT > flash
 	jl_rt_data_from = LOADADDR(.data);
 
+	/* At a fixed place, so that a loader and its program find the same: the last crash */
+	.noinit (NOLOAD) : { *(.bss.jl_noinit) } > crash
+
+	/* Large things that are not used often: JL_RT_SLOW */
+	.slow (NOLOAD) : {
+		. = ALIGN(8);
+		jl_rt_slow_start = .;
+		*(.bss.jl_slow)
+		. = ALIGN(8);
+		jl_rt_slow_end = .;
+	} > ocram
+
 	.bss (NOLOAD) : {
 		. = ALIGN(8);
 		jl_rt_bss_start = .;
@@ -53,18 +65,5 @@
 		. = ALIGN(8);
 		jl_rt_bss_end = .;
 	} > dtcm
-
-	/* At a fixed place, so that a loader and its program find the same: the last crash */
-	.noinit 0x2001FFC0 (NOLOAD) : { *(.noinit) } > dtcm
-	ASSERT(jl_rt_bss_end <= 0x2001FFC0, "no room for the crash record")
-
-	/* Large things that are not used often: __attribute__((section(".slow"))) */
-	.slow (NOLOAD) : {
-		. = ALIGN(8);
-		jl_rt_slow_start = .;
-		*(.slow)
-		. = ALIGN(8);
-		jl_rt_slow_end = .;
-	} > ocram
 
 	/DISCARD/ : { *(.comment) }

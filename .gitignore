@@ -6,6 +6,8 @@ Listings/
 JLinkLog*.txt
 *.base@*
 *.update@*
+firmware/board/v7/keil/RTE/
+firmware/board/v7/keil/*.uvoptx
 
 # Altium working files
 History/

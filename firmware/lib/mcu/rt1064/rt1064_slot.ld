@@ -6,7 +6,8 @@ ENTRY(Reset_Handler)
 
 MEMORY {
 	itcm (rx)  : ORIGIN = 0x00000000, LENGTH = 128K
-	dtcm (rw)  : ORIGIN = 0x20000000, LENGTH = 128K
+	dtcm (rw)  : ORIGIN = 0x20000000, LENGTH = 128K - 64
+	crash (rw) : ORIGIN = 0x2001FFC0, LENGTH = 64
 	ocram (rw) : ORIGIN = 0x20200000, LENGTH = 768K
 	flash (rx) : ORIGIN = 0x70020000, LENGTH = 1M
 }
