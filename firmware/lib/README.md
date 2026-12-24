@@ -7,13 +7,13 @@ Only `port/` knows a certain microcontroller.
 |---|---|---|
 | `base/` | Small maths: clamp, sine, arc tangent, tables, filters. One header | nothing |
 | `motor/` | Brushless motor control: FOC or six-step (ESC), without position sensor, with motor identification | `base` |
-| `power/` | Step-down converter with up to four phases between a generator and a battery, in both directions | `base` |
+| `power/` | Step-down converter with up to four phases between a generator and a battery, in both directions. Rectifier for a generator with less heat | `base` |
 | `comm/` | Protocols as tables for CAN and serial, ready ones for turbines, frames with check value | `base` |
 | `param/` | Table of settings with limits, safe storage in two places, an EEPROM that nobody waits for | `comm` |
 | `sense/` | Vibration of a machine with one shaft, drivers for ICM-42688-P, BMP390, MAX31865, MAX31856, ACS37800, ADC128S102 and NTC | `base` |
 | `mcu/rt1064/` | The i.MX RT1064 itself: start-up, clocks, pins, time, watchdog, serial, CAN, SPI, I2C | nothing |
 | `motor/port/rt1064/` | Runs up to four motors on an i.MX RT1060 / RT1064 | `motor` |
-| `power/port/rt1064/` | Runs a converter with two phases next to these motors | `power`, `motor` |
+| `power/port/rt1064/` | Runs a converter with two phases next to these motors, and the bridge of one motor as rectifier | `power`, `motor` |
 
 Build with `-I firmware/lib` and compile the `.c` files of the folders you use.
 
@@ -117,6 +117,27 @@ jl_buck_step(&b, &sample, &out);       /* once per control period, about 550 ins
 
 Tested on a simulated power stage, edge by edge with dead time, diodes, ripple and tolerances: 300 times the battery is lost at a random
 moment. With 28 V wanted, the output stays below 30 V and the input does not rise. **Not tried on real hardware.**
+
+### Rectifier
+
+A motor that is turned from outside is a generator, and the diodes in the MOSFETs of its bridge rectify. That works by itself but
+wastes some 0.7 V per diode. `power/jl_rectifier.h` switches each MOSFET on while its diode conducts.
+
+```c
+jl_rectifier_init(&r, &config);
+jl_rectifier_enable(&r, true);
+jl_rectifier_step(&r, currents, angle, hz, &out);   /* once per PWM period, about 1100 instructions, 1900 at most */
+```
+
+- No data of the generator are needed. The module learns the shape of the current over a turn from the low side shunts, and takes the times from it.
+- Each MOSFET switches once per turn, not with the PWM frequency: hardly any switching losses.
+- **A MOSFET that stays on too long would feed the bus back into the generator.** So each one opens 11 degrees before the calculated end, the
+  rest is done by the diode. Little current, less than six samples per turn, a wrong signal or a trip: diodes only, and a new try later.
+- `power/port/rt1064/jl_rectifier_rt1064.h` uses the bridge of a motor of `jl_motor_rt1064.h` while that motor is off.
+
+Tested on a simulated generator and bridge: 80 V and 17 A give 5.6 W in place of 22.5 W, 55 V and 25 A give 11.5 W in place of 36 W. With exactly
+9 or 12 samples per turn it is about half. The tests cover many random generators, load steps, a load that disappears, a running-up and a dying
+engine: the current never went backward by more than 15 A, for less than a turn. **Not tried on real hardware.**
 
 ### What is proven
 

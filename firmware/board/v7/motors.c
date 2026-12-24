@@ -18,6 +18,7 @@ static int identify;                         /* 1 + motor */
 static ecu_ident ident_state;
 static uint32_t seen;                        /* control steps of the starter at the last look */
 static bool alive;
+static jl_rectifier rectifier;               /* the bridge of the starter while the engine turns it */
 
 /* ------------------------------------------------------------------ table */
 
@@ -132,6 +133,13 @@ static void start_all(const jl_rt1064_motor *t)
 	if (!error)
 		error = converter_check(&use, hw);
 	started = !error && jl_rt1064_start(hw, list, ECU_MOTORS, jl_rt_ipg_hz, 1);
+	if (started) {
+		/* Below 4 A the diodes make so little heat that it does not matter */
+		jl_rectifier_config c = { 0.0f, 0.0f, 0.0f, 0.0f, 6.0f, 4.0f, 2.5f };
+		jl_rectifier_rt1064_times(&hw[STARTER], &c);
+		jl_rectifier_init(&rectifier, &c);
+		(void)jl_rectifier_rt1064_use(&rectifier, &hw[STARTER], &motor[STARTER], STARTER, jl_rt_ipg_hz);
+	}
 	seen = 0;
 }
 
@@ -239,6 +247,7 @@ void motors_step(const ecu_drive *d, const ecu_measure *o, bool power_on, float 
 			fault_s[m] = 0.0f;
 		}
 	}
+	jl_rectifier_enable(&rectifier, power_on && !starter && !passing && use.rectifier > 0.5f && use.engine.has_generator);
 	jl_rt_unlock(s);
 	jl_lp(&rpm, motor[STARTER].rpm / use.rpm_pulses, jl_lp_k(dt, 0.001f * use.rpm_filter_ms));
 }
@@ -285,7 +294,8 @@ void motors_tick(void)
 		return;
 	for (m = 0; m < ECU_MOTORS; m++) {
 		uint32_t now = jl_rt1064_count(m);
-		quiet[m] = now == before[m] && jl_motor_running(&motor[m]) ? quiet[m] + 1u : 0u;
+		bool busy = jl_motor_running(&motor[m]) || (m == STARTER && jl_rectifier_rt1064_active());
+		quiet[m] = now == before[m] && busy ? quiet[m] + 1u : 0u;
 		before[m] = now;
 		if (quiet[m] >= 3u)
 			jl_rt_panic(JL_RT_CRASH_PROGRAM | 1u << 8);

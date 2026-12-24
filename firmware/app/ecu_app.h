@@ -35,6 +35,7 @@ typedef struct {
 	float pump_rpm_max, pump_ml_min;
 
 	float out_v, out_i_max;                  /* 28 V output of the converter */
+	float rectifier;                         /* the starter's MOSFETs help their diodes while generating */
 
 	float rpm_pulses, rpm_filter_ms, egt_offset, egt_gain, battery_gain, generator_gain;
 	float rtd_r0, rtd_a, rtd_b, inlet_offset; /* resistance sensor in the inlet air */

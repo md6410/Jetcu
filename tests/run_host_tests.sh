@@ -49,6 +49,10 @@ with_compiler() {
 		firmware/lib/motor/port/rt1064/*.c -lm -o "$b/port"
 	"$cc" $test_flags -O2 -DJL_RT_FAKE -Ifirmware/lib tests/host/test_buck_port.c firmware/lib/motor/jl_*.c \
 		firmware/lib/motor/port/rt1064/*.c firmware/lib/power/jl_buck.c -lm -o "$b/buck_port"
+	"$cc" $test_flags -O2 -Ifirmware/lib tests/host/test_rectifier.c firmware/lib/power/jl_rectifier.c -lm -o "$b/rectifier"
+	"$cc" $test_flags -O1 -g $extra -Ifirmware/lib tests/host/test_rectifier.c firmware/lib/power/jl_rectifier.c -lm -o "$b/rectifier_safe"
+	"$cc" $test_flags -O2 -DJL_RT_FAKE -Ifirmware/lib tests/host/test_rectifier_port.c firmware/lib/motor/jl_*.c \
+		firmware/lib/motor/port/rt1064/*.c firmware/lib/power/jl_rectifier.c firmware/lib/power/port/rt1064/jl_rectifier_rt1064.c -lm -o "$b/rectifier_port"
 	"$cc" $test_flags -O2 -Ifirmware/lib tests/host/test_buck.c firmware/lib/power/jl_buck.c -lm -o "$b/buck"
 	"$cc" $test_flags -O1 -g $extra -Ifirmware/lib tests/host/test_buck.c firmware/lib/power/jl_buck.c -lm -o "$b/buck_safe"
 	"$cc" $test_flags -O1 -g -DJL_RT_FAKE $extra -Ifirmware/lib tests/host/test_mcu.c \
@@ -69,6 +73,9 @@ with_compiler() {
 		for f in table run board bad_settings survey governor others fuzz; do echo "$b/ecu $f"; done
 		echo "$b/port"
 		echo "$b/buck_port"
+		echo "$b/rectifier_port"
+		for f in steady rules "survey 1 60" "survey 4 60" "changes 4 96" "changes 5 64"; do echo "$b/rectifier $f"; done
+		echo "$b/rectifier_safe rules"
 		for f in config steady "battery 1" "battery 2" "battery 3" load weak pass faults commands; do echo "$b/buck $f"; done
 		for f in config load weak faults; do echo "$b/buck_safe $f"; done
 		for f in math config servo foc angle salient weak catch limits faults ident wrong sixstep auto coast; do echo "$b/motor $f"; done

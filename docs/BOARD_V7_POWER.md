@@ -90,14 +90,14 @@ cold and 0.6 V to 0.65 V hot. 0.7 V is used below. Each diode conducts for one t
 | Share of the continuous rating (average) | 3 % | 9 % |
 | Heat, diodes only | 18 W, 3 W each | 49 W, 8 W each |
 | Junction above case (0.5 K/W maximum) | 2 K | 4 K |
-| Heat with the MOSFETs switched on, typical | 3 W | 22 W |
+| Heat with the MOSFETs switched on, calculated without the rest of the diodes | 3 W | 22 W |
 
 **The diode carries 35 A with a large reserve, also if the current is meant on the DC side.** What has to be solved is the heat, which is
 why the MOSFET is switched on while its diode conducts. Reverse recovery hardly matters here, because the inductance of the generator
 makes the current change slowly.
 
 The bridge starts on the diodes and switches the MOSFETs on only above a minimum current, and off again before the current
-reverses. If the processor stops, the diodes carry on, so the cooling must be designed for 49 W if 35 A on the DC side is
+reverses. In the simulation of the finished program, with hot MOSFETs and all switching times: 5.6 W in place of 22.5 W at 80 V and 17 A. If the processor stops, the diodes carry on, so the cooling must be designed for 49 W if 35 A on the DC side is
 really required.
 
 ## Gate drivers

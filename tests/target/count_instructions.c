@@ -6,6 +6,7 @@
  */
 #include "motor/jl_motor.h"
 #include "power/jl_buck.h"
+#include "power/jl_rectifier.h"
 #include <stdint.h>
 extern int main(void);
 extern uint32_t _estack;
@@ -169,6 +170,36 @@ int main(void)
 		puts_(" instructions, state ");
 		num((uint32_t)k.state);
 		puts_("\n");
+	}
+	{
+		static jl_rectifier r;
+		jl_rectifier_config c = {50e-6f, 50e-6f, 1e-6f, 1e-6f, 6, 4, 2.5f};
+		jl_rectifier_output o;
+		uint32_t worst = 0, sum = 0, count = 0;
+		float th = 0, i[3];
+		jl_rectifier_init(&r, &c);
+		jl_rectifier_enable(&r, true);
+		for (int n = 0; n < 9000; n++) {
+			th = jl_wrap(th + JL_TWO_PI * 2030.0f * 50e-6f);
+			for (int k = 0; k < 3; k++) {        /* flat for 120 degrees, falling at both ends */
+				float s_, c_;
+				jl_sincos(th - (float)k * 2.0943951f + 3.14159f, &s_, &c_);
+				i[k] = jl_clamp(7.5f + 40.0f * (c_ - 0.5f), 0, 15);
+			}
+			uint32_t t0 = now();
+			jl_rectifier_step(&r, i, th, 2030.0f, &o);
+			uint32_t d = (t0 - now()) & 0xFFFFFF;
+			if (n >= 3000) {
+				sum += d;
+				count += o.active;
+				worst = d > worst ? d : worst;
+			}
+		}
+		puts_("rectifier average ");
+		num(sum * 40 / 6000);
+		puts_(" worst ");
+		num(worst * 40);
+		puts_(count == 6000 ? " instructions, works all the time\n" : " instructions, BUT IT DOES NOT WORK\n");
 	}
 	quit();
 	return 0;

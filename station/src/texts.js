@@ -147,6 +147,7 @@ export const PARAMS = {
 
   'power.out_v': ['ولتاژ خروجی مبدل', '', 'Converter output', ''],
   'power.out_i_max': ['بیشترین جریان خروجی', '', 'Largest output current', ''],
+  'power.rectifier': ['کمک ماسفت‌ها هنگام تولید برق', 'ماسفت‌های پل استارتر هم‌زمان با دیودهایشان روشن می‌شوند تا پل کمتر گرم شود. خاموش: فقط دیودها.', 'MOSFETs help while generating', 'The MOSFETs of the starter bridge switch on together with their diodes, for less heat. Off: diodes only.'],
   'power.gen_min_v': ['کمترین ولتاژ ژنراتور', 'بعد از رسیدن به دور آرام باید به این ولتاژ برسد.', 'Lowest generator voltage', 'Must be reached at idle.'],
   'power.gen_idle_max_v': ['بیشترین ولتاژ در دور آرام', '', 'Highest voltage at idle', ''],
   'power.gen_trip_v': ['ولتاژ خطر ژنراتور', '', 'Generator overvoltage', ''],

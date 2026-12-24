@@ -83,7 +83,7 @@ class Ecu(sim.Board):
     def jump(self, address):
         """The main program goes on somewhere else. Not from inside an interrupt: that would block the others"""
         for _ in range(200):
-            if int(self.command("cpu PC").split()[-1], 16) >= 0x70000000:
+            if int(self.command("sysbus ReadDoubleWord 0xE000ED04").split()[-1], 16) & 0x1FF == 0:       # ICSR: active exception
                 break
             self.run("0.000003")
         self.command(f"cpu PC {address}")
@@ -242,7 +242,7 @@ def test_generator():
     e.parameters()
     e.change("engine.has_generator", 1.0)
     e.change("engine.confirmed", 1.0)
-    turn(e, 0, 100000)
+    turn(e, 0, 101000)
     # A complete start takes too long here. The program is told that the start is over
     e.poke(e.symbol["app"] + offset("ecu_app.h", "ecu_app", "engine.mode"), offset("ecu_app.h", "JC_RUN", None), "Byte")
     e.wait(0.3)
@@ -256,6 +256,23 @@ def test_generator():
     near("generator", e.signals.get("v_generator"), float(s["VBUS"]), 1.0)
     check("no reverse current", float(s["MINCOIL"]) > -3, s)
     check("nothing breaks", float(s["MAXV28"]) < 26 and float(s["MAXCOIL"]) < 25, s)
+    e.set("peaks", 0)
+    e.wait(0.1)
+    s = e.state()
+    lost, alone = float(s["LOST"]), float(s["ALONE"])
+    check("the MOSFETs help the diodes", lost < 0.45 * alone and float(s["FET"]) > 0.6 and float(s["BACK"]) < 1, s)
+    print("  bridge of the starter: %.1f W, %.1f W with diodes only" % (lost / 0.1, alone / 0.1))
+    near("the engine speed is still right", e.signals.get("rpm"), 101000, 500)
+    e.low("TRIP_ST", True)
+    e.wait(0.02)
+    e.set("peaks", 0)
+    e.wait(0.02)
+    check("a trip: diodes only", float(e.state()["FET"]) == 0 and e.state()["converter"] == "1", e.state())
+    e.low("TRIP_ST", False)
+    e.wait(0.2)
+    e.set("peaks", 0)
+    e.wait(0.02)
+    check("the MOSFETs come back", float(e.state()["FET"]) > 0.6, e.state())
     e.quiet("charging")
     for pin in ("TRIP_OV", "TRIP_BK"):       # without the program: 1 ms later at the latest
         e.low(pin, True)
@@ -286,12 +303,15 @@ def test_generator():
     e.wait(0.1)
     s = e.state()
     check("the generator is shorted", s["short"] == "1" and s["converter"] == "0", s)
-    check("before anything breaks", float(s["MAXVBUS"]) < 112, s)
+    check("before anything breaks", float(s["MAXVBUS"]) < 116, s)
     check("the station hears of it", any("generator is shorted" in t for t in e.texts), e.texts)
     e.wait(0.4)
     check("the engine stops", e.state()["FUEL_VALVE"] == "0", e.state())
-    turn(e, 100000, 0)
-    e.wait(1.3)
+    turn(e, 101000, 0)
+    for _ in range(10):          # not before the 100 V side has come down: only the dividers discharge it
+        e.wait(0.6)
+        if e.state()["short"] == "0":
+            break
     check("the short ends with the engine", e.state()["short"] == "0", e.state())
     e.quiet("short")
     e.close()

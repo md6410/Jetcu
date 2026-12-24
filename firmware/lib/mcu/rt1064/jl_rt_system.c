@@ -244,7 +244,12 @@ void jl_rt_square(unsigned channel, uint8_t pad, float hz, uint8_t priority)
 		*JL_RT_NVIC_IPR(IRQ_PIT) = (uint8_t)(priority << 4);
 		*JL_RT_NVIC_ISER(IRQ_PIT) = 1u << (IRQ_PIT % 32u);
 	} else {
-		PIT_LDVAL(channel) = (uint32_t)(12.0e6f / hz);       /* from the next edge on */
+		uint32_t load = (uint32_t)(12.0e6f / hz);
+		PIT_LDVAL(channel) = load;       /* from the next edge on */
+		if (PIT_CVAL(channel) > load) {  /* which could be seconds away after a very slow start */
+			PIT_TCTRL(channel) = 0;
+			PIT_TCTRL(channel) = 3u;
+		}
 	}
 }
 

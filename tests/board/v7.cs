@@ -153,10 +153,73 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             Theta = Math.IEEERemainder(Theta + W * pp * dt, 2 * Math.PI);
         }
 
+        // The engine turns it: a generator on the bridge. gates(t): bits 0..2 low sides, 3..5 high sides. The sample is at the end
+        public double Backward, Lost, Alone;                 // worst current against a diode; heat of the bridge, and with the diodes alone, J
+        public double[] Conduct = new double[2];             // time of the diodes and of the MOSFETs
+        public void Clear() { Backward = Lost = Alone = Conduct[0] = Conduct[1] = 0; }
+        public void Generate(double period, double vb, Func<double, int> gates)
+        {
+            const int n = 100;
+            const double generator = 0.02;                   // Ohm, one phase
+            double dt = period / n, taken = 0, size = World.GeneratorPerRpm * World.EngineRpm / Math.Sqrt(3);
+            W = World.EngineRpm * 2 * Math.PI / 60;
+            var open = new bool[3];
+            for (int t = 0; t < n; t++) {
+                int g = gates((t + 0.5) * dt), joined = 0, hi = 0, lo = 0;
+                double mid = 0, sum = 0;
+                Theta = Math.IEEERemainder(Theta + W * pp * dt, 2 * Math.PI);
+                for (int k = 0; k < 3; k++) {
+                    bool low = (g >> k & 1) != 0, high = (g >> k + 3 & 1) != 0;
+                    double drop = 0.7 + 0.004 * Math.Abs(i[k]);
+                    e[k] = -size * Math.Sin(Theta - k * 2.0943951);
+                    if (low && high) World.Error("starter: both MOSFETs of a phase on");
+                    open[k] = false;
+                    if (low) v[k] = -0.0085 * i[k];
+                    else if (high) v[k] = vb - 0.0085 * i[k];
+                    else if (i[k] > 0) v[k] = -drop;
+                    else if (i[k] < 0) v[k] = vb + drop;
+                    else open[k] = true;
+                    if (low) Backward = Math.Max(Backward, -i[k]);
+                    if (high) Backward = Math.Max(Backward, i[k]);
+                    if (high || (!low && i[k] < 0)) taken += i[k];
+                    Lost += (low || high ? 0.0085 * i[k] * i[k] : drop * Math.Abs(i[k])) * dt;
+                    Alone += drop * Math.Abs(i[k]) * dt;
+                    if (i[k] != 0) Conduct[low || high ? 1 : 0] += dt;
+                    if (!open[k]) { mid += v[k] - e[k]; joined++; }
+                    if (e[k] > e[hi]) hi = k;
+                    if (e[k] < e[lo]) lo = k;
+                }
+                if (joined < 2) {
+                    // The dividers pull the generator to ground, the lowest phase hangs at a diode
+                    mid = joined == 1 ? mid : Math.Max(-e[lo] - 0.7, 0);
+                    for (int k = 0; k < 3; k++) if (!open[k]) i[k] = 0; else v[k] = e[k] + mid;
+                    if (joined == 0 && e[hi] - e[lo] > vb + 1.4) { i[hi] = -1e-6; i[lo] = 1e-6; }
+                } else {
+                    mid /= joined;
+                }
+                for (int k = 0; k < 3; k++) {
+                    if (open[k]) {
+                        v[k] = e[k] + mid;
+                        if (joined > 0 && v[k] > vb + 0.7) i[k] = -1e-6;
+                        else if (joined > 0 && v[k] < -0.7) i[k] = 1e-6;
+                    } else if (joined > 1) {
+                        double was = i[k];
+                        i[k] += (v[k] - e[k] - mid - generator * i[k]) / l * dt;
+                        if (was * i[k] < 0 && (g >> k & 9) == 0) i[k] = 0;             // a diode does not conduct backward
+                    }
+                    sum += i[k];
+                }
+                joined = i.Count(x => x != 0);
+                for (int k = 0; k < 3; k++) if (i[k] != 0) i[k] -= sum / joined;
+            }
+            for (int k = 0; k < 3; k++) { volt[k] = v[k]; shunt[k] = v[k] < 0.5 * vb ? i[k] : 0; }
+            BusAmps = taken / n;
+        }
+
         // One PWM period, which starts and ends in the middle of the low sides' time. mask(t): the legs that are off
         public void Period(double period, double vb, double[] up, double[] down, Func<double, int> mask, double sample)
         {
-            if (Name == "ST" && World.EngineRpm > 0) W = World.EngineRpm * 2 * Math.PI / 60;
+            if (Name == "ST" && World.EngineRpm > 0) W = World.EngineRpm * 2 * Math.PI / 60;       // cranking
             const int n = 60;
             var high = new double[3];
             var off = new bool[3];
@@ -337,7 +400,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             if (dog != null) dog.Enabled = false;
             if (pit != null) pit.Enabled = false;
             if (pwm != null) pwm.Enabled = false;
-            legs = 7; forceAt = -1; loaded = false;
+            legs = 7; forceAt = -1; loaded = false; Array.Clear(side, 0, 6);
             masked = 0xFF0; source = 0;
             for (int k = 0; k < 4; k++) held[k] = 0;
             if (kind == "pwm" && number == 4) { StageRuns = false; Coil[0] = Coil[1] = 0; Array.Clear(gate, 0, 4); Array.Clear(wish, 0, 4); }
@@ -383,6 +446,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             case "gpio": return a == 0 ? World.Out[number] : (a == 4 ? World.Dir[number] : (a == 8 ? Port() : 0));
             case "analog": return a == 0 || a == 0x10 || a == 0x30 ? (mem[a / 4] & 0x7FFFFFFF) | ((mem[a / 4] & 0x2000) != 0 ? 0x80000000 : 0) : mem[a / 4];
             case "ccm": if (a == 0x48) return 0; break;
+            case "pit": if (a == 0x104) return (uint)pit.Value; break;
             case "spi": return ReadSpi(a);
             case "i2c": return ReadI2c(a);
             case "can": if (a == 0x20) return 0; break;
@@ -628,7 +692,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             if (a == 0x10C) { mem[a / 4] &= ~v; Pit(); return; }
             mem[a / 4] = v;
             if (a == 0x100) pit.Limit = (ulong)v + 1;
-            if (a == 0x108) { pit.Enabled = (v & 1) != 0; Pit(); }
+            if (a == 0x108) { if ((v & 1) != 0 && !pit.Enabled) { pit.ResetValue(); pit.Limit = (ulong)mem[0x100 / 4] + 1; } pit.Enabled = (v & 1) != 0; Pit(); }
         }
 
         // ---- PWM, crossbar, ADC trigger
@@ -644,6 +708,8 @@ namespace Antmicro.Renode.Peripherals.Jetcu
                     nextUp[k] = a == 0x7FFF ? 2 : (a + half) / (2.0 * half);
                     nextDown[k] = a == 0x7FFF ? 2 : (b + half) / (2.0 * half);
                 }
+                for (int k = 0; k < 3; k++)
+                    for (int j = 0; j < 4; j++) next4[4 * k + j] = ((short)R16(0x60 * k + 0x12 + 4 * j) + half) / (2.0 * half);
                 loaded = true;
             }
             W16(0x188, v & 0xF00u);                          // load is finished at once
@@ -726,9 +792,6 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             double dt = Step / 132e6;
             int bad = 0;
             bool battery = World.Driven("MAIN_SW_EN") && !World.Short, supply = World.Gate > 8;
-            bool shorted = Pwm[2].Shorting();
-            // The starter as a generator: rectified voltage, 45 mOhm and what the inductance takes
-            double open = shorted ? 0 : World.EngineRpm * World.GeneratorPerRpm;
             var convert = new List<int>();
             for (int t = 0; t < Slice; t += Step) {
                 if (t % 25 == 0) {                           // the comparators need some 200 ns
@@ -780,8 +843,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
                     MaxCoil = Math.Max(MaxCoil, next);
                     MinCoil = Math.Min(MinCoil, next);
                 }
-                double gen = Math.Max(0, (open - World.VBus) / 0.3);
-                World.VBus = Math.Max(0, World.VBus + (toBus + gen - World.Motors[2].BusAmps - World.VBus / 1e5) / 470e-6 * dt);
+                World.VBus = Math.Max(0, World.VBus + (toBus - World.Motors[2].BusAmps - World.VBus / 1e5) / 470e-6 * dt);
                 if (battery) {
                     double from = World.BatteryLost ? 0 : (World.Battery - World.V28) / 0.012;
                     World.V28 = Math.Max(0, World.V28 + (toOut + from - (World.V28 > 5 ? World.Load : 0)) / 2.1e-3 * dt);
@@ -805,6 +867,27 @@ namespace Antmicro.Renode.Peripherals.Jetcu
 
         bool loaded;
         double[] up = new double[3], down = new double[3], nextUp = new double[3], nextDown = new double[3];
+        double[] own = new double[12], next4 = new double[12];         // VAL2..5 of three legs, for separate outputs
+        bool[] side = new bool[6];
+        uint maskedBefore = 0xFF0;
+        double maskAt;
+        // Low sides 0..2 and high sides 3..5 at the time t of the last period, where one submodule does not tie its outputs together
+        int Separate(double t, double length, double start, bool dead)
+        {
+            uint m = start + t < maskAt ? maskedBefore : masked;
+            int step = (int)(t / length * 100);
+            double p0 = step / 100.0, p1 = (step + 1) / 100.0;
+            int g = 0;
+            for (int k = 0; k < 3; k++)
+                for (int j = 0; j < 2; j++) {
+                    int n = j == 0 ? k + 3 : k;
+                    double rise = own[4 * k + 2 * j], fall = own[4 * k + 2 * j + 1];
+                    if (rise >= p0 && rise < p1) side[n] = true;
+                    if (fall >= p0 && fall < p1) side[n] = false;
+                    if (side[n] && !dead && (R16(0x180) >> (j == 0 ? 8 : 4) + k & 1) != 0 && (m >> (j == 0 ? 8 : 4) + k & 1) == 0) g |= 1 << n;
+                }
+            return g;
+        }
         int legs = 7, planned;                               // off now, and after the switch-over
         double periodStart, forceAt = -1;                    // time of the switch-over
         static readonly int[] ForceInput = { 39, 51, 58, 65 };
@@ -813,7 +896,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
         public void PlanForce(double seconds) { forceAt = seconds < 0 ? -1 : World.Now + seconds; }
         void WriteMask(uint v)
         {
-            if ((v & 0xF000) != 0) { legs = Legs(); forceAt = -1; masked = v & 0xFFF; }
+            if ((v & 0xF000) != 0) { legs = Legs(); forceAt = -1; maskedBefore = World.Now - maskAt < 10e-6 ? maskedBefore : masked; maskAt = World.Now; masked = v & 0xFFF; }
             planned = Legs();
         }
         void WriteTimer(long a, uint v)                      // QTimer3: channel at 0x20 * n, output through the crossbar
@@ -846,10 +929,16 @@ namespace Antmicro.Renode.Peripherals.Jetcu
                 return shorting ? 0 : tripped ? 7 : legs;
             };
             var never = new double[] { 2, 2, 2 };
-            m.Period(length, m.Name == "ST" ? World.VBus : World.V28, shorting ? never : up, shorting ? never : down, mask,
+            bool apart = (R16(0x04) >> 13 & 1) != 0;
+            if (m.Name == "ST" && World.EngineRpm > 0 && (legs == 7 || apart || shorting || tripped)) {
+                bool dead = tripped || World.Gate < 8;
+                m.Generate(length, World.VBus, t => shorting ? 7 : apart ? Separate(t, length, start, dead) : 0);
+                if (!StageRuns) World.VBus = Math.Max(World.VBus - m.BusAmps * length / 470e-6, 0);
+            } else m.Period(length, m.Name == "ST" ? World.VBus : World.V28, shorting ? never : up, shorting ? never : down, mask,
                 ((short)R16(0x60 * 3 + 0x1A) + half) / (2.0 * half));
             if (loaded) {                                    // values of LDOK count from the next period on
                 nextUp.CopyTo(up, 0); nextDown.CopyTo(down, 0);
+                next4.CopyTo(own, 0);
                 loaded = false;
             }
             Trigger(3);
@@ -893,7 +982,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             case "load": World.Load = v; break;
             case "battery_lost": World.BatteryLost = v > 0; break;
             case "volts_per_krpm": World.GeneratorPerRpm = v / 1000; break;
-            case "peaks": MaxV28 = MaxVBus = MaxCoil = MinCoil = 0; break;
+            case "peaks": World.Motors[2].Clear(); MaxV28 = MaxVBus = MaxCoil = MinCoil = 0; break;
             case "esc_pump": World.Motors[1].Esc = v > 0; break;
             }
         }
@@ -909,6 +998,8 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             s.Append("short=" + (Pwm[2].Shorting() ? "1" : "0") + " converter=" + (StageRuns && Enumerable.Range(0, 4).Any(n => Pwm[3].Out(n / 2, n % 2)) ? "1" : "0") + " ");
             s.Append(string.Format(CultureInfo.InvariantCulture, "VBUS={0:F1} IBK={1:F1} MAXV28={2:F1} MAXVBUS={3:F1} MAXCOIL={4:F1} MINCOIL={5:F1} ISTARTER={6:F1} ",
                 World.VBus, Coil[0] + Coil[1], MaxV28, MaxVBus, MaxCoil, MinCoil, World.Motors[2].BusAmps));
+            Motor g = World.Motors[2];
+            s.Append(string.Format(CultureInfo.InvariantCulture, "BACK={0:F1} LOST={1:F3} ALONE={2:F3} FET={3:F2} ", g.Backward, g.Lost, g.Alone, g.Conduct[1] / Math.Max(g.Conduct[0] + g.Conduct[1], 1e-9)));
             s.Append("edges=" + Edges + " pages=" + PageWrites + " lost=" + Icm.Lost + " time=" + World.Now.ToString("F3", CultureInfo.InvariantCulture));
             return s.ToString();
         }

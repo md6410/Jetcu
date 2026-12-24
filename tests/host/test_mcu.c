@@ -139,12 +139,32 @@ static void test_pins(void)
 	}
 }
 
+static void test_square(void)
+{
+	memset(aips, 0, sizeof aips);
+	jl_rt_square(1, JL_PAD_AD_B0(3), 0.0f, 3);
+	CHECK(PIT_TCTRL(1) == 0);
+	jl_rt_square(1, JL_PAD_AD_B0(3), 0.2f, 3);
+	CHECK(PIT_TCTRL(1) == 3 && PIT_LDVAL(1) == 60000000u);
+	/* 2.5 s to the next edge: too long to wait for when the speed is known now */
+	PIT_CVAL(1) = 59000000u;
+	PIT_TFLG(1) = 0;
+	jl_rt_square(1, JL_PAD_AD_B0(3), 1000.0f, 3);
+	CHECK(PIT_TCTRL(1) == 3 && PIT_LDVAL(1) == 12000u);
+	PIT_CVAL(1) = 5000u;
+	jl_rt_square(1, JL_PAD_AD_B0(3), 2000.0f, 3);
+	CHECK(PIT_LDVAL(1) == 6000u);
+	jl_rt_square(1, JL_PAD_AD_B0(3), 0.0f, 3);
+	CHECK(PIT_TCTRL(1) == 0);
+}
+
 int main(void)
 {
 	uint32_t t = jl_rt_ms();
 	test_uart();
 	test_can();
 	test_pins();
+	test_square();
 	later(10);
 	CHECK(jl_rt_ms() - t == 610 && ticks == 610);
 	printf("RT1064 layer: %d checks, %d failures\n", checks, failures);

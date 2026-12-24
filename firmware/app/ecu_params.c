@@ -152,6 +152,7 @@ static const entry table[] = {
 	MOTOR(2, "separator", "FOC|Six-step (ESC)", 2, 0, 4, 0.05f, 30e-6f, 0.001f, 2e-6f, 15, 5, 30, 33, 30000, 8, 20000, 2500, 50000, 40),
 
 	NUM("power.out_v", "V", out_v, 28, 5, 60, S), NUM("power.out_i_max", "A", out_i_max, 25, 0.5f, 40, S),
+	YES("power.rectifier", rectifier, 1, S),
 	NUM("power.gen_min_v", "V", engine.gen_min_v, 40, 1, 150, S), NUM("power.gen_idle_max_v", "V", engine.gen_idle_max_v, 70, 1, 150, S),
 	NUM("power.gen_trip_v", "V", engine.gen_trip_v, 95, 1, 120, S | D), NUM("power.gen_trip_s", "s", engine.gen_trip_s, 0.1f, 0.01f, 5, S | A),
 	NUM("power.gen_timeout_s", "s", engine.gen_timeout_s, 3, 0.1f, 60, S | A),

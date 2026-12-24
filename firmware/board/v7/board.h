@@ -5,6 +5,7 @@
 #include "ecu_app.h"
 #include "power.h"
 #include "motor/port/rt1064/jl_motor_rt1064.h"
+#include "power/port/rt1064/jl_rectifier_rt1064.h"
 
 /* ----------------------------------------------------------------- motors */
 enum { STARTER = 0, PUMP, SEPARATOR };

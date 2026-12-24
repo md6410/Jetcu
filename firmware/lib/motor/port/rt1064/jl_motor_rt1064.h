@@ -103,6 +103,11 @@ void jl_rt1064_short(int motor, bool on);
 /* Largest phase current during the short in the last 50 ms or more, A. -1: not shorted */
 float jl_rt1064_short_amps(int motor);
 
+/* Something else that uses the bridge of a motor while that motor is off, such as
+ * jl_rectifier_rt1064.h. Called once per control period in the interrupt. It returns true if it has
+ * set the outputs. With s = 0 it has to leave at once: every output masked, the unit as it was. */
+void jl_rt1064_idle(int motor, bool (*step)(const jl_motor_sample *s));   /* after jl_rt1064_start(). 0: nobody */
+
 /* Last value of the JL_ADC_AUX slot of a motor, in counts. */
 uint16_t jl_rt1064_aux(int motor);
 

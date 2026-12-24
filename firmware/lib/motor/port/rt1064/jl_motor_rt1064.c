@@ -16,6 +16,8 @@ typedef struct {
 	uint16_t aux;
 	volatile uint32_t count;
 	float ticks_per_s;
+	bool (*idle)(const jl_motor_sample *s);
+	bool idling;
 } channel;
 
 static channel ch[JL_RT_MOTORS];
@@ -402,7 +404,14 @@ JL_FAST static void run_channel(channel *c)
 		}
 		return;
 	}
-	write_output(c);
+	if (c->idle && c->motor->state == JL_MOTOR_OFF) {
+		c->idling = c->idle(&s);
+	} else if (c->idling) {
+		(void)c->idle(0);
+		c->idling = false;
+	}
+	if (!c->idling)
+		write_output(c);
 
 	/* After a trip the outputs stay off by hardware until the motor is stopped and
 	 * its fault cleared, and the trip input is good again. */
@@ -443,6 +452,10 @@ JL_FAST void jl_rt1064_short(int motor, bool on)
 	if (motor < 0 || motor >= channels || c->shorted == on)
 		return;
 	p = JL_RT_PWM(h->pwm);
+	if (c->idling) {
+		(void)c->idle(0);
+		c->idling = false;
+	}
 	faults = on ? 0u : h->faults;
 	p->MASK = PWM_MASK_NOW | ALL_LOW;
 	if (c->forced) {                 /* cancel a planned switch-over */
@@ -482,6 +495,12 @@ void jl_rt1064_all_off(void)
 	*JL_RT_CCGR(4u) |= 0xFFu << 16;
 	for (n = 1; n <= 4; n++)
 		JL_RT_PWM(n)->OUTEN = 0;
+}
+
+void jl_rt1064_idle(int motor, bool (*step)(const jl_motor_sample *s))
+{
+	if (motor >= 0 && motor < channels)
+		ch[motor].idle = step;
 }
 
 uint16_t jl_rt1064_aux(int motor) { return motor >= 0 && motor < channels ? ch[motor].aux : 0; }

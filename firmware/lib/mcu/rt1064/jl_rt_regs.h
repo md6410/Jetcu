@@ -68,6 +68,7 @@
 /* ---------------------------------------------------------- PIT, 24 MHz */
 #define PIT_MCR R32(0x40084000u)
 #define PIT_LDVAL(n) R32(0x40084100u + 16u * (n))
+#define PIT_CVAL(n) R32(0x40084104u + 16u * (n))
 #define PIT_TCTRL(n) R32(0x40084108u + 16u * (n))
 #define PIT_TFLG(n) R32(0x4008410Cu + 16u * (n))
 

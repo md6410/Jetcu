@@ -15,5 +15,5 @@ echo "== complete program for board V7"
 make -s -j4 -C firmware/board/v7 out="$build/v7" | grep -E "itcm|dtcm|ocram|flash"
 echo "== instructions per control step"
 arm-none-eabi-gcc -std=gnu99 -O2 -fno-tree-loop-distribute-patterns $cpu -Ifirmware/lib -nostdlib \
-	-T tests/target/count_instructions.ld tests/target/count_instructions.c firmware/lib/motor/jl_*.c firmware/lib/power/jl_buck.c -lgcc -o "$build/a.elf"
+	-T tests/target/count_instructions.ld tests/target/count_instructions.c firmware/lib/motor/jl_*.c firmware/lib/power/jl_*.c -lgcc -o "$build/a.elf"
 timeout 50 qemu-system-arm -M mps2-an500 -nographic -semihosting -icount shift=0 -kernel "$build/a.elf" </dev/null

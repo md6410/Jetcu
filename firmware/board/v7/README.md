@@ -29,7 +29,8 @@ RENODE=/path/renode ../../../tests/run_board_tests.sh
   other frequencies are refused, because converter and motors would measure at the same time.
 - **Too much generator voltage:** above 105 V the converter goes off and the starter's low sides short the generator until the engine has
   nearly stopped. This needs the 12 V of the gate drivers, so it does not work without a battery.
-- **Generator current flows through the body diodes** of the starter's MOSFETs: about 16 to 23 W at 40 A. Switching them on in time comes later.
+- **Generator current:** the MOSFETs of the starter bridge switch on together with their body diodes, above about 6 A. In the simulation the bridge
+  then makes 3.6 W in place of 16 W at 25 A output. `power.rectifier` = 0 leaves it to the diodes alone, for comparing on the bench.
 - Single parts can be tried from the station: pump, separator, igniter, valve, measuring the motors.
 - **Engine speed** comes from the voltages of the starter: right from about 1 V per phase on. Below that it shows 0.
 - **FOC or ESC** for pump and separator: fit the resistors, then choose the same in the settings (`pump.mode`, `separator.mode`).
