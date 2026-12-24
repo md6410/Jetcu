@@ -78,6 +78,31 @@ void jl_rt1064_irq(void);
 /* Connects two sides of XBAR1, for the trip pins and others. */
 void jl_rt1064_xbar(unsigned in, unsigned out);
 
+/* Connects a trip pin, by its number at XBAR1, to an input FAULT0..3 of a PWM unit. FAULT2 and
+ * FAULT3 are shared by all four units. Needed once for every fault input that is used: without it
+ * the input reads as a trip and nothing ever moves. */
+void jl_rt1064_trip_pin(unsigned xbar_in, unsigned pwm, unsigned fault);
+
+/* Something else that has to run in step with the motors, such as jl_buck_rt1064.h. */
+typedef struct {
+	uint8_t pwm;                          /* its PWM unit */
+	uint32_t done;                        /* its bit in DONE0_1_IRQ */
+	void (*setup)(uint32_t ipg_hz);       /* everything but the RUN bits */
+	void (*started)(void);                /* the counters run and the first values are loaded */
+	void (*step)(void);                   /* in the interrupt */
+} jl_rt1064_partner;
+void jl_rt1064_with(const jl_rt1064_partner *p);      /* before jl_rt1064_start(). 0: nobody */
+
+/* PWM counts by which motor n is ahead of motor 0. */
+int32_t jl_rt1064_shift(const jl_rt1064_motor *hw, int count, int n, uint32_t ipg_hz);
+
+/* Shorts a motor that works as a generator, with all three low sides and whatever its trip
+ * inputs say, or ends that. Meanwhile commands to this motor do nothing. For the control interrupt,
+ * or while it cannot come. */
+void jl_rt1064_short(int motor, bool on);
+/* Largest phase current during the short in the last 50 ms or more, A. -1: not shorted */
+float jl_rt1064_short_amps(int motor);
+
 /* Last value of the JL_ADC_AUX slot of a motor, in counts. */
 uint16_t jl_rt1064_aux(int motor);
 

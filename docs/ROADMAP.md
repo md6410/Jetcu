@@ -46,7 +46,9 @@ Done on the PC: [library](../firmware/lib/README.md), [ECU program](../firmware/
 [web station](../station/README.md), all tested against a simulated engine. Still open:
 
 1. Hardware layer for the RT1064 on board V7: clocks, pins, CAN, serial, SPI, I2C, EEPROM, watchdog. Done and tried on a simulated board, not on a real one: [`firmware/board/v7/`](../firmware/board/v7/README.md).
-2. Converter control, on the converter test board.
+2. Converter control: done and tried in two simulations, see [`firmware/lib/README.md`](../firmware/lib/README.md). Next: the converter test board, with the
+   battery disconnection test. Open: the starter's MOSFETs as a rectifier for the generator. Until then its current flows through their body diodes,
+   which costs 16 to 23 W at 40 A.
 3. Motor control on a small motor at the bench, then with the real starter and pump.
 4. ESP32 program on the module.
 5. TJ100 CAN messages are those of the V6.1 program. Open: meaning of register 45 ("Yr") and of the bits in 70 and 71, real

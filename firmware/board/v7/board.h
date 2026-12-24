@@ -4,23 +4,33 @@
 
 #include "ecu_app.h"
 #include "power.h"
+#include "motor/port/rt1064/jl_motor_rt1064.h"
 
 /* ----------------------------------------------------------------- motors */
 enum { STARTER = 0, PUMP, SEPARATOR };
 
-/* The starter gets its power through the converter. That has no program yet: until then
- * the current flows through the body diodes of its MOSFETs, and those get hot. */
-#define CONVERTER_WORKS 0
-#define STARTER_AMPS_WITHOUT_CONVERTER 10.0f
-
 bool motors_board(void *ctx, int motor, const ecu_settings *s, jl_motor_board *b);     /* for ecu_io */
+const char *motors_check(void *ctx, const ecu_settings *s);                            /* also the converter */
 void motors_settings(const ecu_settings *s);
 /* Every 10 ms: brings new settings into use, commands and supervises the motors */
-void motors_step(const ecu_drive *d, bool power_on, float dt);
+void motors_step(const ecu_drive *d, const ecu_measure *m, bool power_on, float dt);
 void motors_measure(ecu_measure *m);         /* speeds, currents, voltages of both buses, engine speed */
 float motors_v28(bool *valid);
 const char *motors_error(void);              /* 0: the drives work and the engine speed can be measured */
 void motors_tick(void);                      /* every millisecond, in the interrupt */
+
+/* -------------------------------------------------------------- converter
+ * Used by motors.c. It feeds the starter from the battery, and the battery from the generator. */
+const char *converter_check(const ecu_settings *s, const jl_rt1064_motor *motors);     /* motors = 0: only the values */
+void converter_init(const ecu_settings *s);  /* before jl_rt1064_start() */
+void converter_step(const ecu_settings *s, bool starter, bool generator, const ecu_measure *m, float dt);
+bool converter_busy(void);
+bool converter_passing(void);                /* the starter may take current */
+bool converter_no_starter(void);             /* and it cannot get any */
+float converter_amps(void);                  /* to the 28 V side */
+uint32_t converter_count(void);
+const char *converter_error(void);           /* why it is off, or 0 */
+const char *converter_lock(void);            /* why the engine must not be started, or 0 */
 
 /* ---------------------------------------------------------------- sensors */
 void sensors_start(void);

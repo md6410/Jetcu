@@ -81,8 +81,11 @@ class Board:
                 greeting += self.link.recv(65536)
             except socket.timeout:
                 pass
-        time.sleep(0.5)
-        self.link.recv(65536)
+        try:                                             # late answers
+            while True:
+                self.link.recv(65536)
+        except socket.timeout:
+            pass
         self.link.settimeout(100)
         atexit.register(self.close)
         pins, adc = tables()
@@ -133,6 +136,9 @@ class Board:
 
     def set(self, name, value):
         self.command(f"gpio1 Set \"{name}\" {value}")
+
+    def low(self, pin, on):
+        self.command(f"gpio1 Low \"{pin}\" {'true' if on else 'false'}")
 
     def state(self):
         text = self.command("gpio1 State")

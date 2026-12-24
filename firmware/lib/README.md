@@ -7,11 +7,13 @@ Only `port/` knows a certain microcontroller.
 |---|---|---|
 | `base/` | Small maths: clamp, sine, arc tangent, tables, filters. One header | nothing |
 | `motor/` | Brushless motor control: FOC or six-step (ESC), without position sensor, with motor identification | `base` |
+| `power/` | Step-down converter with up to four phases between a generator and a battery, in both directions | `base` |
 | `comm/` | Protocols as tables for CAN and serial, ready ones for turbines, frames with check value | `base` |
 | `param/` | Table of settings with limits, safe storage in two places, an EEPROM that nobody waits for | `comm` |
 | `sense/` | Vibration of a machine with one shaft, drivers for ICM-42688-P, BMP390, MAX31865, MAX31856, ACS37800, ADC128S102 and NTC | `base` |
 | `mcu/rt1064/` | The i.MX RT1064 itself: start-up, clocks, pins, time, watchdog, serial, CAN, SPI, I2C | nothing |
 | `motor/port/rt1064/` | Runs up to four motors on an i.MX RT1060 / RT1064 | `motor` |
+| `power/port/rt1064/` | Runs a converter with two phases next to these motors | `power`, `motor` |
 
 Build with `-I firmware/lib` and compile the `.c` files of the folders you use.
 
@@ -89,11 +91,32 @@ processor restarts and `jl_rt_last_crash()` says what happened. Tried in the sim
 | Motors shifted against each other | start values of the FlexPWM counters |
 
 The CPU gets one interrupt per motor and control period. The calculation itself (Clarke, Park, observer, controllers) has no
-hardware unit on this chip. Counted in QEMU (`tests/run_target_tests.sh`): about 850 instructions for a step of FOC, 480 for
+hardware unit on this chip. Counted in QEMU (`tests/run_target_tests.sh`): about 850 instructions for a step of FOC, 500 for
 six-step. At 600 MHz that is roughly 1.5 to 2.5 µs, so three motors with 20 kHz control need about a tenth of the CPU, four
 with 40 kHz about a third. **An estimate: the time is not measured on the chip.** Place the functions marked `JL_FAST` in ITCM.
 
 DMA for the ADC results was left out on purpose: they are four register reads, and a DMA transfer would only add delay.
+
+### Converter
+
+`power/jl_buck.h` steps the voltage of a generator down and charges a battery (`JL_BUCK_DOWN`), or connects the battery to the input so
+that a starter can run from it (`JL_BUCK_PASS`).
+
+```c
+jl_buck_init(&b, &config, &board);
+jl_buck_command(&b, JL_BUCK_DOWN);     /* any time */
+jl_buck_step(&b, &sample, &out);       /* once per control period, about 550 instructions */
+```
+
+- **The battery may disappear at any moment.** Each low side opens before its current would reverse, so nothing is ever pumped from the
+  output back into the input. That is what destroys MOSFETs in simple synchronous converters.
+- Voltage control with a current limit per phase. A weak generator gets less load instead of being pulled down. Soft start.
+- Hardware limits end a pulse without the program. Trips that go on, a short circuit, a shorted MOSFET and a wrong signal switch off for good.
+- `short_input` asks for a shorted generator when its voltage is too high.
+- The bootstrap supplies of the high sides are kept charged, also while they stay on.
+
+Tested on a simulated power stage, edge by edge with dead time, diodes, ripple and tolerances: 300 times the battery is lost at a random
+moment. With 28 V wanted, the output stays below 30 V and the input does not rise. **Not tried on real hardware.**
 
 ### What is proven
 

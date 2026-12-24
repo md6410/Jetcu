@@ -47,6 +47,10 @@ with_compiler() {
 	"$cc" $test_flags -O1 -g $extra -Ifirmware/lib tests/host/test_motor.c firmware/lib/motor/jl_*.c -lm -o "$b/motor_safe"
 	"$cc" $test_flags -O2 -DJL_RT_FAKE -Ifirmware/lib tests/host/test_port.c firmware/lib/motor/jl_*.c \
 		firmware/lib/motor/port/rt1064/*.c -lm -o "$b/port"
+	"$cc" $test_flags -O2 -DJL_RT_FAKE -Ifirmware/lib tests/host/test_buck_port.c firmware/lib/motor/jl_*.c \
+		firmware/lib/motor/port/rt1064/*.c firmware/lib/power/jl_buck.c -lm -o "$b/buck_port"
+	"$cc" $test_flags -O2 -Ifirmware/lib tests/host/test_buck.c firmware/lib/power/jl_buck.c -lm -o "$b/buck"
+	"$cc" $test_flags -O1 -g $extra -Ifirmware/lib tests/host/test_buck.c firmware/lib/power/jl_buck.c -lm -o "$b/buck_safe"
 	"$cc" $test_flags -O1 -g -DJL_RT_FAKE $extra -Ifirmware/lib tests/host/test_mcu.c \
 		firmware/lib/mcu/rt1064/jl_rt_{system,uart,can}.c -lm -o "$b/mcu"
 	"$cc" $test_flags -O1 -g $extra $include tests/host/test_board.c firmware/board/v7/power.c -lm -o "$b/board"
@@ -64,6 +68,9 @@ with_compiler() {
 		echo "python3 tests/check_mavlink.py $b/comm"
 		for f in table run board bad_settings survey governor others fuzz; do echo "$b/ecu $f"; done
 		echo "$b/port"
+		echo "$b/buck_port"
+		for f in config steady "battery 1" "battery 2" "battery 3" load weak pass faults commands; do echo "$b/buck $f"; done
+		for f in config load weak faults; do echo "$b/buck_safe $f"; done
 		for f in math config servo foc angle salient weak catch limits faults ident wrong sixstep auto coast; do echo "$b/motor $f"; done
 		for f in math config servo faults wrong catch coast; do echo "$b/motor_safe $f"; done
 	} | together "$b/out"

@@ -33,6 +33,9 @@ bool jl_rt_clocks(uint32_t core_hz)
 	uint32_t loops = core_hz / 6000000u; /* PLL = 24 MHz * loops / 2, the core gets half of it */
 	bool ok;
 
+	/* After a reset the chip goes to its WAIT mode when the core sleeps, and then the PWM units
+	 * switch their outputs off. It has to stay in RUN mode */
+	CCM_CLPCR &= ~3u;
 	if (loops < 54u || loops > 108u || core_hz > 600000000u)
 		return false;
 

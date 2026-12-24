@@ -84,7 +84,7 @@ Sixteen comparators, four chips of one quad type with open-drain outputs and a r
 
 The comparators inside the RT1064 are not used, because each one can only watch one signal at a time.
 
-**Shorting the generator** after TRIP_OV is done by the highest priority interrupt within about 10 µs, not by hardware alone. Without a running processor
+**Shorting the generator** after TRIP_OV is done by the control interrupt of the converter within 50 µs, not by hardware alone. Without a running processor
 the bus rises to the open-circuit voltage of the generator. That is safe only while this voltage stays below the 160 V of the capacitors, which must
 be measured.
 
@@ -98,7 +98,7 @@ to the channel that was asked for before.
 
 | Every | Measured |
 |---|---|
-| 12.5 µs | Converter currents, bus voltages |
+| 25 µs | Converter currents, each in the middle of its pulse, and both bus voltages |
 | 25 µs | Pump, and half a period later the separator |
 | 50 µs | Starter, between the two |
 

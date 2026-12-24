@@ -5,7 +5,6 @@
 #include "board.h"
 #define BOARD_PIN_TABLE
 #include "board_pins.h"
-#include "motor/port/rt1064/jl_motor_rt1064.h"
 #include "param/jl_eeprom.h"
 
 #define CORE_HZ 528000000u           /* the most that the industrial version of the RT1064 may do */
@@ -139,8 +138,6 @@ static const char *start_lock(void *ctx)
 		return e;
 	if (!power_good)
 		return supply.error ? supply.error : "start refused: the power is not on yet";
-	if (!CONVERTER_WORKS)
-		return "start refused: the voltage converter has no program yet, only single parts can be tried";
 	return 0;
 }
 
@@ -161,9 +158,9 @@ static void tell(const char *crash)
 		{ PIN_FUSE_FP, "the fuse of the pump is blown" }, { PIN_FUSE_SP, "the fuse of the separator is blown" },
 		{ PIN_FUSE_VALVE, "the fuel valve has no voltage" }, { PIN_FUSE_IGN, "the igniter has no voltage" }
 	};
-	static const char *told[7];
+	static const char *told[8];
 	static bool met, lost;
-	const char *now[7];
+	const char *now[8];
 	int k;
 
 	if (!app.station_seen)
@@ -178,7 +175,8 @@ static void tell(const char *crash)
 	now[2] = memory.good ? 0 : "no answer from the memory for the settings: nothing is saved";
 	for (k = 0; k < 4; k++)
 		now[3 + k] = power_good && !jl_rt_read(fuse[k].pad) ? fuse[k].text : 0;
-	for (k = 0; k < 7; k++)
+	now[7] = converter_error();
+	for (k = 0; k < 8; k++)
 		if (now[k] != told[k]) {
 			told[k] = now[k];
 			if (now[k]) {
@@ -234,8 +232,9 @@ static void every_10_ms(uint32_t now, float dt)
 	measured.oil_pressure = false;               /* the board has no input for it */
 	if (!power_good)
 		measured.motor_fault[STARTER] = measured.motor_fault[PUMP] = measured.motor_fault[SEPARATOR] = true;
-	/* The starter's MOSFETs may be hot from the last start */
-	if (measured.t_motor[STARTER].valid && measured.t_motor[STARTER].value > 110.0f)
+	/* Their MOSFETs may be hot from the last start */
+	if ((measured.t_motor[STARTER].valid && measured.t_motor[STARTER].value > 110.0f) ||
+	    (measured.t_converter.valid && measured.t_converter.value > 110.0f))
 		measured.motor_fault[STARTER] = true;
 
 	ecu_step(&app, &measured, now, &drive);
@@ -244,7 +243,7 @@ static void every_10_ms(uint32_t now, float dt)
 		drive.motor_rpm[STARTER] = 0.0f;
 	jl_rt_write(PIN_FUEL_VALVE, drive.fuel_valve && power_good);
 	jl_rt_write(PIN_IGNITION, drive.igniter && power_good);
-	motors_step(&drive, power_good, dt);
+	motors_step(&drive, &measured, power_good, dt);
 	jl_rt_square(0, PIN_RPM_OUT, measured.rpm.valid ? measured.rpm.value / 60.0f : 0.0f, PRIO_PULSES);
 
 	running = ecu_running(&app);
@@ -255,7 +254,7 @@ int main(void)
 {
 	static float g[64][3];
 	const char *crash;
-	ecu_io io = { 0, send_can, send_serial, send_station, use_settings, motors_board, start_lock, { 0, 0, 0 } };
+	ecu_io io = { 0, send_can, send_serial, send_station, use_settings, motors_board, motors_check, start_lock, { 0, 0, 0 } };
 	uint32_t now, step_at, last_step, imu_at = 0, memory_at = 0;
 
 	jl_rt_pins(board_pins, (int)(sizeof board_pins / sizeof *board_pins));     /* all outputs off */

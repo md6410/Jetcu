@@ -184,6 +184,8 @@ static void test_run(void)
 /* A board that says which settings its outputs can do, and one that must not start */
 static const char *locked;
 static const char *lock(void *c) { (void)c; return locked; }
+static const char *wrong;
+static const char *check_all(void *c, const ecu_settings *q) { (void)c; (void)q; return wrong; }
 static bool board(void *c, int motor, const ecu_settings *q, jl_motor_board *b)
 {
 	(void)c;
@@ -202,6 +204,13 @@ static void test_board(void)
 	CHECK(ecu_set(&a, "pump.mode", 0) == JL_PARAM_OK && !a.pending_error);
 	CHECK(ecu_set(&a, "pump.pwm_khz", 75) == JL_PARAM_OK && a.pending_error && strstr(a.pending_error, "hardware"));
 	CHECK(ecu_set(&a, "pump.pwm_khz", 40) == JL_PARAM_OK && !a.pending_error);
+
+	io.check = check_all; fresh();               /* the whole board */
+	wrong = "test";
+	CHECK(ecu_set(&a, "power.out_v", 26) == JL_PARAM_OK && a.pending_error == wrong && a.active.out_v == 28);
+	wrong = 0;
+	CHECK(ecu_set(&a, "power.out_v", 27) == JL_PARAM_OK && !a.pending_error && a.active.out_v == 27);
+	io.check = 0; fresh();
 
 	locked = "start refused: test";
 	control(JC_CMD_START); run(1);

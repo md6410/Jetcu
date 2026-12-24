@@ -5,7 +5,7 @@ out ?= build
 cross = arm-none-eabi-
 
 sources = $(wildcard *.c $(fw)/app/*.c $(fw)/core/*.c $(fw)/core/profiles/*.c $(fw)/lib/*/*.c \
-	$(fw)/lib/motor/port/rt1064/*.c $(fw)/lib/mcu/rt1064/*.c)
+	$(fw)/lib/motor/port/rt1064/*.c $(fw)/lib/power/port/rt1064/*.c $(fw)/lib/mcu/rt1064/*.c)
 objects = $(addprefix $(out)/,$(notdir $(sources:.c=.o)))
 vpath %.c $(sort $(dir $(sources)))
 

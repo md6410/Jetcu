@@ -28,6 +28,7 @@ typedef struct {
 #define PWM_CTRL2_FORCE_MASTER 0x0008u
 #define PWM_CTRL2_FORCE_EXT 0x0030u
 #define PWM_CTRL2_FORCE 0x0040u
+#define PWM_CTRL2_INDEP 0x2000u
 #define PWM_CTRL_FULL 0x0400u
 #define PWM_CTRL_LDFQ(n) ((uint16_t)((uint32_t)(n) << 12))
 #define PWM_TCTRL_VAL4 0x0010u
@@ -66,6 +67,6 @@ typedef struct { jl_rt_tmr_ch CH[4]; } jl_rt_tmr;
 /* Numbers of the crossbar, table 4-5 and 4-8 */
 #define XBAR_IN_QTIMER3(ch) (32u + (ch))
 #define XBAR_IN_PWM_TRIG(pwm, sm) (40u + 4u * ((pwm) - 1u) + (sm))
-#define XBAR_OUT_ADC_ETC_TRIG(n) (103u + (n))      /* 0..3 */
+#define XBAR_OUT_ADC_ETC_TRIG(n) (103u + (n))      /* 0..7 */
 
 #endif

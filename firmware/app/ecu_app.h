@@ -34,7 +34,7 @@ typedef struct {
 	float pump_curve[ECU_FUEL_CURVE];        /* pump command at 0, 25, 50, 75, 100 % fuel, 0..1 */
 	float pump_rpm_max, pump_ml_min;
 
-	float out_v, out_i_max, out_i_reverse;   /* 28 V output of the converter */
+	float out_v, out_i_max;                  /* 28 V output of the converter */
 
 	float rpm_pulses, rpm_filter_ms, egt_offset, egt_gain, battery_gain, generator_gain;
 	float rtd_r0, rtd_a, rtd_b, inlet_offset; /* resistance sensor in the inlet air */
@@ -63,6 +63,7 @@ typedef enum { ECU_IDENT_NONE = 0, ECU_IDENT_BUSY, ECU_IDENT_DONE, ECU_IDENT_FAI
 typedef struct {
 	jc_signal rpm, egt;
 	jc_signal battery_v, generator_v, supply_i;
+	jc_signal converter_i;                   /* from the converter to the 28 V side */
 	jc_signal r_inlet;                       /* resistance of the inlet sensor in ohm */
 	jc_signal t_board, t_motor[ECU_MOTORS], t_converter;
 	jc_signal air_pa, air_c, fuel_p_v, throttle_v, rc_us;    /* throttle_v: at the connector, 0 to 10 V */
@@ -90,6 +91,8 @@ typedef struct {
 	void (*settings)(void *ctx, const ecu_settings *s);               /* new settings are active */
 	/* What the hardware of a motor can do with these settings. 0: a standard board */
 	bool (*board)(void *ctx, int motor, const ecu_settings *s, jl_motor_board *b);
+	/* A text if the hardware cannot work with these settings, or 0. May be 0 */
+	const char *(*check)(void *ctx, const ecu_settings *s);
 	/* A text if the hardware forbids a start of the engine. May be 0 */
 	const char *(*start_lock)(void *ctx);
 	jl_store_io store;                       /* 32 KB; read and write may be 0 */

@@ -168,7 +168,7 @@ type are needed, see [`BOARD_V7_PINS.md`](BOARD_V7_PINS.md).
 |---|---|
 | Overcurrent in a motor or converter phase | That stage off within about 1 µs |
 | Reverse current in the converter while generating | Low side off, so the battery is never pumped into the 100 V bus |
-| 100 V bus above 110 V | Converter off in hardware. Generator shorted by the three low sides, by interrupt within about 10 µs |
+| 100 V bus above 110 V | Converter off in hardware. Generator shorted by the three low sides, by the converter's interrupt within 50 µs. The bus rises by about 1 V in that time |
 | 28 V bus above 33 V | Same, and main switch open |
 | 12 V gate supply below 10 V | All bridges off, before the gate voltage gets too low |
 | Processor stops | Watchdog reset. Pull-down resistors hold every gate off |

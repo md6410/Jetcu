@@ -27,7 +27,8 @@
 	X(VIB_TOTAL, "g", 2) X(VIB_1X, "mm/s", 2) X(VIB_2X, "mm/s", 2) X(VIB_HALF, "mm/s", 2) X(VIB_HIGH, "g", 2) \
 	X(VIB_CONDITION, "%", 0) X(IO_OUT, "", 0) X(IO_IN, "", 0) X(ERPM_MAX, "rpm", 0) \
 	X(CMD_SWITCH, "", 0) X(CMD_THROTTLE, "%", 1) X(CMD_START, "", 0) X(CMD_STOP, "", 0) X(CMD_COOL, "", 0) \
-	X(CMD_CRANK, "", 0) X(CMD_SEPARATOR, "", 0) X(CMD_TEST, "", 0)
+	X(CMD_CRANK, "", 0) X(CMD_SEPARATOR, "", 0) X(CMD_TEST, "", 0) \
+	X(I_CONVERTER, "A", 1)
 
 #define X(name, unit, decimals) JL_S_##name,
 typedef enum { JL_TURBINE_SIGNALS(X) JL_S_COUNT } jl_signal;

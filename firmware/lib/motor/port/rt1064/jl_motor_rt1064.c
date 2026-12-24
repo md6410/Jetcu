@@ -10,7 +10,9 @@ typedef struct {
 	jl_motor_output out;
 	int16_t half, lead;              /* PWM counts: half a period, sampling lead */
 	uint16_t mask;
-	bool high_sample, forced;
+	bool high_sample, forced, shorted;
+	float amps, amps_shown;
+	uint32_t amps_n;
 	uint16_t aux;
 	volatile uint32_t count;
 	float ticks_per_s;
@@ -18,6 +20,7 @@ typedef struct {
 
 static channel ch[JL_RT_MOTORS];
 static int channels;
+static const jl_rt1064_partner *with;
 
 /* ----------------------------------------------------------------- set-up */
 
@@ -26,6 +29,25 @@ void jl_rt1064_xbar(unsigned in, unsigned out)
 	volatile uint16_t *sel = JL_RT_XBAR1_SEL + out / 2u;
 	unsigned shift = (out & 1u) * 8u;
 	*sel = (uint16_t)((*sel & ~(0x7Fu << shift)) | (in << shift));
+}
+
+void jl_rt1064_trip_pin(unsigned xbar_in, unsigned pwm, unsigned fault)
+{
+	static const uint8_t own[4] = { 35, 49, 56, 63 };
+	*JL_RT_CCGR(2u) |= 3u << 22;
+	jl_rt1064_xbar(xbar_in, fault < 2u ? own[(pwm - 1u) & 3u] + fault : 35u + fault);
+}
+
+void jl_rt1064_with(const jl_rt1064_partner *p) { with = p; }
+
+/* A quarter of the shortest period from one motor to the next */
+int32_t jl_rt1064_shift(const jl_rt1064_motor *hw, int count, int n, uint32_t ipg_hz)
+{
+	uint32_t least = 0xFFFFFFFFu;
+	int k;
+	for (k = 0; k < count; k++)
+		least = ipg_hz / hw[k].pwm_hz < least ? ipg_hz / hw[k].pwm_hz : least;
+	return (int32_t)(least / 4u) * n;
 }
 
 jl_motor_board jl_rt1064_board(const jl_rt1064_motor *hw)
@@ -174,6 +196,17 @@ static void pwm_setup(channel *c, uint32_t ipg_hz, int16_t shift)
 	c->mask = ALL_LOW;
 }
 
+static void first_loaded(volatile jl_rt_pwm *p)      /* the first values are taken over */
+{
+#ifndef JL_RT_FAKE
+	uint32_t wait = 100000u;
+	while ((p->MCTRL & 15u) && --wait)
+		;
+#else
+	(void)p;
+#endif
+}
+
 bool jl_rt1064_start(const jl_rt1064_motor *hw, jl_motor *const *motors, int count, uint32_t ipg_hz,
 	uint8_t irq_priority)
 {
@@ -205,7 +238,7 @@ bool jl_rt1064_start(const jl_rt1064_motor *hw, jl_motor *const *motors, int cou
 		c->lead = (int16_t)clocks(hw[n].sample_lead_ns, ipg_hz);
 		c->ticks_per_s = (float)ipg_hz;
 		c->out.commutate_in = -1.0f;
-		pwm_setup(c, ipg_hz, (int16_t)(c->half / 2 * n));
+		pwm_setup(c, ipg_hz, (int16_t)jl_rt1064_shift(hw, count, n, ipg_hz));
 		etc_setup(&hw[n]);
 		jl_rt1064_xbar(XBAR_IN_PWM_TRIG(hw[n].pwm, 3u), XBAR_OUT_ADC_ETC_TRIG(hw[n].trigger));
 		if (hw[n].commutation_timer != 0xFFu) {
@@ -214,6 +247,8 @@ bool jl_rt1064_start(const jl_rt1064_motor *hw, jl_motor *const *motors, int cou
 			JL_RT_TMR(3u)->CH[0].ENBL |= (uint16_t)(1u << hw[n].commutation_timer);
 		}
 	}
+	if (with)
+		with->setup(ipg_hz);
 	channels = count;
 	JL_RT_ETC->DONE0_1_IRQ = 0xFFFFFFFFu;
 	*JL_RT_NVIC_IPR(JL_RT_IRQ_ADC_ETC0) = (uint8_t)(irq_priority << 4);
@@ -223,19 +258,20 @@ bool jl_rt1064_start(const jl_rt1064_motor *hw, jl_motor *const *motors, int cou
 	 * their distance for ever. */
 	for (n = 0; n < count; n++)
 		JL_RT_PWM(hw[n].pwm)->MCTRL = PWM_MCTRL_RUN(15u) | PWM_MCTRL_LDOK(15u);
+	if (with)
+		JL_RT_PWM(with->pwm)->MCTRL = PWM_MCTRL_RUN(15u) | PWM_MCTRL_LDOK(15u);
 	for (n = 0; n < count; n++) {
 		volatile jl_rt_pwm *p = JL_RT_PWM(hw[n].pwm);
 		int k;
-		uint32_t wait = 100000u;
-#ifndef JL_RT_FAKE
-		while ((p->MCTRL & 15u) && --wait)   /* first values taken over */
-			;
-#else
-		(void)wait;
-#endif
+
+		first_loaded(p);
 		for (k = 0; k < 4; k++)
 			p->SM[k].INIT = (uint16_t)(int16_t)-ch[n].half;
 		p->MCTRL = PWM_MCTRL_RUN(15u) | PWM_MCTRL_LDOK(15u);
+	}
+	if (with) {
+		first_loaded(JL_RT_PWM(with->pwm));
+		with->started();
 	}
 	return true;
 }
@@ -356,6 +392,16 @@ JL_FAST static void run_channel(channel *c)
 	s.hw_trip = (status & h->faults) != 0;
 	jl_motor_step(c->motor, &s, &c->out);
 	c->count++;
+	if (c->shorted) {
+		for (k = 0; k < 3; k++)
+			c->amps = jl_max(c->amps, jl_abs(s.i[k]));
+		if (++c->amps_n >= 1000u) {  /* 50 ms at 20 kHz: a turn at 1200 RPM and one pole pair */
+			c->amps_shown = c->amps;
+			c->amps = 0.0f;
+			c->amps_n = 0;
+		}
+		return;
+	}
 	write_output(c);
 
 	/* After a trip the outputs stay off by hardware until the motor is stopped and
@@ -370,6 +416,10 @@ JL_FAST void jl_rt1064_irq(void)
 	uint32_t done = e->DONE0_1_IRQ;
 	int n;
 
+	if (with && (done & with->done)) {
+		e->DONE0_1_IRQ = with->done;
+		with->step();
+	}
 	for (n = 0; n < channels; n++) {
 		uint32_t bit = 1u << (ch[n].hw->trigger + 4);
 		if (done & bit) {
@@ -380,6 +430,46 @@ JL_FAST void jl_rt1064_irq(void)
 #if defined(__arm__) && !defined(JL_RT_FAKE)
 	__asm__ volatile("dsb");         /* the flag is gone before the interrupt returns */
 #endif
+}
+
+JL_FAST void jl_rt1064_short(int motor, bool on)
+{
+	channel *c = &ch[motor >= 0 && motor < channels ? motor : 0];
+	const jl_rt1064_motor *h = c->hw;
+	volatile jl_rt_pwm *p;
+	unsigned faults;
+	int k;
+
+	if (motor < 0 || motor >= channels || c->shorted == on)
+		return;
+	p = JL_RT_PWM(h->pwm);
+	faults = on ? 0u : h->faults;
+	p->MASK = PWM_MASK_NOW | ALL_LOW;
+	if (c->forced) {                 /* cancel a planned switch-over */
+		JL_RT_TMR(3u)->CH[h->commutation_timer].CTRL = 0;
+		p->SM[0].CTRL2 = PWM_CTRL2_INIT_LOCAL | PWM_CTRL2_FORCE_LOCAL;
+		c->forced = false;
+	}
+	for (k = 0; k < 3; k++)
+		p->SM[k].DISMAP0 = (uint16_t)(0xF000u | faults << 8 | faults << 4 | faults);
+	/* High sides from SWCOUT, which is 0: then the low sides are on. No waiting for the next period */
+	p->SWCOUT = 0;
+	p->DTSRCSEL = on ? 0x0888u : 0u;
+	p->SM[0].CTRL2 = PWM_CTRL2_INIT_LOCAL | PWM_CTRL2_FORCE_LOCAL | PWM_CTRL2_FORCE;
+	if (on)
+		p->MASK = PWM_MASK_NOW | PWM_MASK_A(7u);
+	else
+		p->FSTS = (uint16_t)(0x00F0u | (p->FSTS & ~(unsigned)(p->FSTS >> 8) & h->faults));
+	c->mask = ALL_LOW;
+	c->amps = c->amps_shown = 0.0f;
+	c->amps_n = 0;
+	c->shorted = on;
+}
+
+float jl_rt1064_short_amps(int motor)
+{
+	const channel *c = &ch[motor >= 0 && motor < channels ? motor : 0];
+	return c->shorted ? jl_max(c->amps, c->amps_shown) : -1.0f;
 }
 
 uint32_t jl_rt1064_count(int motor) { return motor >= 0 && motor < channels ? ch[motor].count : 0; }

@@ -1,6 +1,5 @@
 #include "board.h"
 #include "board_pins.h"
-#include "motor/port/rt1064/jl_motor_rt1064.h"
 
 #define COUNT (3.3f / 4096.0f)               /* volts at the input per count */
 #define V_BUS_SCALE (COUNT * 102.0f / 2.2f)  /* also the three phases of the starter */
@@ -14,7 +13,7 @@ static jl_motor motor[ECU_MOTORS];
 static ecu_settings use;
 static bool new_settings[ECU_MOTORS], started;
 static const char *error = "the motor drives are not started";
-static float fault_s[ECU_MOTORS], rpm, wait_s;
+static float fault_s[ECU_MOTORS], rpm;
 static int identify;                         /* 1 + motor */
 static ecu_ident ident_state;
 static uint32_t seen;                        /* control steps of the starter at the last look */
@@ -70,19 +69,31 @@ bool motors_board(void *ctx, int m, const ecu_settings *s, jl_motor_board *b)
 	return true;
 }
 
+const char *motors_check(void *ctx, const ecu_settings *s)
+{
+	jl_rt1064_motor t[ECU_MOTORS];
+	const char *e = converter_check(s, 0);
+	int m;
+
+	(void)ctx;
+	for (m = 0; m < ECU_MOTORS; m++)
+		t[m] = table(m, s);
+	return e ? e : converter_check(s, t);
+}
+
 /* --------------------------------------------------------------- settings */
 
-static jl_motor_config config(int m)
+/* Trip pins, all active low. Too much current stops its own bridge, the rest is for all */
+static void trip_pins(void)
 {
-	jl_motor_config c = use.motor[m];
+	static const uint8_t t[7][3] = {     /* input of XBAR1, PWM unit, FAULT input */
+		{ 8, 3, 0 }, { 6, 2, 0 }, { 7, 1, 0 }, { 9, 4, 0 }, { 18, 4, 1 },      /* ST, FP, SP, BK, REV */
+		{ 15, 4, 2 }, { 14, 4, 3 }                                             /* 12V, OV */
+	};
+	int k;
 
-	if (m == STARTER && !CONVERTER_WORKS) {
-		c.i_max = jl_min(c.i_max, STARTER_AMPS_WITHOUT_CONVERTER);
-		c.i_start = jl_min(c.i_start, c.i_max);
-		c.ident_i = jl_min(c.ident_i, c.i_max);
-		c.i_brake = 0.0f;
-	}
-	return c;
+	for (k = 0; k < 7; k++)
+		jl_rt1064_trip_pin(t[k][0], t[k][1], t[k][2]);
 }
 
 void motors_settings(const ecu_settings *s)
@@ -108,15 +119,18 @@ static void start_all(const jl_rt1064_motor *t)
 	started = false;
 	for (m = 0; m < ECU_MOTORS; m++) {
 		jl_motor_board b;
-		jl_motor_config c = config(m);
 		hw[m] = t[m];
 		b = jl_rt1064_board(&hw[m]);
-		jl_motor_init(&motor[m], &c, &b);
+		jl_motor_init(&motor[m], &use.motor[m], &b);
 		list[m] = &motor[m];
 		new_settings[m] = false;
 	}
 	/* Motor 1 of the units has the shortest way: the order here is also the order of the triggers */
+	trip_pins();
+	converter_init(&use);
 	error = jl_rt1064_check(hw, ECU_MOTORS, jl_rt_ipg_hz);
+	if (!error)
+		error = converter_check(&use, hw);
 	started = !error && jl_rt1064_start(hw, list, ECU_MOTORS, jl_rt_ipg_hz, 1);
 	seen = 0;
 }
@@ -124,7 +138,7 @@ static void start_all(const jl_rt1064_motor *t)
 static void apply(void)
 {
 	jl_rt1064_motor t[ECU_MOTORS];
-	bool running = false, changed = !started, any = false;
+	bool running = started && converter_busy(), changed = !started, any = false;
 	int m;
 
 	for (m = 0; m < ECU_MOTORS; m++) {
@@ -144,9 +158,8 @@ static void apply(void)
 	}
 	for (m = 0; m < ECU_MOTORS; m++)
 		if (new_settings[m] && !jl_motor_running(&motor[m])) {
-			jl_motor_config c = config(m);
 			uint32_t s = jl_rt_lock();
-			(void)jl_motor_configure(&motor[m], &c);
+			(void)jl_motor_configure(&motor[m], &use.motor[m]);
 			jl_rt_unlock(s);
 			new_settings[m] = false;
 		}
@@ -158,7 +171,7 @@ const char *motors_error(void)
 		return error;
 	if (use.engine.max_rpm * use.rpm_pulses * use.motor[STARTER].pole_pairs / 60.0f > 0.4f * 1000.0f * use.motor_pwm_khz[STARTER])
 		return "start refused: the starter turns too fast to measure the engine speed";
-	return 0;
+	return converter_lock();
 }
 
 /* -------------------------------------------------------------- operation */
@@ -186,24 +199,33 @@ static void run_identify(int wanted)
 		ident_state = ECU_IDENT_FAILED;
 }
 
-void motors_step(const ecu_drive *d, bool power_on, float dt)
+void motors_step(const ecu_drive *d, const ecu_measure *o, bool power_on, float dt)
 {
 	uint32_t s, now = jl_rt1064_count(STARTER);
-	int m;
+	int m, measure = power_on ? d->identify : 0;
+	bool passing, starter = measure == STARTER + 1 || (power_on && d->motor_rpm[STARTER] > 0.0f);
 
 	apply();
 	alive = started && now != seen;
 	seen = now;
 	if (!started)
 		return;
-	wait_s += dt;
+	converter_step(&use, starter, power_on && d->converter, o, dt);
+	passing = converter_passing();
 	s = jl_rt_lock();
-	run_identify(power_on ? d->identify : 0);
+	if (measure == STARTER + 1 && !passing) {        /* the converter needs some ms to get ready */
+		run_identify(0);
+		ident_state = converter_no_starter() ? ECU_IDENT_FAILED : ECU_IDENT_BUSY;
+	} else {
+		run_identify(measure);
+	}
 	for (m = 0; m < ECU_MOTORS; m++) {
 		float want = power_on ? d->motor_rpm[m] : 0.0f;
 
 		if (identify == m + 1)
 			continue;
+		if (m == STARTER && !passing)
+			want = 0.0f;
 		if (want > 0.0f)
 			jl_motor_speed(&motor[m], want);
 		else
@@ -238,6 +260,10 @@ void motors_measure(ecu_measure *o)
 		o->motor_i[m] = on ? jl_abs(x->iq) : 0.0f;
 		o->motor_fault[m] = !started || x->state == JL_MOTOR_FAULT;
 	}
+	if (converter_no_starter())
+		o->motor_fault[STARTER] = true;
+	o->converter_i.value = converter_amps();
+	o->converter_i.valid = alive;
 	o->pump_v = started ? JL_SQRT3 * jl_sqrt(motor[PUMP].vd * motor[PUMP].vd + motor[PUMP].vq * motor[PUMP].vq) : 0.0f;
 	o->generator_v.value = motor[STARTER].vbus;
 	o->rpm.value = rpm;
@@ -262,6 +288,14 @@ void motors_tick(void)
 		quiet[m] = now == before[m] && jl_motor_running(&motor[m]) ? quiet[m] + 1u : 0u;
 		before[m] = now;
 		if (quiet[m] >= 3u)
+			jl_rt_panic(JL_RT_CRASH_PROGRAM | 1u << 8);
+	}
+	{
+		static uint32_t last, still;
+		uint32_t now = converter_count();
+		still = now == last && converter_busy() ? still + 1u : 0u;
+		last = now;
+		if (still >= 3u)
 			jl_rt_panic(JL_RT_CRASH_PROGRAM | 1u << 8);
 	}
 }

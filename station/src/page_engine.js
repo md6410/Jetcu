@@ -49,7 +49,7 @@ export function enginePage(ecu, view) {
   /* all values */
   const GROUPS = [
     [t('سوخت', 'Fuel'), ['FUEL', 'FUEL_FLOW', 'FUEL_USED', 'P_FUEL', 'RPM_PUMP', 'V_PUMP', 'I_PUMP']],
-    [t('برق', 'Power'), ['V_BATTERY', 'V_GENERATOR', 'I_SUPPLY', 'RPM_STARTER', 'I_STARTER', 'RPM_SEPARATOR', 'I_SEPARATOR']],
+    [t('برق', 'Power'), ['V_BATTERY', 'V_GENERATOR', 'I_CONVERTER', 'I_SUPPLY', 'RPM_STARTER', 'I_STARTER', 'RPM_SEPARATOR', 'I_SEPARATOR']],
     [t('هوا', 'Air'), ['P_AMBIENT', 'T_INLET', 'ALTITUDE', 'AIR_FACTOR', 'THRUST']],
     [t('دمای برد', 'Electronics'), ['T_BOARD', 'T_STARTER', 'T_PUMP', 'T_CONVERTER']],
     [t('لرزش', 'Vibration'), ['VIB_1X', 'VIB_2X', 'VIB_HALF', 'VIB_HIGH', 'VIB_TOTAL', 'VIB_CONDITION']],

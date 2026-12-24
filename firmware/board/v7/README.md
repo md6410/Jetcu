@@ -17,13 +17,19 @@ RENODE=/path/renode ../../../tests/run_board_tests.sh
 | `main.c` | Order of everything: every 10 ms the ECU step, in between messages, vibration, saving |
 | `power.c` | Capacitors through resistors, main switch, 12 V of the gate drivers. Three tries, then it stays off |
 | `motors.c` | Starter, pump and separator on the PWM units; FOC or ESC as fitted |
+| `converter.c` | The converter: battery to starter, generator to battery, shorted generator |
 | `sensors.c` | All sensors. One that is missing is told to the station, the rest works on |
 | `board_pins.h` | Made by `make_pins.py` out of [`pins.csv`](../../../hardware/v7/pins.csv) |
 
 ## What works and what does not
 
-- **The engine cannot be started yet.** The voltage converter has no program (`CONVERTER_WORKS` in `board.h`), its MOSFETs stay
-  off. The starter then gets its current through their body diodes, so it is limited to 10 A. START is refused with a text.
+- **All parts of a start are there now, but only tried on the simulated board**: cranking through the converter, charging, a lost battery,
+  a generator voltage that is too high. The program does not run on a real board before the steps below are done.
+- **Converter:** 25 A to the 28 V side (`power.out_i_max`, up to 40 A). Less from 95 °C on, off at 110 °C. PWM of the motors: 20 or 40 kHz only,
+  other frequencies are refused, because converter and motors would measure at the same time.
+- **Too much generator voltage:** above 105 V the converter goes off and the starter's low sides short the generator until the engine has
+  nearly stopped. This needs the 12 V of the gate drivers, so it does not work without a battery.
+- **Generator current flows through the body diodes** of the starter's MOSFETs: about 16 to 23 W at 40 A. Switching them on in time comes later.
 - Single parts can be tried from the station: pump, separator, igniter, valve, measuring the motors.
 - **Engine speed** comes from the voltages of the starter: right from about 1 V per phase on. Below that it shows 0.
 - **FOC or ESC** for pump and separator: fit the resistors, then choose the same in the settings (`pump.mode`, `separator.mode`).
@@ -33,7 +39,9 @@ RENODE=/path/renode ../../../tests/run_board_tests.sh
 
 | What | Then |
 |---|---|
-| Trip of a comparator | The PWM unit switches off by itself, without the program |
+| Trip of a comparator | The PWM unit switches off by itself, without the program. A trip line that is not connected counts as a trip |
+| Battery lost | The converter goes on alone and holds 28 V |
+| Converter fault | Off, text in the station. The engine runs on from the battery. A new try with the next command, but not with a broken MOSFET |
 | Motor interrupt missing for 3 ms, main program for 100 ms, or a fault | Everything off, restart, text in the station |
 | Even that does not work | Watchdog restarts after 0.5 s |
 | Supply of the gate drivers or main switch fails | Motors off, valve closed |
@@ -44,4 +52,7 @@ RENODE=/path/renode ../../../tests/run_board_tests.sh
 2. The ESP32-S3 with the web station at its connector: all sensors without an error text?
 3. 28 V from a bench supply with **2 A limit**, no motors. The station has to show the battery voltage and no power error.
 4. A small motor at the pump output, limit 5 A: measure it from the station, then turn it slowly.
-5. Starter and converter only after the converter has its program.
+5. Converter without generator: 28 V with a **5 A limit**, starter not connected. Dry crank from the station: the 100 V side has to follow the 28 V side.
+6. A lab supply of 45 to 80 V, 2 A limit, in place of the generator, first with a battery and a small load. Then with a resistor as load: disconnect the battery
+   and look at both sides with an oscilloscope. Raise the current step by step.
+7. Starter with a current limit of 10 A, engine without fuel.

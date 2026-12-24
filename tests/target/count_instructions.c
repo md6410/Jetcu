@@ -5,6 +5,7 @@
  * to two instructions per clock, and waits for memory. Run by tests/run_target_tests.sh.
  */
 #include "motor/jl_motor.h"
+#include "power/jl_buck.h"
 #include <stdint.h>
 extern int main(void);
 extern uint32_t _estack;
@@ -137,6 +138,36 @@ int main(void)
 		num(worst * 40);
 		puts_(" instructions, state ");
 		num((uint32_t)m.state);
+		puts_("\n");
+	}
+	{
+		static jl_buck k;
+		jl_buck_config c = {28, 40, 50, 40, 105, 30.5f, 14, 0.0001f};
+		jl_buck_board b = {2, 25e-6f, 12.5e-6f, 12.5e-6f, 0.2e-6f, 0.25e-6f, 22e-6f, 2.1e-3f, 29, 2e-6f, 1e-3f, 0.8e-3f};
+		jl_buck_sample in;
+		jl_buck_output o;
+		uint32_t worst = 0, sum = 0;
+		jl_buck_init(&k, &c, &b);
+		jl_buck_command(&k, JL_BUCK_DOWN);
+		memset(&in, 0, sizeof in);
+		in.v_in = 75;
+		for (int n = 0; n < 5000; n++) {
+			in.v_out = 27.9f + 0.001f * (float)(n % 100);
+			in.i[0] = in.i[1] = n < 1000 ? 0.0f : 15.0f + 0.01f * (float)(n % 37);
+			uint32_t t0 = now();
+			jl_buck_step(&k, &in, &o);
+			uint32_t d = (t0 - now()) & 0xFFFFFF;
+			if (n >= 1000) {
+				sum += d;
+				worst = d > worst ? d : worst;
+			}
+		}
+		puts_("converter average ");
+		num(sum * 40 / 4000);
+		puts_(" worst ");
+		num(worst * 40);
+		puts_(" instructions, state ");
+		num((uint32_t)k.state);
 		puts_("\n");
 	}
 	quit();

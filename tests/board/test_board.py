@@ -2,7 +2,7 @@
 """The complete program for board V7 on a simulated processor, see v7.cs.
 
 test_board.py <renode> <jetcu_v7.elf> [name of a test ...]"""
-import struct, subprocess, sys
+import os, struct, subprocess, sys, tempfile
 import sim
 
 checks = failures = 0
@@ -77,19 +77,38 @@ class Ecu(sim.Board):
     def action(self, what, value=0.0, extra=0.0):
         self.ask(0x88, struct.pack("<Bff", what, value, extra))
 
-    def poke(self, address, value):
-        self.command(f"sysbus WriteDoubleWord 0x{address:X} 0x{value:X}")
+    def poke(self, address, value, size="DoubleWord"):
+        self.command(f"sysbus Write{size} 0x{address:X} 0x{value:X}")
+
+    def jump(self, address):
+        """The main program goes on somewhere else. Not from inside an interrupt: that would block the others"""
+        for _ in range(200):
+            if int(self.command("cpu PC").split()[-1], 16) >= 0x70000000:
+                break
+            self.run("0.000003")
+        self.command(f"cpu PC {address}")
 
     def quiet(self, what):
         text = self.problems()
         check(what + ": the simulated hardware complains", text == "none", text)
 
 
+def offset(header, kind, member):
+    """Where a member of a struct is, and the values of names in the headers"""
+    fw = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../firmware")
+    code = f'#include "{header}"\n#include <stddef.h>\nint x[] = {{ offsetof({kind}, {member}) }};' if member else f'#include "{header}"\nint x[] = {{ {kind} }};'
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run(["arm-none-eabi-gcc", "-mcpu=cortex-m7", "-mthumb", "-mfpu=fpv5-d16", "-mfloat-abi=hard", "-xc", "-c", "-", "-o", d + "/x.o",
+                        *(f"-I{fw}/{x}" for x in ("lib", "core", "app"))], input=code, text=True, check=True)
+        subprocess.run(["arm-none-eabi-objcopy", "-Obinary", "-j.data", d + "/x.o", d + "/x"], check=True)
+        return struct.unpack("<i", open(d + "/x", "rb").read()[:4])[0]
+
+
 def test_start():
     e = Ecu()
     e.run(0.03)
     s = e.state()
-    check("everything off at first", s["MAIN_SW_EN"] + s["GATE_12V_EN"] + s["FUEL_VALVE"] + s["IGNITION"] + s["BK_H1"] + s["BK_L2"] == "000000", s)
+    check("everything off at first", s["MAIN_SW_EN"] + s["GATE_12V_EN"] + s["FUEL_VALVE"] + s["IGNITION"] + s["converter"] + s["bridges"] == "00000000", s)
     check("the capacitors charge through the resistors", s["PRECHARGE"] == "1")
     e.connect()
     check("name", e.hello and e.hello.endswith(b"Jetcu V7\0"), e.hello)
@@ -100,7 +119,7 @@ def test_start():
     e.wait(0.6)
     v = e.signals
     near("battery", v.get("v_battery"), 25.0, 0.1)
-    near("generator bus", v.get("v_generator"), 24.2, 0.1)
+    near("generator bus", v.get("v_generator"), 24.3, 0.3)
     near("current", v.get("i_supply"), 2.5, 0.05)
     near("exhaust", v.get("egt"), 21.0, 0.1)
     near("inlet", v.get("t_inlet"), 20.0, 0.1)
@@ -154,7 +173,7 @@ def pump(esc):
     check("valve closed", e.state()["FUEL_VALVE"] == "0")
     e.quiet("pump")
     if not esc:
-        e.set("trip_pump", 1)
+        e.low("TRIP_FP", True)
         e.wait(0.2)
         check("a trip stops the pump", float(e.state()["pump"]) < 9000 and e.state()["bridges"] == "000", e.state())
         e.quiet("trip")
@@ -196,9 +215,126 @@ def test_speed():
     e.wait(0.3)
     near("engine stands", e.signals.get("rpm"), 0.0, 100.0)
     e.ask(0x86, struct.pack("<Bf", 2, 0.0), 0.1)
-    check("no engine start without the converter", any("converter" in t for t in e.texts), e.texts)
-    check("nothing moves", e.state()["bridges"] == "000" and e.state()["FUEL_VALVE"] == "0")
+    check("no start without a reason to refuse", not any("refused" in t for t in e.texts), e.texts)
     e.quiet("speed")
+    e.close()
+
+
+def volts(e, what):
+    return float(e.state()[what])
+
+
+def turn(e, now, rpm):
+    while now != rpm:
+        now = min(now * 1.2 + 2000, rpm) if now < rpm else max(now * 0.7 - 1000, rpm)
+        e.set("rpm", now)
+        e.wait(0.05)
+
+
+def test_generator():
+    """The engine runs: the generator charges the battery, then the battery is lost, then the voltage is too high"""
+    e = Ecu()
+    e.control = 0.5
+    e.set("throttle", 5.0)
+    e.set("egt", 500.0)
+    e.run(0.9)
+    e.connect()
+    e.parameters()
+    e.change("engine.has_generator", 1.0)
+    e.change("engine.confirmed", 1.0)
+    turn(e, 0, 100000)
+    # A complete start takes too long here. The program is told that the start is over
+    e.poke(e.symbol["app"] + offset("ecu_app.h", "ecu_app", "engine.mode"), offset("ecu_app.h", "JC_RUN", None), "Byte")
+    e.wait(0.3)
+    e.set("peaks", 0)
+    e.set("load", 5)
+    e.wait(0.2)
+    s = e.state()
+    check("the engine runs", s["FUEL_VALVE"] == "1", (s, e.texts))
+    check("the converter works", s["converter"] == "1", (s, e.texts))
+    near("current into battery and load", e.signals.get("i_converter"), 25.0, 1.0)
+    near("generator", e.signals.get("v_generator"), float(s["VBUS"]), 1.0)
+    check("no reverse current", float(s["MINCOIL"]) > -3, s)
+    check("nothing breaks", float(s["MAXV28"]) < 26 and float(s["MAXCOIL"]) < 25, s)
+    e.quiet("charging")
+    for pin in ("TRIP_OV", "TRIP_BK"):       # without the program: 1 ms later at the latest
+        e.low(pin, True)
+        e.run(0.001)
+        check(pin + " switches the converter off", e.state()["converter"] == "0", e.state())
+        e.low(pin, False)
+        e.wait(0.05)
+        check(pin + ": it goes on", e.state()["converter"] == "1", e.state())
+    e.set("peaks", 0)
+
+    e.set("battery_lost", 1)
+    e.wait(0.1)
+    s = e.state()
+    near("28 V without the battery", float(s["V28"]), 28.0, 0.4)
+    check("no jump of the 28 V side", float(s["MAXV28"]) < 30.5, s)
+    check("nor of the generator", float(s["MAXVBUS"]) < 66.5 and float(s["MINCOIL"]) > -4, s)
+    e.set("load", 20)
+    e.wait(0.1)
+    near("with more load", volts(e, "V28"), 28.0, 0.4)
+    check("no text", not e.texts, e.texts)
+    e.quiet("battery lost")
+
+    e.set("battery_lost", 0)
+    e.wait(0.05)
+    check("the battery comes back", e.state()["converter"] == "1", e.state())
+    e.set("peaks", 0)
+    e.set("volts_per_krpm", 1.1)
+    e.wait(0.1)
+    s = e.state()
+    check("the generator is shorted", s["short"] == "1" and s["converter"] == "0", s)
+    check("before anything breaks", float(s["MAXVBUS"]) < 112, s)
+    check("the station hears of it", any("generator is shorted" in t for t in e.texts), e.texts)
+    e.wait(0.4)
+    check("the engine stops", e.state()["FUEL_VALVE"] == "0", e.state())
+    turn(e, 100000, 0)
+    e.wait(1.3)
+    check("the short ends with the engine", e.state()["short"] == "0", e.state())
+    e.quiet("short")
+    e.close()
+
+
+def test_crank():
+    """Cold cranking: battery, converter, starter"""
+    e = Ecu()
+    e.control = 0.0
+    e.run(0.9)
+    e.connect()
+    e.parameters()
+    e.change("engine.confirmed", 1.0)
+    good = e.params["starter.pwm_khz"][1]
+    e.change("starter.pwm_khz", 30.0)
+    e.wait(0.1)
+    e.ask(0x86, struct.pack("<Bf", 2, 0.0), 0.1)
+    check("a frequency at which all measure at once is refused", any("settings contain an error" in t for t in e.texts), e.texts)
+    e.change("starter.pwm_khz", good)
+    e.wait(0.1)
+    e.set("peaks", 0)
+    e.ask(0x86, struct.pack("<Bf", 4, 0.0), 0.06)
+    e.wait(1.4)
+    s = e.state()
+    check("the starter turns", float(s["starter"]) > 8000, s)
+    check("the converter connects the battery", s["converter"] == "1" and float(s["VBUS"]) > float(s["V28"]) - 0.6, s)
+    near("engine speed", e.signals.get("rpm"), float(s["starter"]), 0.1 * float(s["starter"]))
+    near("the station sees what flows back", e.signals.get("i_converter"), -3.0, 5.0)
+    check("nothing else", s["FUEL_VALVE"] + s["IGNITION"] == "00")
+    e.quiet("crank")
+    e.low("TRIP_12V", True)
+    e.run(0.001)
+    s = e.state()
+    check("without gate supply all is off", s["bridges"] + s["converter"] == "0000", s)
+    e.low("TRIP_12V", False)
+    e.low("TRIP_ST", True)
+    e.wait(0.05)
+    check("a trip stops the starter", e.state()["bridges"] == "000", e.state())
+    e.low("TRIP_ST", False)
+    e.ask(0x86, struct.pack("<Bf", 1, 0.0), 0.1)
+    s = e.state()
+    check("then the converter is off", s["converter"] == "0" and float(s["IBK"]) == 0, s)
+    e.quiet("end")
     e.close()
 
 
@@ -224,7 +360,7 @@ def test_can():
     e.close()
 
 
-def test_crash():
+def crash(name, text):
     e = Ecu()
     e.control = 0.0
     e.run(0.9)
@@ -236,35 +372,41 @@ def test_crash():
     check("the pump turns", float(e.state()["pump"]) > 5000, e.state()["pump"])
 
     program = 0x703F0000                         # not used by the firmware
-    for name, text in (("hang", "the program hung"), ("motor", "motor control stood still"), ("fault", "error in the program")):
-        e.texts = []
-        if name != "hang":
-            e.wait(0.2)
-            e.action(6, 3.0, 0.4)
-            e.wait(0.5)
-        check("the bridge of the pump works", e.state()["bridges"] == "010", e.state())
-        if name == "hang":
-            e.poke(program, 0xE7FEE7FE)          # b . with the interrupts on
-            e.command(f"cpu PC {program}")
-            e.run(0.12)
-        elif name == "motor":                    # the interrupt of the motors does not come any more
-            e.poke(0xE000E18C, 1 << 118 - 96)
-            e.run(0.006)
-        else:                                    # an instruction that does not exist
-            e.poke(program, 0xDE00DE00)
-            e.command(f"cpu PC {program}")
-            e.run(0.001)
-        s = e.state()
-        check(name + ": bridges and valve off", s["bridges"] + s["FUEL_VALVE"] + s["IGNITION"] == "00000", s)
-        e.run(0.05)
-        e.received()
-        e.raw = b""
-        e.run(0.9)
-        e.connect()
-        e.wait(0.3)
-        check("restart after: " + name, any(text in t for t in e.texts), e.texts)
-        check("it works again", e.state()["MAIN_SW_EN"] == "1")
+    check("the bridge of the pump works", e.state()["bridges"] == "010", e.state())
+    if name == "hang":
+        e.poke(program, 0xE7FEE7FE)          # b . with the interrupts on
+        e.jump(program)
+        e.run(0.12)
+    elif name == "motor":                    # the interrupt of the motors does not come any more
+        e.poke(0xE000E18C, 1 << 118 - 96)
+        e.run(0.006)
+    else:                                    # an instruction that does not exist
+        e.poke(program, 0xDE00DE00)
+        e.jump(program)
+        e.run(0.001)
+    s = e.state()
+    check(name + ": bridges and valve off", s["bridges"] + s["FUEL_VALVE"] + s["IGNITION"] == "00000", s)
+    e.run(0.05)
+    e.received()
+    e.raw = b""
+    e.run(0.9)
+    e.connect()
+    e.wait(0.3)
+    check("restart after: " + name, any(text in t for t in e.texts), e.texts)
+    check("it works again", e.state()["MAIN_SW_EN"] == "1")
     e.close()
+
+
+def test_crash_hang():
+    crash("hang", "the program hung")
+
+
+def test_crash_motor():
+    crash("motor", "motor control stood still")
+
+
+def test_crash_fault():
+    crash("fault", "error in the program")
 
 
 def test_watchdog():
@@ -272,7 +414,7 @@ def test_watchdog():
     e.run(0.9)
     flash = 0x70000000 + 0x3F0000
     e.poke(flash, 0xE7FEB672)                    # cpsid i; b .
-    e.command(f"cpu PC {flash}")
+    e.jump(flash)
     e.run(0.7)
     text = e.problems()
     check("the watchdog notices", "watchdog" in text, text)

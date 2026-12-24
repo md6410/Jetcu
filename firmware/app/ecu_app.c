@@ -59,6 +59,8 @@ void ecu_apply(ecu_app *a)
 			error = "pump curve must rise";
 	if (!error && !(s->cmd_rc_high != s->cmd_rc_low && s->cmd_adc_high != s->cmd_adc_low))
 		error = "command input: low and high are the same";
+	if (!error && a->io.check)
+		error = a->io.check(a->io.ctx, s);
 	if (!error && s->can_protocol == (float)ECU_CAN_USER && !(a->user_ok && a->user.def.can))
 		error = "no own CAN protocol is stored";
 	if (!error && s->serial_protocol == (float)ECU_SERIAL_USER && !(a->user_ok && !a->user.def.can))
@@ -521,6 +523,7 @@ static void publish(ecu_app *a, const ecu_measure *m, float dt)
 	g[JL_S_IO_OUT] = (float)((a->out.fuel_valve ? 1 : 0) | (a->out.igniter ? 2 : 0) | (a->out.converter ? 4 : 0));
 	g[JL_S_IO_IN] = (float)m->io_in; g[JL_S_ERPM_MAX] = s->engine.max_rpm;
 	g[JL_S_CMD_TEST] = (float)a->test;
+	g[JL_S_I_CONVERTER] = or0(m->converter_i);
 	if (a->last_switch == 0 || (int)s->cmd_source != ECU_SOURCE_PROTOCOL)
 		g[JL_S_CMD_SWITCH] = a->engine.mode == JC_RUN || a->engine.mode == JC_START ? 3.0f : 1.0f;
 }
