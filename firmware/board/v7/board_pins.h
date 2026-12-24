@@ -150,7 +150,7 @@ static const jl_rt_pin board_pins[] = {
 	{ PIN_CAN_STB, JL_PIN_GPIO, 0, 0, 1, JL_PIN_OUT },
 	{ PIN_ESP_RX, 2, 0x53C, 1, -1, JL_PIN_OUT },
 	{ PIN_ESP_TX, 2, 0x538, 1, -1, JL_PIN_IN_UP },
-	{ PIN_ESP_EN, JL_PIN_GPIO, 0, 0, 0, JL_PIN_OUT },
+	{ PIN_ESP_EN, JL_PIN_GPIO, 0, 0, 1, JL_PIN_OUT },
 	{ PIN_ESP_BOOT, JL_PIN_GPIO, 0, 0, -1, JL_PIN_IN_UP },
 	{ PIN_DBG_TX, 2, 0, 0, -1, JL_PIN_OUT },
 	{ PIN_DBG_RX, 2, 0, 0, -1, JL_PIN_IN_UP },

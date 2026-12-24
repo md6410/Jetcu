@@ -10,10 +10,18 @@
 #define R32(address) (*JL_RT_AT(uint32_t, address))
 #define R16(address) (*JL_RT_AT(uint16_t, address))
 
+static inline void jl_rt_barrier(void)
+{
+#if defined(__arm__) && !defined(JL_RT_FAKE)
+	__asm__ volatile("dsb\n\tisb");
+#endif
+}
+
 /* ----------------------------------------------------------- Cortex-M7 */
 #define SYST_CSR R32(0xE000E010u)
 #define SYST_RVR R32(0xE000E014u)
 #define SYST_CVR R32(0xE000E018u)
+#define SCB_ICSR R32(0xE000ED04u)
 #define SCB_VTOR R32(0xE000ED08u)
 #define SCB_AIRCR R32(0xE000ED0Cu)
 #define SCB_CCR R32(0xE000ED14u)
@@ -24,6 +32,7 @@
 #define SCB_CSSELR R32(0xE000ED84u)
 #define SCB_CPACR R32(0xE000ED88u)
 #define SCB_ICIALLU R32(0xE000EF50u)
+#define SCB_DCIMVAC R32(0xE000EF5Cu)
 #define SCB_DCISW R32(0xE000EF60u)
 #define MPU_CTRL R32(0xE000ED94u)
 #define MPU_RBAR R32(0xE000ED9Cu)
@@ -32,6 +41,9 @@
 #define DWT_CTRL R32(0xE0001000u)
 #define DWT_CYCCNT R32(0xE0001004u)
 #define DWT_LAR R32(0xE0001FB0u)
+
+/* Region of the flash: read only, normal memory with write-back caches, 4 MB */
+#define JL_RT_MPU_FLASH (6u << 24 | 1u << 19 | 1u << 17 | 1u << 16 | 21u << 1 | 1u)
 
 /* -------------------------------------------------------------- clocks */
 #define CCM_CSR R32(0x400FC008u)
@@ -55,6 +67,26 @@
 #define DCDC_REG3 R32(0x4008000Cu)
 #define GPR(n) R32(0x400AC000u + 4u * (n))
 #define SRC_SRSR R32(0x400F8008u)
+
+/* ------------------------------ FlexSPI2, the controller of the flash */
+#define FLEXSPI2_MCR0 R32(0x402A4000u)
+#define FLEXSPI2_INTR R32(0x402A4014u)
+#define FLEXSPI2_LUTKEY R32(0x402A4018u)
+#define FLEXSPI2_LUTCR R32(0x402A401Cu)
+#define FLEXSPI2_FLSHCR2A1 R32(0x402A4080u)
+#define FLEXSPI2_IPCR0 R32(0x402A40A0u)
+#define FLEXSPI2_IPCR1 R32(0x402A40A4u)
+#define FLEXSPI2_IPCMD R32(0x402A40B0u)
+#define FLEXSPI2_IPRXFCR R32(0x402A40B8u)
+#define FLEXSPI2_IPTXFCR R32(0x402A40BCu)
+#define FLEXSPI2_STS0 R32(0x402A40E0u)
+#define FLEXSPI2_IPRXFSTS R32(0x402A40F0u)
+#define FLEXSPI2_RFDR(n) R32(0x402A4100u + 4u * (n))
+#define FLEXSPI2_TFDR(n) R32(0x402A4180u + 4u * (n))
+#define FLEXSPI2_LUT(n) R32(0x402A4200u + 4u * (n))
+#define FSPI_DONE 0x0001u
+#define FSPI_ERRORS 0x000Au                  /* command not granted in time, command error */
+#define FSPI_ROOM 0x0040u                    /* room in the queue for sending */
 
 /* ------------------------------------------------------------ watchdog */
 #define WDOG1_WCR R16(0x400B8000u)

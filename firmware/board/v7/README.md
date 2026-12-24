@@ -8,9 +8,16 @@ for this board. No vendor files, no operating system.
 > sheets. Order for the first power-up: [`docs/BENCH_TEST.md`](../../../docs/BENCH_TEST.md).
 
 ```sh
-make                                   # build/jetcu_v7.elf, .hex and .bin; needs gcc-arm-none-eabi
+make                                   # needs gcc-arm-none-eabi and python3
 RENODE=/path/renode ../../../tests/run_board_tests.sh
 ```
+
+| In `build/` | For what |
+|---|---|
+| `jetcu_v7.hex` | Loader and program. **The first time**, with an SWD programmer at `J801` |
+| `jetcu_v7.ecu` | The program alone. Every later time, from the Station page over Wi-Fi |
+
+The file name does not say what is inside. The page shows the version: date and number of the commit, with `+` if something was changed after it.
 
 | File | What it does |
 |---|---|
@@ -19,6 +26,7 @@ RENODE=/path/renode ../../../tests/run_board_tests.sh
 | `motors.c` | Starter, pump and separator on the PWM units; FOC or ESC as fitted |
 | `converter.c` | The converter: battery to starter, generator to battery, shorted generator |
 | `sensors.c` | All sensors. One that is missing is told to the station, the rest works on |
+| `update.c`, `image.c` | A new program from the station, and the trial after it. Name and version of this one |
 | `board_pins.h` | Made by `make_pins.py` out of [`pins.csv`](../../../hardware/v7/pins.csv) |
 
 ## What works and what does not
@@ -36,6 +44,18 @@ RENODE=/path/renode ../../../tests/run_board_tests.sh
 - **Engine speed** comes from the voltages of the starter: right from about 1 V per phase on. Below that it shows 0.
 - **FOC or ESC** for pump and separator: fit the resistors, then choose the same in the settings (`pump.mode`, `separator.mode`).
   If the two do not agree, the motor does not run. The starter can do both without any change.
+
+## New program over Wi-Fi
+
+Station page, "Update of the ECU". Only with the engine off. The file is checked completely before anything is written. Then the ECU restarts, and the
+loader keeps the old program and copies the new one to its place. That takes about three seconds, and the page stays connected.
+
+The new program is on trial for 10 seconds: it has to run, with good clocks, and to hear the station. Until then the engine cannot be started. If it hangs, crashes or
+hears nothing, it is started three times, and then the old program comes back by itself. This takes up to three minutes. A button brings the old one back at any
+later time too. A power cut at any moment does no harm: the loader goes on at the next start.
+
+Not possible this way: a new loader, and an update of a board whose program cannot be reached any more. For both use the programmer. The files are not
+signed: who knows the Wi-Fi password can load a program.
 
 ## If something goes wrong
 

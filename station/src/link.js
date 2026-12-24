@@ -51,16 +51,26 @@ class Take {
   bytes(n) { this.i += n; return this.d.slice(this.i - n, this.i); }
 }
 const u16 = v => [v & 255, v >> 8 & 255];
+const u32 = v => [v & 255, v >>> 8 & 255, v >>> 16 & 255, v >>> 24];
 const f32 = v => [...new Uint8Array(new Float32Array([v]).buffer)];
 
 export const TYPE = { FLOAT: 0, INT: 1, BOOL: 2, CHOICE: 3 };
 export const FLAG = { ADVANCED: 1, STOPPED: 2, RESTART: 4, DANGER: 8 };
 export const CMD = { NONE: 0, STOP: 1, START: 2, COOL: 3, CRANK: 4 };
 export const ACT = { DEFAULTS: 1, PRESET: 2, TUNE: 3, TUNE_STOP: 4, ACCEPT: 5, TEST: 6, BASELINE: 7, CLEAR_MAP: 8, LEARN: 9, CLEAR_FUEL: 10 };
-export const GET = { MAP: 1, SCOPE: 2, OWN: 3, SWIWIN: 4, JETCU: 5, MONITOR: 6 };
+export const GET = { MAP: 1, SCOPE: 2, OWN: 3, SWIWIN: 4, JETCU: 5, MONITOR: 6, PROGRAM: 7 };
 export const BINS = 64;
-const WRITES = [0x83, 0x87, 0x88, 0x8a];
+const WRITES = [0x83, 0x87, 0x88, 0x8a, 0x8b];
+const PIECE = 480, AHEAD = 4;          /* a new program: bytes per message, messages without an answer */
 const HISTORY = 6000;                  /* 10 minutes at 10 per second */
+
+/* The first bytes of a program for the ECU (firmware/lib/update/jl_update.h). null: it is something else */
+export function programHead(bytes) {
+  if (bytes.length < 64) return null;
+  const d = new Take(bytes), magic = d.u32(); d.u32();
+  const size = d.u32(); d.i = 20; const text = n => String.fromCharCode(...d.bytes(n)).replace(/\0.*$/s, '');
+  return magic === 0x31494c4a && size === bytes.length ? { board: text(12), version: text(32) } : null;
+}
 
 /* Everything the page knows about the ECU. transport: { send(bytes), onbytes, onstate, control } */
 export class Ecu extends EventTarget {
@@ -74,6 +84,7 @@ export class Ecu extends EventTarget {
     this.paramCount = this.signalCount = 0; this.faults = new Set(); this.time = 0;
     this.map = null; this.tune = null; this.events = new Map(); this.state = { error: '', motor: 0 }; this.texts = [];
     this.hist = null; this.histN = 0; this.log = null; this.throttle = 0; this.scope = [[], [], []]; this.scopeRpm = 0;
+    this.program = null; this.file = null;
   }
   tell(name, detail) { this.dispatchEvent(new CustomEvent(name, { detail })); }
   attach(transport) {
@@ -108,6 +119,7 @@ export class Ecu extends EventTarget {
       if (this.online) { this.online = false; this.tell('link', false); }
     }
     if (!this.online && Date.now() - (this.helloAt || 0) > 600) { this.helloAt = Date.now(); this.send(0x81); }
+    this.programTick();
     /* ask again for what got lost */
     if (this.paramCount && Date.now() - (this.paramAsk || 0) > 1500) {
       const i = this.params.findIndex(p => !p), at = i >= 0 ? i : this.params.length;
@@ -129,6 +141,38 @@ export class Ecu extends EventTarget {
     this.up.at += part.length;
     this.send(0x8a, [...u16(at), ...u16(bytes.length), ...part]);
   }
+  /* A new program for the ECU. What comes back is in this.program, see 'program' */
+  sendProgram(bytes) { this.file = { bytes, sent: 0, got: 0, at: Date.now(), tries: 0 }; this.up8b(1, [...u32(bytes.length)]); }
+  up8b(what, data = []) { this.send(0x8b, [what, ...data]); }
+  cancelProgram() { this.file = null; this.up8b(4); }
+  installProgram(previous = false) { this.up8b(previous ? 5 : 3); }
+  pieces() {
+    const f = this.file, n = f.bytes.length;
+    while (f.sent < n && f.sent < f.got + AHEAD * PIECE) { const at = f.sent, part = f.bytes.subarray(at, at + PIECE); f.sent += part.length; this.up8b(2, [...u32(at), ...part]); if (this.file !== f) return; }
+  }
+  programAnswer(p) {
+    const f = this.file;
+    if (!f) return;
+    if (p.state !== 1) { this.file = null; return; }
+    if (p.size !== f.bytes.length) return;                       /* of the file before */
+    if (p.got > f.got || !f.begun) { f.begun = true; f.got = p.got; f.at = Date.now(); f.tries = 0; f.again = false; }
+    else if (f.sent > f.got && !f.again) { f.again = true; f.sent = f.got; }      /* a piece is missing: from there on again */
+    /* the demo answers before send() is finished: without a pause every piece would call the next one */
+    if (this.transport.demo) setTimeout(() => { if (this.file === f) this.pieces(); }); else this.pieces();
+  }
+  programTick() {
+    const f = this.file, now = Date.now();
+    if (f && now - f.at > 2500) {
+      f.at = now;
+      if (++f.tries > 5) { this.file = null; this.program = { ...this.program, state: 0, error: 'the connection was lost' }; this.tell('program', this.program); return; }
+      f.sent = f.got; f.again = false;
+      if (f.begun) this.pieces(); else this.up8b(1, [...u32(f.bytes.length)]);
+    }
+    /* what is running now? until it answers after the restart */
+    if (this.program?.state === 3 && now - (this.programAsk || 0) > 1000) { this.programAsk = now; this.get(GET.PROGRAM); }
+  }
+  /* Its clock starts again. The settings may be other ones after a new program. After a crash the recording is worth a lot */
+  restarted() { const { log, texts, program } = this; this.forget(); if (program?.state !== 3) Object.assign(this, { log, texts }); this.online = false; this.tell('link', false); this.tell('restart'); this.send(0x81); this.get(GET.PROGRAM); }
   get running() { return this.s.PHASE > 0; }
 
   message(type, d) {
@@ -192,10 +236,18 @@ export class Ecu extends EventTarget {
         while (d.left >= 6) { const bus = d.u8(), id = d.u32(), n = d.u8(); list.push({ at, serial: !!(bus & 1), sent: !!(bus & 2), ext: !!(bus & 4), id, data: d.bytes(n) }); }
         this.tell('monitor', list); break;
       }
+      case 15: {
+        const p = { state: d.u8(), flags: d.u8(), result: d.u8(), got: d.u32(), size: d.u32() }, old = this.program;
+        if (d.left) { p.version = d.str(); p.previous = d.str(); p.error = d.str(); } else Object.assign(p, { version: old?.version, previous: old?.previous, error: '' });
+        p.can = !!(p.flags & 1); p.trial = !!(p.flags & 2);
+        this.program = p; this.programAnswer(p); this.tell('program', p); break;
+      }
       default:
     }
   }
   telemetry(d) {
+    const clock = new DataView(d.d.buffer, d.d.byteOffset).getUint32(0, true);
+    if (this.time && clock < this.time) { this.restarted(); return; }
     /* another page may have asked for values before this one knows what they are */
     if (!this.signalCount || Object.keys(this.signals).length < this.signalCount) return;
     this.time = d.u32();

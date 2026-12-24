@@ -7,11 +7,16 @@
 #include "mcu/rt1064/jl_rt_regs.h"
 
 static int checks, failures;
+static int passing;
 #define CHECK(x) do { checks++; if (!(x)) { failures++; printf("%s:%d: %s\n", __FILE__, __LINE__, #x); } } while (0)
 
 static _Alignas(16) uint8_t aips[0x400000], scs[0x1000];
 uint8_t *jl_rt_fake(uint32_t a)
 {
+	if (a == 0xE0001004u && passing)
+		((uint32_t *)(void *)(scs + 0xFFC))[0] += 1000u;     /* time goes by with every look at the counter */
+	if (a >= 0xE0001000u && a < 0xE0002000u)
+		return scs + 0xFFC;
 	if (a >= 0xE000E000u)
 		return scs + (a - 0xE000E000u);
 	if (a < 0x40000000u || a >= 0x40400000u) {
@@ -158,6 +163,27 @@ static void test_square(void)
 	CHECK(PIT_TCTRL(1) == 0);
 }
 
+/* What works is tested in the simulator. Here: what is refused, and a controller that is dead */
+static void test_flash(void)
+{
+	static uint8_t d[256];
+	uint32_t *mpu = (uint32_t *)(void *)(scs + 0xD94);
+	passing = 1;
+	CHECK(!jl_rt_flash_erase(0, 0, 4096) && !jl_rt_flash_erase(0, 0xF000, 4096) && !jl_rt_flash_erase(0, 0x10000, 8192));
+	CHECK(!jl_rt_flash_erase(0, 0x11000, 65536) && !jl_rt_flash_erase(0, 0x10800, 4096) && !jl_rt_flash_erase(0, 0x400000, 4096));
+	CHECK(!jl_rt_flash_write(0, 0xFF00, d, 256) && !jl_rt_flash_write(0, 0x10080, d, 129) && !jl_rt_flash_write(0, 0x10000, d, 0));
+	CHECK(!jl_rt_flash_write(0, 0x400000, d, 16) && !jl_rt_flash_write(0, 0x10000, d, 257));
+	CHECK(mpu[4] == 0 && *(uint32_t *)(void *)jl_rt_fake(0x402A40B0u) == 0);       /* nothing touched so far */
+	mpu[0] = 1;
+	CHECK(!jl_rt_flash_erase(0, 0x10000, 4096) && !jl_rt_flash_write(0, 0x10000, d, 256));
+	CHECK(*(uint32_t *)(void *)jl_rt_fake(0x402A40B0u) == 0);      /* it was never idle: no command */
+	CHECK(mpu[0] == 1 && mpu[2] == 0x70000013u && mpu[3] == JL_RT_MPU_FLASH && JL_RT_MPU_FLASH == 0x060B002Bu);     /* open again */
+	*(uint32_t *)(void *)jl_rt_fake(0x402A40E0u) = 3;
+	CHECK(!jl_rt_flash_erase(0, 0x10000, 4096));                   /* idle, but no command ends */
+	CHECK(*(uint32_t *)(void *)jl_rt_fake(0x402A4200u + 16 * 5) == 0x08180420u && *(uint32_t *)(void *)jl_rt_fake(0x402A4200u) == 0);
+	passing = 0;
+}
+
 int main(void)
 {
 	uint32_t t = jl_rt_ms();
@@ -165,6 +191,7 @@ int main(void)
 	test_can();
 	test_pins();
 	test_square();
+	test_flash();
 	later(10);
 	CHECK(jl_rt_ms() - t == 610 && ticks == 610);
 	printf("RT1064 layer: %d checks, %d failures\n", checks, failures);

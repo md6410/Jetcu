@@ -42,6 +42,9 @@ engine off. The new program goes to the other half of the flash. If it does not 
 It opens a Wi-Fi network `Jetcu-xxxx` with the password `jetcu-setup`; the page is at `http://192.168.4.1`. If the phone asks
 because there is no internet: stay connected. Commands and settings stay locked until the password is changed on the Station page.
 
+**The program of the ECU itself** goes the same way: file `firmware/board/v7/build/jetcu_v7.ecu`, on the Station page under "Update of the ECU". See
+[`firmware/board/v7/README.md`](../firmware/board/v7/README.md#new-program-over-wi-fi).
+
 **Password forgotten:** connect the USB socket to a computer, open the serial port in any terminal program and type `forget`. Or connect
 `ESP_BOOT` to ground for five seconds while the board is on, not during power-up.
 

@@ -37,7 +37,7 @@ with_compiler() {
 	mkdir "$b"
 	# The code for the ECU has to pass stricter checks than the tests.
 	for f in $core $app firmware/board/v7/power.c station/esp32/main/bridge.c \
-		$(find firmware/lib -name '*.c' -not -name jl_rt_start.c); do      # that one is for the Cortex-M7 only
+		$(find firmware/lib -name '*.c' -not -name jl_rt_start.c -not -path '*/update/port/*'); do      # these are for the Cortex-M7 only
 		"$cc" $strict $include -DJL_RT_FAKE -c "$f" -o "$b/x.o"
 	done
 	echo 'int main(void){return 0;}' > "$b/empty.c"
@@ -56,7 +56,8 @@ with_compiler() {
 	"$cc" $test_flags -O2 -Ifirmware/lib tests/host/test_buck.c firmware/lib/power/jl_buck.c -lm -o "$b/buck"
 	"$cc" $test_flags -O1 -g $extra -Ifirmware/lib tests/host/test_buck.c firmware/lib/power/jl_buck.c -lm -o "$b/buck_safe"
 	"$cc" $test_flags -O1 -g -DJL_RT_FAKE $extra -Ifirmware/lib tests/host/test_mcu.c \
-		firmware/lib/mcu/rt1064/jl_rt_{system,uart,can}.c -lm -o "$b/mcu"
+		firmware/lib/mcu/rt1064/jl_rt_{system,uart,can,flash}.c -lm -o "$b/mcu"
+	"$cc" $test_flags -O2 $extra -Ifirmware/lib tests/host/test_update.c firmware/lib/update/jl_update.c -lm -o "$b/update"
 	"$cc" $test_flags -O1 -g $extra $include tests/host/test_board.c firmware/board/v7/power.c -lm -o "$b/board"
 	"$cc" $test_flags -O1 -g $extra $include tests/host/test_comm.c firmware/lib/comm/*.c -lm -o "$b/comm"
 	"$cc" $test_flags -O1 -g $extra $include tests/host/test_sense.c firmware/lib/sense/*.c firmware/lib/param/*.c -lm -o "$b/sense"
@@ -70,7 +71,8 @@ with_compiler() {
 		echo "$b/mcu"
 		echo "$b/board"
 		echo "python3 tests/check_mavlink.py $b/comm"
-		for f in table run board bad_settings survey governor others bench fuzz; do echo "$b/ecu $f"; done
+		for f in table run board bad_settings survey governor others bench update fuzz; do echo "$b/ecu $f"; done
+		for f in 0 1 2; do echo "$b/update $f"; done
 		echo "$b/port"
 		echo "$b/buck_port"
 		echo "$b/rectifier_port"

@@ -2,9 +2,10 @@
 
 /* Messages between the ECU and the web station: docs/STATION_LINK.md */
 enum { M_HELLO = 1, M_PARAM = 2, M_VALUE = 3, M_SIGNAL = 4, M_TELEMETRY = 5, M_TEXT = 6, M_MAP = 7, M_TUNE = 8,
-	M_PROTOCOL = 9, M_ACK = 10, M_SCOPE = 11, M_EVENTS = 12, M_STATE = 13, M_MONITOR = 14 };
+	M_PROTOCOL = 9, M_ACK = 10, M_SCOPE = 11, M_EVENTS = 12, M_STATE = 13, M_MONITOR = 14, M_UPDATE = 15 };
 enum { Q_HELLO = 0x81, Q_PARAMS = 0x82, Q_SET = 0x83, Q_SIGNALS = 0x84, Q_RATE = 0x85, Q_CONTROL = 0x86, Q_SAVE = 0x87,
-	Q_ACTION = 0x88, Q_GET = 0x89, Q_PROTOCOL = 0x8A };
+	Q_ACTION = 0x88, Q_GET = 0x89, Q_PROTOCOL = 0x8A, Q_UPDATE = 0x8B };
+enum { UP_BEGIN = 1, UP_DATA, UP_INSTALL, UP_CANCEL, UP_BACK };
 enum { ACT_DEFAULTS = 1, ACT_PRESET, ACT_TUNE, ACT_TUNE_STOP, ACT_TUNE_ACCEPT, ACT_TEST, ACT_BASELINE, ACT_CLEAR_MAP, ACT_LEARN,
 	ACT_CLEAR_FUEL };
 
@@ -136,6 +137,103 @@ static void send_events(ecu_app *a)
 		a->event_at = a->events;
 }
 
+/* ---- a new program for the ECU */
+
+/* The answer to every piece is short, the texts only come when something changes */
+static bool send_update(ecu_app *a, bool all)
+{
+	const ecu_update *u = a->io.update;
+	packet p;
+
+	p.n = 0;
+	u8(&p, (uint32_t)a->up_state);
+	u8(&p, u ? 1u | (u->trial ? 2u : 0u) | (u->previous ? 4u : 0u) : 0u);
+	u8(&p, u ? u->result : 0u);
+	u32(&p, a->up_got); u32(&p, a->up_size);
+	if (all) {
+		str(&p, u ? u->version : 0); str(&p, u ? u->previous : 0); str(&p, a->up_error);
+	}
+	return post(a, M_UPDATE, &p);
+}
+
+static void update_message(ecu_app *a, const uint8_t *d, uint32_t n)
+{
+	ecu_update *u = a->io.update;
+	const char *error;
+	uint32_t i, at;
+
+	if (!u || !n || a->up_state == 3) {
+		(void)send_update(a, true);
+		return;
+	}
+	error = d[0] == UP_CANCEL ? 0 : u->trial ? "the running program is still on trial" : ecu_busy(a);
+	switch (error ? 0 : d[0]) {
+	case UP_BEGIN:
+		a->up_got = 0;
+		a->up_size = n >= 5 ? rd(d + 1, 4) : 0;
+		a->up_state = 1;
+		if (!a->up_size || a->up_size > u->room)
+			error = "the file is too large";
+		break;
+	case UP_DATA:                            /* a piece at another place: the station sees what is needed */
+		at = n >= 5 ? rd(d + 1, 4) : 0xFFFFFFFFu;
+		if (a->up_state != 1 || at != a->up_got || n - 5u > a->up_size - at) {
+			(void)send_update(a, false);
+			return;
+		}
+		for (i = 5; i < n; i++)
+			u->buffer[a->up_got++] = d[i];
+		if (a->up_got < a->up_size) {
+			(void)send_update(a, false);
+			return;
+		}
+		error = u->check(a->io.ctx, u->buffer, a->up_size);
+		a->up_state = 2;
+		break;
+	case UP_INSTALL:
+	case UP_BACK:
+		a->up_back = d[0] == UP_BACK;
+		if (a->up_back ? !u->previous : a->up_state != 2)
+			error = a->up_back ? "there is no program before this one" : "the program is not complete";
+		a->up_state = 3;
+		a->up_due = a->now_ms + 300u;        /* the station still gets the answer */
+		break;
+	default:
+		a->up_state = 0;
+		break;
+	}
+	a->up_error = error;
+	if (error)
+		a->up_state = 0;
+	a->send_update = !send_update(a, true);
+}
+
+static void update_step(ecu_app *a)
+{
+	const char *error = 0;
+
+	if (a->up_state == 0 || !a->io.update)
+		return;
+	if (a->up_state < 3) {
+		if (!ecu_running(a))
+			return;
+		error = "the engine was started";
+	} else {
+		error = ecu_busy(a);                 /* all the time: what was on a moment ago may not be off yet */
+		if (!error && (int32_t)(a->now_ms - a->up_due) < 0)
+			return;
+		if (!error)
+			error = a->io.update->install(a->io.ctx, a->up_back ? 0 : a->io.update->buffer, a->up_size);
+		if (!error) {                        /* only a simulated board comes back without one */
+			a->up_due = a->now_ms + 60000u;
+			return;
+		}
+	}
+	a->up_state = 0;
+	a->up_error = error;
+	a->send_update = true;
+}
+
 /* Collects the traffic of one step; what does not fit is left out. */
 void ecu_monitor(ecu_app *a, int bus, uint32_t id, const uint8_t *data, uint32_t len)
 {
@@ -161,6 +259,7 @@ void ecu_link_step(ecu_app *a)
 	packet p;
 	int i, budget = a->by_can ? can_room(a) >= 96u : 4;    /* long lists leave room for values and answers */
 
+	update_step(a);
 	if (!a->station_seen)
 		return;
 	if (a->send_hello) {
@@ -188,6 +287,8 @@ void ecu_link_step(ecu_app *a)
 		a->send_state = false;
 	if (a->send_tune && send_tune(a))
 		a->send_tune = false;
+	if (a->send_update && send_update(a, true))
+		a->send_update = false;
 	if (a->event_at != a->events)
 		send_events(a);
 	if (a->scope_left > 0 && a->scope_n >= 80) {
@@ -382,13 +483,15 @@ static void receive(ecu_app *a)
 		if (n >= 9)
 			action(a, d[0], rdf(d + 1), rdf(d + 5));
 		break;
-	case Q_GET:                              /* 1 map, 2 raw acceleration, 3 to 5 a protocol description, 6 the traffic for 10 s */
+	case Q_GET:                              /* 1 map, 2 raw acceleration, 3 to 5 a protocol description, 6 the traffic for 10 s, 7 the program */
 		if (n >= 1 && d[0] == 1)
 			(void)send_map(a);
 		else if (n >= 1 && d[0] == 2)
 			a->scope_left = 4;
 		else if (n >= 1 && d[0] == 6)
 			a->monitor_until = a->now_ms + 10000u;
+		else if (n >= 1 && d[0] == 7)
+			(void)send_update(a, true);
 		else if (n >= 1 && d[0] >= 3 && d[0] <= 5) {
 			const jl_protocol *q = d[0] == 3 ? (a->user_ok ? &a->user.def : 0) : (d[0] == 4 ? &jl_swiwin : &jl_turbine_can);
 			a->blob_out = 0;
@@ -426,6 +529,7 @@ static void receive(ecu_app *a)
 		} else
 			ack(a, Q_PROTOCOL, 1, "stop the engine first");
 		break;
+	case Q_UPDATE: update_message(a, d, n); break;
 	default: break;
 	}
 }

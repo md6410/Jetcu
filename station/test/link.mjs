@@ -1,7 +1,8 @@
 /* The page's message code against the real ECU program (as WebAssembly). */
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import { Ecu, ACT, CMD, GET, protocolRead, protocolWrite, spectrum, Reader, frame } from '../src/link.js';
+import { program } from './program.mjs';
+import { Ecu, ACT, CMD, GET, programHead, protocolRead, protocolWrite, spectrum, Reader, frame } from '../src/link.js';
 import { Demo } from '../src/demo.js';
 import { PARAMS, SIGNALS, SENTENCES, FAULTS } from '../src/texts.js';
 
@@ -39,6 +40,28 @@ assert.ok(ecu.series('RPM', 60).length > 500); assert.ok([...ecu.events.values()
 ecu.log = []; run(1); assert.ok(ecu.csv().split('\n').length > 5);
 for (const f of Object.keys(FAULTS)) assert.ok(FAULTS[f].length === 5);
 
+/* a new program for the ECU, over a line that loses messages */
+{
+  const send = demo.send.bind(demo), wait = ms => new Promise(r => setTimeout(r, ms));
+  ecu.get(GET.PROGRAM); assert.deepEqual([ecu.program.version, ecu.program.previous, ecu.program.can, ecu.program.trial], ['demo', '', true, false]);
+  assert.equal(programHead(program('x')).version, 'x'); assert.equal(programHead(program('x').subarray(0, 5000)), null); assert.equal(programHead(new Uint8Array(10)), null);
+  const through = async () => { for (let i = 0; i < 80 && ecu.file; i++) { await wait(100); ecu.tick(); } };
+  ecu.sendProgram(program('other', 9000, 'V8')); await through(); assert.equal(ecu.program.error, 'the program is for another board'); assert.equal(ecu.file, null);
+  let k = 0, dropped = 0; demo.send = b => { if (b[2] === 0x8b && b[6] === 2 && ++k % 7 === 0) dropped++; else send(b); };
+  ecu.sendProgram(program('two')); await through();
+  demo.send = send; assert.ok(dropped > 3); assert.equal(ecu.program.state, 2); assert.equal(ecu.program.got, 20000);
+  ecu.sendProgram(program('large', 500000)); await through(); assert.equal(ecu.program.state, 2);
+  ecu.sendProgram(program('two')); await through(); assert.equal(ecu.program.state, 2);
+  let again = 0; ecu.addEventListener('restart', () => again++); run(5);
+  ecu.installProgram(); assert.equal(ecu.program.state, 3); run(1);
+  for (let i = 0; i < 40 && !again; i++) { ecu.tick(); run(0.2); }
+  run(3); assert.equal(again, 1); assert.deepEqual([ecu.program.version, ecu.program.previous, ecu.program.trial], ['two', 'demo', true]);
+  assert.equal(Object.keys(ecu.byKey).length, ecu.paramCount); assert.equal(ecu.signals.length, ecu.signalCount);
+  ecu.command(CMD.START); run(0.4); assert.equal(got.text.at(-1).text, 'start refused: the new program is still on trial');
+  run(11); assert.equal(ecu.program.trial, false); assert.equal(ecu.program.result, 1);
+  ecu.sendProgram(program('three')); demo.send = () => {}; ecu.file && ecu.cancelProgram(); demo.send = send; assert.equal(ecu.file, null);
+}
+
 /* a page that is opened while the ECU already sends values for another one */
 {
   const late = new Ecu(); let sent = [], values = 0; const t = { open: () => t.onstate(true), send: b => sent.push(b), control: true };
@@ -47,10 +70,13 @@ for (const f of Object.keys(FAULTS)) assert.ok(FAULTS[f].length === 5);
   t.onbytes(tele); t.onbytes(frame(1, [1, ...u(0, 2), ...u(n, 2), 88, 0])); t.onbytes(tele);
   for (let i = 0; i < n; i++) t.onbytes(frame(4, [...u(i, 2), 0, 65 + i % 26, 48 + i % 10, 65 + (i / 26 | 0), 0, 0]));
   t.onbytes(tele); t.onbytes(tele); assert.equal(values, 2); assert.equal(late.histN, 2);
+  /* the ECU restarts: everything is read again, the recording stays */
+  const at = ms => frame(5, [...u(ms, 4), ...new Array(8 + 4 * n).fill(0)]); late.log = []; t.onbytes(at(5000)); assert.equal(late.log.length, 1); sent = [];
+  t.onbytes(at(300)); assert.equal(late.signalCount, 0); assert.equal(late.online, false); assert.equal(late.log.length, 1); assert.deepEqual(sent.map(b => b[2]), [0x81, 0x89]);
 }
 
 /* every sentence of the firmware has a translation */
-const src = ['firmware/core/jetcu_profile.c', 'firmware/lib/motor/jl_motor.c', 'firmware/lib/comm/jl_proto.c', 'firmware/app/ecu_app.c', 'firmware/app/ecu_tune.c', 'firmware/app/ecu_link.c'].map(f => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8')).join('\n');
+const src = ['firmware/core/jetcu_profile.c', 'firmware/lib/motor/jl_motor.c', 'firmware/lib/comm/jl_proto.c', 'firmware/app/ecu_app.c', 'firmware/app/ecu_tune.c', 'firmware/app/ecu_link.c', 'firmware/lib/update/jl_update.c', 'firmware/board/v7/update.c', 'firmware/board/v7/main.c'].map(f => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8')).join('\n');
 for (const m of src.matchAll(/(?:return|error =|ecu_text\(a, \d,|finish\(a, ECU_TS_\w+,|text = )\s*"([^"]{3,})"/g)) assert.ok(SENTENCES[m[1]] || ['no profile', 'unknown'].includes(m[1]), 'no translation: ' + m[1]);
 
 /* and those of the ESP32 */

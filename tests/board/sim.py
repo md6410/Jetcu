@@ -89,14 +89,15 @@ class Board:
         self.link.settimeout(100)
         atexit.register(self.close)
         pins, adc = tables()
-        header = subprocess.run(["arm-none-eabi-readelf", "-x", ".boot", elf], capture_output=True, text=True).stdout
+        loader = os.path.join(os.path.dirname(os.path.abspath(elf)), "loader.elf")      # both are on the board
+        header = subprocess.run(["arm-none-eabi-readelf", "-x", ".boot", loader], capture_output=True, text=True).stdout
         line = re.search(r"0x70001000 (\w{8}) (\w{8})", header)
         if line[1] != "d1002041":
             raise SystemExit("the boot table is not where the boot program looks for it")
         vectors = struct.unpack("<I", bytes.fromhex(line[2]))[0]
         for c in ("logLevel 3", "emulation SetGlobalQuantum \"0.0001\"", f"include @{here}/v7.cs", "mach create \"v7\"", "using sysbus",
                   f"machine LoadPlatformDescription @{here}/v7.repl", f"gpio1 Pins \"{pins}\"", f"gpio1 Channels \"{adc}\"",
-                  f"sysbus LoadELF @{os.path.abspath(elf)}", f"cpu VectorTableOffset {vectors}",
+                  f"sysbus LoadELF @{os.path.abspath(elf)}", f"sysbus LoadELF @{loader}", f"cpu VectorTableOffset {vectors}",
                   f"macro reset \"cpu VectorTableOffset {vectors}\"",
                   f"lpuart3 CreateFileBackend @{self.dir.name}/uart3 true", f"lpuart1 CreateFileBackend @{self.dir.name}/uart1 true"):
             answer = self.command(c)
@@ -127,6 +128,17 @@ class Board:
             for b in data[i:i + 32]:
                 self.command(f"lpuart{port} WriteChar {b}")
             self.run(0.001)
+
+    def bulk(self, data, port=3):
+        """Many bytes at the full speed of the line; time has to pass after it"""
+        path = os.path.join(self.dir.name, "bulk")
+        open(path, "wb").write(data)
+        self.command(f"gpio1 Serial \"sysbus.lpuart{port}\" \"{path}\"")
+
+    def load(self, data, address):
+        path = os.path.join(self.dir.name, "load")
+        open(path, "wb").write(data)
+        self.command(f"sysbus LoadBinary @{path} {address}")
 
     def received(self, port=3):
         path = os.path.join(self.dir.name, f"uart{port}")

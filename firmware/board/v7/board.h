@@ -35,6 +35,12 @@ uint8_t converter_trips(void);               /* bits as FAULT0 to 3: current, re
 const char *converter_error(void);           /* why it is off, or 0 */
 const char *converter_lock(void);            /* why the engine must not be started, or 0 */
 
+/* ----------------------------------------------------------------- update */
+ecu_update *update_start(void);              /* for ecu_io */
+void update_step(ecu_app *a, uint32_t now, bool clocks_good);
+/* true: the settings are safe and nobody watches the main loop any more. A text if that is not possible */
+const char *board_pause(bool on);
+
 /* ---------------------------------------------------------------- sensors */
 void sensors_start(void);
 void sensors_step(ecu_measure *m, const ecu_settings *s, float dt);   /* every 10 ms */

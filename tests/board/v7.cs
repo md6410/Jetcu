@@ -13,6 +13,7 @@ using Antmicro.Renode.Core;
 using Antmicro.Renode.Logging;
 using Antmicro.Renode.Peripherals;
 using Antmicro.Renode.Peripherals.Bus;
+using Antmicro.Renode.Peripherals.CPU;
 using Antmicro.Renode.Peripherals.Timers;
 using Antmicro.Renode.Time;
 
@@ -406,6 +407,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             for (int k = 0; k < 4; k++) held[k] = 0;
             if (kind == "pwm" && number == 4) { StageRuns = false; Coil[0] = Coil[1] = 0; Array.Clear(gate, 0, 4); Array.Clear(wish, 0, 4); }
             rx.Clear();
+            tx.Clear(); enabled = key = open = false; flashBusy = -1;
             switch (kind) {
             case "analog":                                   // as the boot program leaves it
                 mem[0] = 0x80002042; mem[0x10 / 4] = 0x80003040; mem[0x30 / 4] = 0x80002001; break;
@@ -425,18 +427,19 @@ namespace Antmicro.Renode.Peripherals.Jetcu
         public void WriteWord(long a, ushort v)
         {
             if (kind == "wdog" && a == 2) {
-                if (v == 0xAAAA && R16(2) == 0x5555 && dog.Enabled) dog.Value = dog.Limit;
+                if (v == 0xAAAA && R16(2) == 0x5555 && dog.Enabled) Feed();
                 W16(2, v);
                 return;
             }
             if (kind == "pwm" && a == 0x18E) v = (ushort)(R16(a) & ~v & 0xFF);        // flags: 1 clears
             W16(a, v);
-            if (kind == "wdog" && a == 0 && (v & 4) != 0) { dog.Limit = ((ulong)(v >> 8) + 1) * 500; dog.Value = dog.Limit; dog.Enabled = true; }
+            if (kind == "wdog" && a == 0 && (v & 4) != 0 && !dog.Enabled) Feed();
             if (kind == "pwm" && a == 0x04 && (v & 0x40) != 0) source = R16(0x186) | R16(0x184) << 16;      // FORCE
             if (kind == "pwm" && a == 0x188) { if (number == 4) RunStage(v); else RunPwm(v); }
             if (kind == "pwm" && (a == 0x182 || a == 0x180)) WriteMask(a == 0x182 ? v : 0xF000u);
             if (kind == "timer") WriteTimer(a, v);
         }
+        void Feed() { dog.Enabled = false; dog.Limit = ((ulong)(R16(0) >> 8) + 1) * 500; dog.ResetValue(); dog.Enabled = true; }    // a new time counts from here
         ushort Read16(long a) { return kind == "pwm" && a == 0x18E ? (ushort)(R16(a) & 0xFF | Faults() << 8) : R16(a); }
         public byte ReadByte(long a) { return (byte)(ReadDoubleWord(a & ~3) >> (int)(a % 4 * 8)); }
         public void WriteByte(long a, byte v) { World.Error("byte written to " + kind); }
@@ -444,6 +447,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
         public uint ReadDoubleWord(long a)
         {
             switch (kind) {
+            case "flash": return ReadFlash(a);
             case "gpio": return a == 0 ? World.Out[number] : (a == 4 ? World.Dir[number] : (a == 8 ? Port() : 0));
             case "analog": return a == 0 || a == 0x10 || a == 0x30 ? (mem[a / 4] & 0x7FFFFFFF) | ((mem[a / 4] & 0x2000) != 0 ? 0x80000000 : 0) : mem[a / 4];
             case "ccm": if (a == 0x48) return 0; break;
@@ -458,6 +462,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
         public void WriteDoubleWord(long a, uint v)
         {
             switch (kind) {
+            case "flash": WriteFlash(a, v); return;
             case "gpio": WriteGpio(a, v); return;
             case "src": if (a == 8) { mem[2] &= ~v; return; } break;
             case "pit": WritePit(a, v); return;
@@ -617,6 +622,71 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             int v = (int)(World.Terminal * 6.2 / 1006.2 / 0.25 * 27500), i = (int)(2.5 / 90 * 27500);
             uint w = pointer == 0x2A ? (uint)(ushort)v | (uint)(ushort)i << 16 : 0;
             return (byte)(w >> 8 * count++);
+        }
+
+        // ---- FlexSPI2 with the flash: commands by the command table, what a chip does with them
+        public static int Erased, Programmed;
+        readonly Queue<uint> tx = new Queue<uint>();
+        double flashBusy = -1;
+        bool enabled, key, open;
+        uint ReadFlash(long a)
+        {
+            if (a == 0xE0) return 3;
+            if (a == 0x14) return mem[5] | (tx.Count <= 254 ? 0x40u : 0);
+            if (a == 0xF0) return rx.Count > 0 ? 1u : 0;
+            if (a == 0x100) { if (rx.Count == 0) World.Error("flash: read without data"); return rx.Count > 0 ? rx.Peek() : 0; }
+            return mem[a / 4];
+        }
+        void WriteFlash(long a, uint v)
+        {
+            if (a == 0) { mem[0] = v & ~1u; return; }
+            if (a == 0x14) {
+                mem[5] &= ~v;
+                if ((v & 0x40) != 0) { tx.Enqueue(mem[0x180 / 4]); tx.Enqueue(mem[0x184 / 4]); }
+                return;
+            }
+            if (a == 0x18) { key = v == 0x5AF05AF0; return; }
+            if (a == 0x1C) { if (key) open = v == 2; key = false; return; }
+            if (a >= 0x200 && !open) { World.Error("flash: the command table is locked"); return; }
+            if (a >= 0x200 && a < 0x210) World.Error("flash: the command for reading was changed");
+            if (a == 0xB8) { if ((v & 1) != 0) rx.Clear(); return; }
+            if (a == 0xBC) { if ((v & 1) != 0) tx.Clear(); return; }
+            if (a == 0xB0) { if ((v & 1) != 0) FlashCommand(mem[0xA0 / 4], (int)(mem[0xA4 / 4] & 0xFFFF), (int)(mem[0xA4 / 4] >> 16 & 15)); return; }
+            mem[a / 4] = v;
+        }
+        void FlashCommand(uint at, int len, int sequence)
+        {
+            uint first = mem[0x200 / 4 + 4 * sequence], second = mem[0x204 / 4 + 4 * sequence];
+            uint code = first & 0xFF, step = first >> 16;
+            bool busy = World.Now < flashBusy, address = step == 0x0818;     // 24 bits over one line
+            ICPUWithRegisters cpu = null;
+            foreach (var c in machine.SystemBus.GetCPUs()) cpu = c as ICPUWithRegisters;
+            uint pc = (uint)cpu.GetRegister(15).RawValue;
+            if (pc >= 0x20000) World.Error("flash: the program runs from " + pc.ToString("X8") + " while the flash works");
+            mem[5] |= 1;
+            if ((first >> 8 & 0xFF) != 4) { World.Error("flash: no command"); mem[5] |= 8; return; }
+            if (code == 5) { if (step != 0x2404 || len != 1) World.Error("flash: status"); rx.Enqueue((busy ? 1u : 0) | (enabled ? 2u : 0)); return; }
+            if (busy) { World.Error("flash: command " + code.ToString("X2") + " while it works"); return; }
+            if (code == 6) { if (step != 0) World.Error("flash: enable"); enabled = true; return; }
+            if (!enabled || !address) { World.Error("flash: not enabled, or no address"); return; }
+            enabled = false;
+            if (at < 0x10000 || at >= 0x320000) World.Error("flash: address " + at.ToString("X"));
+            if (code == 0x20 || code == 0xD8) {
+                int size = code == 0x20 ? 4096 : 65536;
+                machine.SystemBus.WriteBytes(Enumerable.Repeat((byte)0xFF, size).ToArray(), 0x70000000 + (at & ~(uint)(size - 1)));
+                flashBusy = World.Now + (code == 0x20 ? 0.045 : 0.15);
+                Erased++;
+            } else if (code == 2) {
+                if (second != 0x2004) World.Error("flash: page program");
+                if (len == 0 || len > 256 || tx.Count != (len + 7) / 8 * 2) { World.Error("flash: " + len + " bytes, " + tx.Count + " words"); return; }
+                uint page = 0x70000000 + (at & ~255u);
+                byte[] now = machine.SystemBus.ReadBytes(page, 256);
+                for (int i = 0; i < len; i++) now[at + i & 255] &= (byte)(tx.ElementAt(i / 4) >> 8 * (i % 4));
+                tx.Clear();
+                machine.SystemBus.WriteBytes(now, page);
+                flashBusy = World.Now + 0.0007;
+                Programmed++;
+            } else World.Error("flash: unknown command " + code.ToString("X2"));
         }
 
         // ---- CAN
@@ -990,6 +1060,16 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             case "esc_pump": World.Motors[1].Esc = v > 0; break;
             }
         }
+        // The bytes of a file at a serial port as fast as 921600 baud brings them
+        public void Serial(string port, string file)
+        {
+            byte[] d = System.IO.File.ReadAllBytes(file);
+            var uart = (Antmicro.Renode.Peripherals.UART.IUART)machine[port];
+            for (int i = 0; i < d.Length; i += 16) {
+                int from = i;
+                machine.ScheduleAction(TimeInterval.FromMicroseconds((ulong)(10.86 * i)), delegate { for (int k = from; k < Math.Min(from + 16, d.Length); k++) uart.WriteChar(d[k]); });
+            }
+        }
         public void Low(string pin, bool low) { if (low) World.Low.Add(pin); else World.Low.Remove(pin); }
         public string State()
         {
@@ -1006,7 +1086,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
                 s.Append((n == 2 ? "HIGH=" : "") + string.Join("/", Enumerable.Range(0, 3).Select(k => (Pwm[n].Drives() ? Pwm[n].down[k] - Pwm[n].up[k] : 0).ToString("F2", CultureInfo.InvariantCulture))) + (n > 0 ? "," : " "));
             Motor g = World.Motors[2];
             s.Append(string.Format(CultureInfo.InvariantCulture, "BACK={0:F1} LOST={1:F3} ALONE={2:F3} FET={3:F2} ", g.Backward, g.Lost, g.Alone, g.Conduct[1] / Math.Max(g.Conduct[0] + g.Conduct[1], 1e-9)));
-            s.Append("edges=" + Edges + " pages=" + PageWrites + " lost=" + Icm.Lost + " time=" + World.Now.ToString("F3", CultureInfo.InvariantCulture));
+            s.Append("edges=" + Edges + " pages=" + PageWrites + " erased=" + Erased + " programmed=" + Programmed + " lost=" + Icm.Lost + " time=" + World.Now.ToString("F3", CultureInfo.InvariantCulture));
             return s.ToString();
         }
         public string Problems() { string s = string.Join("; ", World.Errors); World.Errors.Clear(); return s == "" ? "none" : s; }

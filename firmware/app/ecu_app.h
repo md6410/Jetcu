@@ -96,6 +96,20 @@ typedef struct {
 	int gates;                               /* 0, or 1 + number of a motor: all its MOSFETs switch, half on, half off */
 } ecu_drive;
 
+/* A new program for the ECU itself, see lib/update. The board fills this. */
+enum { ECU_UPDATE_NOTHING = 0, ECU_UPDATE_DONE, ECU_UPDATE_FELL_BACK, ECU_UPDATE_FAILED };       /* as jl_update_result */
+typedef struct {
+	uint8_t *buffer;                         /* a file is collected here */
+	uint32_t room;
+	const char *version, *previous;          /* previous: the program before, 0 if there is none */
+	uint8_t result;                          /* how the last update ended */
+	bool trial;                              /* this program has still to show that it works: no start of the engine */
+	const char *(*check)(void *ctx, const uint8_t *file, uint32_t len);          /* what is wrong with it, or 0 */
+	/* Writes the file, or the program before if file is 0, and restarts. Comes back only
+	 * with an error. Takes seconds, called only while everything is off */
+	const char *(*install)(void *ctx, const uint8_t *file, uint32_t len);
+} ecu_update;
+
 typedef struct {
 	void *ctx;
 	/* If the station uses the CAN bus, whole messages of up to 66 frames come at once. */
@@ -111,6 +125,7 @@ typedef struct {
 	/* A text if the hardware forbids a start of the engine. May be 0 */
 	const char *(*start_lock)(void *ctx);
 	jl_store_io store;                       /* 32 KB; read and write may be 0 */
+	ecu_update *update;                      /* 0: the board cannot take a new program from the station */
 } ecu_io;
 
 /* ------------------------------------------------------------------ tuning */
@@ -190,6 +205,11 @@ typedef struct {
 	uint32_t telemetry_ms, telemetry_due, param_at, param_end, signal_at, signal_end, event_at, map_at, blob_out;
 	uint32_t blob_out_len;
 	bool send_hello, send_tune, send_state, told_running;
+	/* new program: 0 nothing, 1 is coming, 2 complete and good, 3 being installed */
+	int up_state;
+	uint32_t up_got, up_size, up_due;
+	const char *up_error;
+	bool send_update, up_back;
 	bool by_can;                             /* the station's last message came over CAN */
 	int scope_left, scope_n;
 	int16_t scope[3 * 80];
@@ -235,6 +255,7 @@ bool ecu_save(ecu_app *a);
 /* parts of the program, not for others */
 void ecu_apply(ecu_app *a);
 bool ecu_running(const ecu_app *a);
+const char *ecu_busy(const ecu_app *a);              /* why the program must not be replaced now, or 0: nothing moves */
 const char *ecu_test_error(const ecu_app *a, int test);  /* why this test of a part must not run now, or 0 */
 void ecu_command(ecu_app *a, jc_command c);
 void ecu_tune_start(ecu_app *a, ecu_tune_kind kind, int which);

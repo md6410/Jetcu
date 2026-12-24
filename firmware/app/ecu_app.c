@@ -9,6 +9,18 @@ static const jl_store_place AT_SETTINGS = { 0, 4096 }, AT_BASELINE = { 8192, 102
 
 bool ecu_running(const ecu_app *a) { return a->engine.mode != JC_OFF; }
 
+/* Without an engine at the board there is no speed; that must not stop an update */
+const char *ecu_busy(const ecu_app *a)
+{
+	if (ecu_running(a))
+		return "stop the engine first";
+	if (a->engine.rpm_ok && a->engine.rpm > 0.005f * a->active.engine.max_rpm)
+		return "wait until the engine stands still";
+	if (a->test != ECU_TEST_NONE || a->tune.state == ECU_TS_BUSY)
+		return "end the test first";
+	return 0;
+}
+
 void ecu_command(ecu_app *a, jc_command c)
 {
 	a->pulse = c;
@@ -460,6 +472,10 @@ static void read_commands(ecu_app *a, const ecu_measure *m)
 		a->in.command = JC_CMD_NONE;         /* what is on the screen is not what would run */
 		ecu_text(a, 2, "start refused: the settings contain an error");
 		a->pulse = JC_CMD_NONE;
+	}
+	if (a->in.command == JC_CMD_START && a->io.update && (a->io.update->trial || a->up_state == 3)) {
+		a->in.command = a->pulse = JC_CMD_NONE;
+		ecu_text(a, 2, a->io.update->trial ? "start refused: the new program is still on trial" : "start refused: a new program is being installed");
 	}
 	if (a->in.command == JC_CMD_START && a->io.start_lock) {
 		const char *why = a->io.start_lock(a->io.ctx);

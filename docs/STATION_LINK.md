@@ -29,6 +29,7 @@ is slow: two pictures per second, and about ten seconds until the page has read 
 | 12 | EVENTS | number of the first u32, {second u32, code i16: fault, -10 - phase, or -1 power on} |
 | 13 | STATE | flags u8 (1 not saved, 2 healthy map stored, 4 own protocol, 8 learning, bits 4-5 motor with an error, 64 engine is not off), error text, speed of the CAN bus kbit/s u16 (0: off) |
 | 14 | MONITOR | time ms u32, {bus u8 (1 serial, 2 sent, 4 extended), identifier u32, length u8, data} |
+| 15 | UPDATE | state u8 (0 nothing, 1 file is coming, 2 complete and good, 3 being installed), flags u8 (1 possible, 2 this program is on trial, 4 there is a program before), result of the last update u8 (0 none, 1 done, 2 the old one came back, 3 failed), bytes received u32, size u32; after a change also version, version before, error text |
 
 ## Station to ECU
 
@@ -42,8 +43,9 @@ is slow: two pictures per second, and about ten seconds until the page has read 
 | 86 | CONTROL | command u8 (0 none, 1 stop, 2 start, 3 cool, 4 crank), throttle 0..1 f32 |
 | 87 | SAVE | - |
 | 88 | ACTION | action u8, value f32, extra f32: 1 defaults, 2 preset, 3 tune, 4 end of tuning, 5 accept, 6 test one part (see below), 7 store as healthy, 8 clear map, 9 learn, 10 clear fuel counter |
-| 89 | GET | 1 map, 2 scope, 3 own protocol, 4 Swiwin, 5 Jetcu CAN, 6 monitor for 10 s |
+| 89 | GET | 1 map, 2 scope, 3 own protocol, 4 Swiwin, 5 Jetcu CAN, 6 monitor for 10 s, 7 state of the update (type 15) |
 | 8A | PROTOCOL | offset u16, total u16, part |
+| 8B | UPDATE | what u8: 1 begin {size u32}, 2 data {offset u32, up to 507 bytes}, 3 install, 4 cancel, 5 back to the program before |
 
 Types are hexadecimal here. CONTROL is sent five times per second. Without it for `command.timeout_s` the engine goes to idle.
 
@@ -53,6 +55,16 @@ for a new board, see [`BENCH_TEST.md`](BENCH_TEST.md).
 
 The signal `IO_TRIP` shows which hardware limits are active, held for one second: 1 starter, 2 pump, 4 separator, 8 converter, 16 converter reverse current,
 32 gate supply 12 V, 64 voltage of the 100 V or 28 V side.
+
+## A new program for the ECU
+
+The page sends the file `jetcu_v7.ecu` in pieces of 480 bytes, four at a time. The ECU answers every piece with the number of bytes that it has in a row, and
+ignores a piece that does not fit there. The page then goes on from that number; without any answer for 2.5 s it asks again. When all is there, the ECU checks the
+file: right kind, right board, right place, check value. After "install" it writes the program into its flash and restarts. The time in TELEMETRY then begins
+again, and every page reads the settings again, because a new program may have other ones.
+
+Only with the engine off and still and no test running. A start of the engine ends the transfer. While the new program is on trial there is no start and
+no other update. How the program is changed and how the old one comes back: [`firmware/lib/README.md`](../firmware/lib/README.md#updates).
 
 ## Rules of the ESP32
 

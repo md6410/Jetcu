@@ -10,7 +10,7 @@ trap 'rm -rf "$build"' EXIT
 python3 firmware/board/v7/make_pins.py --check
 make -s -j4 -C firmware/board/v7 out="$build" >"$build/log" 2>&1 || { cat "$build/log"; exit 1; }
 grep -E "itcm|dtcm|ocram|flash" "$build/log" || true
-tests=${*:-start pump_foc pump_esc speed crank generator can crash_hang crash_motor crash_fault watchdog power bench_gates bench_pass bench_converter}
+tests=${*:-start pump_foc pump_esc speed crank generator can crash_hang crash_motor crash_fault watchdog power bench_gates bench_pass bench_converter update update_back update_hang update_silent}
 pids="" bad=0
 for t in $tests; do
 	python3 tests/board/test_board.py "$renode" "$build/jetcu_v7.elf" "$t" & pids="$pids $!"

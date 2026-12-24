@@ -34,6 +34,18 @@ async function visit(browser, size, name, lang, run) {
       await p.evaluate(() => [...document.querySelectorAll('.step:last-of-type button')].find(b => /۱۰۰ به ۲۸/.test(b.textContent)).click()); await skip(0.4); await p.waitForTimeout(400); await shot('4_bench');
       if (await p.evaluate(() => station.ecu.s.CMD_TEST !== 5)) errors.push('converter test did not start');
       await p.evaluate(() => station.ecu.command(1)); await skip(0.4); if (await p.evaluate(() => station.ecu.s.CMD_TEST !== 0)) errors.push('STOP does not end a test');
+      await open('station'); await skip(0.6); await p.waitForTimeout(300);
+      const image = (await import('./program.mjs')).program('new one', 9000);
+      const send = async (name, buffer) => { await p.setInputFiles('#ecufile', { name, mimeType: 'application/octet-stream', buffer }); await p.locator('form:has(#ecufile) button.main').click(); await p.waitForTimeout(400); };
+      await send('wrong.ecu', Buffer.from('something else')); await shot('4_update_wrong');
+      if (!await p.locator('form:has(#ecufile) .bad').count()) errors.push('a wrong file for the ECU is not refused');
+      await send('jetcu_v7.ecu', image); if (await p.locator('dialog[open]').count()) { await p.locator('dialog[open] button').last().click(); await p.waitForTimeout(400); }
+      await skip(0.4); await p.waitForTimeout(300); await shot('4_update');
+      if (await p.evaluate(() => station.ecu.program.state !== 3)) errors.push('the program is not being installed');
+      for (let i = 0; i < 40 && await p.evaluate(() => station.ecu.program?.version !== 'new one' || station.ecu.program.trial); i++) { await skip(1); await p.waitForTimeout(100); }
+      await p.waitForTimeout(700); await shot('4_updated');
+      if (!/انجام شد/.test(await p.locator('form:has(#ecufile)').innerText())) errors.push('the update is not finished on the page');
+      await p.waitForFunction(() => Object.keys(station.ecu.byKey).length === station.ecu.paramCount && station.ecu.signals.length === station.ecu.signalCount, null, { timeout: 5000 });
       await open('vibration'); await skip(1); await p.waitForTimeout(600); await shot('5_vibration');
       await open('settings'); await p.evaluate(() => [...document.querySelectorAll('.groups button')].find(b => /سوخت/.test(b.textContent)).click()); await p.waitForTimeout(400); await shot('6_fuel');
       const before = await p.evaluate(() => station.ecu.value('fuel.max_3')), c = await p.evaluate(() => { const q = document.querySelector('.settings canvas'); q.scrollIntoView({ block: 'center' }); const r = q.getBoundingClientRect(), v = k => station.ecu.value(k); return { x: r.x + 46 + v('fuel.rpm_3') / (v('engine.max_rpm') * 1.05) * (r.width - 58), y: r.y + 10 + (1 - v('fuel.max_3')) * (r.height - 34) }; });

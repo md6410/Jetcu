@@ -1,6 +1,7 @@
 /* Events, and the station itself. */
+import { GET, programHead } from './link.js';
 import { FAULTS, PHASES } from './texts.js';
-import { app, cls, h, pick, put, remember, sentence, t, text, toast } from './ui.js';
+import { app, ask as question, cls, h, pick, put, remember, sentence, t, text, toast } from './ui.js';
 
 const clock = s => `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 export function eventsPage(ecu) {
@@ -19,7 +20,7 @@ export function stationPage(ecu, view) {
   const look = h('div.panel', h('h3', t('ظاهر', 'Look')), choose('زبان / Language', 'lang', [['fa', 'فارسی'], ['en', 'English']], app.lang, v => { app.lang = v; remember(); view.rebuild(); }),
     choose(t('رنگ', 'Colours'), 'theme', [['auto', t('مثل دستگاه', 'As the device')], ['light', t('روشن (زیر آفتاب)', 'Light (in the sun)')], ['dark', t('تیره', 'Dark')]], app.theme, v => { app.theme = v; remember(); view.theme(); }),
     choose(t('کیفیت تصویر سه‌بعدی', 'Quality of the 3D picture'), 'quality', [['auto', t('خودکار', 'Automatic')], ['high', t('زیاد', 'High')], ['low', t('کم (گوشی قدیمی)', 'Low (old phones)')]], app.quality, v => { app.quality = v; remember(); view.quality(v); }), speed);
-  const info = h('dl.kv'), demo = ecu.transport.demo, state = {}, wifi = demo ? h('p.note', t('در این نمایش، برد و وای‌فای وجود ندارد.', 'There is no board and no Wi-Fi in this demo.')) : wifiForm();
+  const program = programForm(ecu), info = h('dl.kv'), demo = ecu.transport.demo, state = {}, wifi = demo ? h('p.note', t('در این نمایش، برد و وای‌فای وجود ندارد.', 'There is no board and no Wi-Fi in this demo.')) : wifiForm();
   const ask = () => demo ? null : fetch('/api/info').then(r => r.json()).then(i => { Object.assign(state, i, { known: true }); draw(); });
   const timer = demo ? 0 : setInterval(() => ask().catch(() => {}), 3000);
   const line = { serial: t('سریال', 'Serial'), can: t('CAN (سریال قطع است!)', 'CAN (serial line silent!)'), none: t('ECU جواب نمی‌دهد', 'The ECU does not answer') };
@@ -32,9 +33,9 @@ export function stationPage(ecu, view) {
   };
   if (!demo) ask().then(() => wifi.fill(state)).catch(() => {});
   return {
-    el: h('div.page.wrap', h('h2', t('ایستگاه', 'Station')), look, h('div.panel', h('h3', t('وای‌فای و رمز', 'Wi-Fi and password')), demo ? wifi : wifi.form), !demo && h('div.panel', h('h3', t('به‌روزرسانی ایستگاه', 'Update of the station')), updateForm(state)), h('div.panel', h('h3', t('درباره', 'About')), info)),
+    el: h('div.page.wrap', h('h2', t('ایستگاه', 'Station')), look, h('div.panel', h('h3', t('وای‌فای و رمز', 'Wi-Fi and password')), demo ? wifi : wifi.form), h('div.panel', h('h3', t('به‌روزرسانی ECU', 'Update of the ECU')), program.form), !demo && h('div.panel', h('h3', t('به‌روزرسانی ایستگاه', 'Update of the station')), updateForm(state)), h('div.panel', h('h3', t('درباره', 'About')), info)),
     update: draw,
-    close() { clearInterval(timer); },
+    close() { clearInterval(timer); program.close(); },
   };
 }
 
@@ -58,6 +59,44 @@ function wifiForm() {
     text(note, r.good ? t('ذخیره شد. ایستگاه دوباره روشن می‌شود؛ با نام و رمز تازه وصل شوید.', 'Saved. The station restarts; connect with the new name and password.') : t('ذخیره نشد: ', 'Not saved: ') + sentence(r.text));
   });
   return { form, fill(i) { locked = i.locked; g('ssid').value = i.ssid; g('channel').value = i.channel ?? 6; g('off_min').value = i.off_min ?? 0; cls(form, 'locked', i.locked); } };
+}
+
+/* The program of the ECU itself. It checks the file, keeps the old program, and goes back to it if the new one does not work. */
+function programForm(ecu) {
+  const file = h('input', { id: 'ecufile', type: 'file', accept: '.ecu' }), go = h('button.main', { type: 'submit' }, t('فرستادن و نصب', 'Send and install')), stop = h('button', { type: 'button', hidden: true, onclick: () => ecu.cancelProgram() }, t('لغو', 'Cancel'));
+  const back = h('button', { type: 'button' }, t('برگشت به برنامه‌ی قبلی', 'Back to the program before')), bar = h('progress', { max: 1, value: 0, hidden: true }), list = h('dl.kv'), note = h('p.note'), help = h('p.note', t('فایل jetcu_v7.ecu. فقط با موتور خاموش. برنامه‌ی تازه تا ۱۰ ثانیه امتحان می‌شود و در این مدت استارت بسته است. اگر درست بالا نیاید، برنامه‌ی قبلی خودش برمی‌گردد.', 'The file jetcu_v7.ecu. Only with the engine off. The new program is on trial for 10 seconds, without a start of the engine. If it does not come up, the old one comes back by itself.'));
+  const form = h('form', list, h('div.param', h('div.what', h('label', { for: 'ecufile' }, t('برنامه‌ی تازه', 'New program'))), h('div.field', file)), h('div.row', go, stop, back, bar), note, help);
+  const result = { 1: t('انجام شد', 'Done'), 2: t('برنامه‌ی تازه کار نکرد؛ برنامه‌ی قبلی برگشت', 'The new program did not work; the old one is back'), 3: t('ناموفق؛ برنامه عوض نشد', 'Failed; the program is the same') };
+  let mine = false, was = 0, asked = 0;
+  const say = (s, bad) => { text(note, s); cls(note, 'bad', !!bad); };
+  const draw = () => {
+    const p = ecu.program, busy = !!ecu.file || p?.state === 3;
+    put(list, [[t('برنامه‌ی فعلی', 'This program'), p?.version || '–'], [t('برنامه‌ی قبلی', 'The program before'), p?.previous || '–'], p?.result ? [t('آخرین به‌روزرسانی', 'Last update'), result[p.result] || '–'] : null].filter(Boolean).map(([k, v]) => h('div', h('dt', k), h('dd', { dir: 'auto' }, v))));
+    go.disabled = busy || !p?.can || p.trial || ecu.running; back.hidden = !p?.previous; back.disabled = go.disabled; stop.hidden = !ecu.file; bar.hidden = !busy;
+    if (!p) return;
+    if (ecu.file) { bar.value = p.got / ecu.file.bytes.length; say(t('در حال فرستادن…', 'Sending…')); }
+    else if (p.state === 2 && mine) { mine = false; ecu.installProgram(); }
+    else if (p.state === 3) { bar.removeAttribute('value'); say(t('نصب می‌شود. برق را قطع نکنید؛ چند ثانیه صبر کنید…', 'Being installed. Leave the power on and wait a few seconds…')); }
+    else if (p.state === 0 && p.error) { mine = false; say(t('انجام نشد: ', 'Not done: ') + sentence(p.error), 1); }
+    else if (p.trial) say(t('برنامه‌ی تازه روشن شد و امتحان می‌شود…', 'The new program is running and on trial…'));
+    else if (was) { const [s, tr] = was; if (s === 3 || tr) say(result[p.result] || '', p.result > 1); }
+    was = p.state === 3 || p.trial ? [p.state, p.trial] : 0;
+  };
+  /* what is not saved in the ECU is gone after its restart */
+  const sure = async () => ecu.transport.control === false ? (ecu.tell('refused'), false) : !ecu.state.unsaved || question(t('تنظیمات ذخیره نشده', 'Settings are not saved'), t('تغییرهایی هست که در ECU ذخیره نشده و با این کار از بین می‌رود.', 'There are changes that are not saved in the ECU. They will be lost.'), t('ادامه بده', 'Go on'), 'danger');
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); if (!file.files[0]) { toast(t('اول فایل را انتخاب کنید', 'Choose the file first'), 1); return; }
+    const bytes = new Uint8Array(await file.files[0].arrayBuffer()), head = programHead(bytes);
+    if (!head) { say(t('انجام نشد: ', 'Not done: ') + sentence('this is not a program for the ECU'), 1); return; }
+    if (!await sure()) return;
+    mine = true; ecu.sendProgram(bytes); draw();
+  });
+  back.addEventListener('click', async () => { if (await sure() && await question(t('برگشت به برنامه‌ی قبلی', 'Back to the program before'), ecu.program.previous, t('برگرد', 'Go back'))) ecu.installProgram(true); });
+  const look = () => { if (!ecu.program && ecu.online && Date.now() - asked > 1000) { asked = Date.now(); ecu.get(GET.PROGRAM); } };
+  const events = ['program', 'data', 'link']; let last = 0;
+  const on = e => { look(); if (e.type !== 'data' || Date.now() - last > 500) { last = Date.now(); draw(); } };
+  events.forEach(n => ecu.addEventListener(n, on)); look(); draw();
+  return { form, close() { events.forEach(n => ecu.removeEventListener(n, on)); if (ecu.file) ecu.cancelProgram(); } };
 }
 
 /* The new program goes to the free half of the flash; if it does not start, the station takes the old one again. */

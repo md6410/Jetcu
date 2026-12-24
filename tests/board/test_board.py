@@ -2,7 +2,7 @@
 """The complete program for board V7 on a simulated processor, see v7.cs.
 
 test_board.py <renode> <jetcu_v7.elf> [name of a test ...]"""
-import os, struct, subprocess, sys, tempfile
+import binascii, os, struct, subprocess, sys, tempfile, time
 import sim
 
 checks = failures = 0
@@ -25,7 +25,7 @@ class Ecu(sim.Board):
     def __init__(self):
         super().__init__(renode, elf)
         self.raw, self.texts, self.signals, self.names, self.params, self.acks, self.faults = b"", [], {}, {}, {}, [], 0
-        self.monitored, self.hello = [], None
+        self.monitored, self.hello, self.program, self.about = [], None, None, None
         self.control = None
         out = subprocess.run(["arm-none-eabi-nm", elf], capture_output=True, text=True).stdout
         self.symbol = {x.split()[-1]: int(x.split()[0], 16) for x in out.splitlines() if len(x.split()) == 3}
@@ -46,6 +46,10 @@ class Ecu(sim.Board):
                     self.signals[self.names.get(i, i)] = struct.unpack("<f", d[12 + 4 * i:16 + 4 * i])[0]
             elif kind == 6:
                 self.texts.append(d[1:].split(b"\0")[0].decode())
+            elif kind == 15:
+                self.program = struct.unpack("<BBBII", d[:11])
+                if len(d) > 11:
+                    self.about = [x.decode() for x in d[11:].split(b"\0")[:3]]
             elif kind == 10:
                 self.acks.append((d[0], d[1], d[2:].split(b"\0")[0].decode()))
 
@@ -418,7 +422,7 @@ def test_bench_pass():
     e.set("peaks", 0)
     e.wait(0.3)
     s = e.state()
-    check("the two sides are connected", s["converter"] == "1" and abs(float(s["VBUS"]) - float(s["V28"])) < 0.4, s)
+    check("the two sides are connected", s["converter"] == "1" and abs(float(s["VBUS"]) - float(s["V28"])) < 1.0, s)      # coils and capacitors still swing by 0.7 V
     check("without the starter", s["bridges"] == "000", s)
     check("and with little current", float(s["MAXCOIL"]) < 25 and float(s["MINCOIL"]) > -25, s)
     test(0)
@@ -516,7 +520,7 @@ def crash(name, text):
         e.jump(program)
         e.run(0.001)
     s = e.state()
-    check(name + ": bridges and valve off", s["bridges"] + s["FUEL_VALVE"] + s["IGNITION"] == "00000", s)
+    check(name + ": bridges and valve off", s["bridges"] == "000" and "1" not in s["FUEL_VALVE"] + s["IGNITION"], s)      # z: just restarted
     e.run(0.05)
     e.received()
     e.raw = b""
@@ -571,6 +575,155 @@ def test_power():
     e.wait(1.0)
     check("a pause before the next try", e.state()["PRECHARGE"] == "0")
     e.quiet("power")
+    e.close()
+
+
+def image(version, change=None):
+    """The same program as another version. change: gets the bytes before the check value is made"""
+    data = bytearray(open(os.path.join(os.path.dirname(elf), "jetcu_v7.ecu"), "rb").read())
+    data[32:64] = version.encode().ljust(32, b"\0")
+    if change:
+        change(data)
+    data[4:8] = struct.pack("<I", binascii.crc32(data[8:]))
+    return bytes(data)
+
+
+def upload(e, data):
+    """As the page does it: four pieces on the way, the ECU says what it has"""
+    e.ask(0x8B, struct.pack("<BI", 1, len(data)), 0.02)
+    check("the transfer begins", e.program and e.program[0] == 1, (e.program, e.about))
+    sent, rounds = 0, 0
+    while e.program[0] == 1 and rounds < 400:
+        piece = b""
+        while sent < len(data) and sent < e.program[3] + 4 * 480:
+            piece += sim.frame(0x8B, struct.pack("<BI", 2, sent) + data[sent:sent + 480])
+            sent = min(sent + 480, len(data))
+        if not piece:
+            sent = e.program[3]                  # something was lost
+        else:
+            e.bulk(piece)
+            e.run(len(piece) / 92160 + 0.003)
+        e.listen()
+        rounds += 1
+    check("the file has arrived", e.program[0] == 2 and e.program[3] == len(data), (e.program, e.about, rounds))
+
+
+RUN, FRESH, OLD, JOURNAL = 0x70020000, 0x70120000, 0x70220000, 0x70010000
+
+
+def later(e, seconds):
+    """The clock of the program jumps, but not while the main loop has just read it: that would look like a hanging program"""
+    before = ""
+    for _ in range(200):
+        place = e.command("cpu PC").strip()
+        if place == before:                      # it sleeps until the next interrupt
+            break
+        before = place
+        e.run(0.0001)
+    else:
+        check("the main loop sleeps now and then", False)
+    now = int(e.command(f"sysbus ReadDoubleWord {e.symbol['now_ms']}").strip(), 16) + int(1000 * seconds)
+    e.poke(e.symbol["loop_ms"], now)
+    e.poke(e.symbol["now_ms"], now)
+
+
+def waiting(e, data):
+    """A new program waits in the flash for the next start"""
+    e.load(data, FRESH)
+    record = struct.pack("<IIBBH", 0x4A4C4A4C, 1, 1, 0, 0)
+    e.load(record + struct.pack("<I", binascii.crc32(record)), JOURNAL)
+
+
+def back(e, seconds):
+    """Until the program answers after a restart"""
+    e.names, e.signals, e.program = {}, {}, None
+    e.run(0.4)
+    for _ in range(int(seconds / 0.1)):
+        e.run(0.1)
+        check("the ESP32 stays on", e.state()["ESP_EN"] != "0")
+        e.ask(0x89, b"\x07", 0.02)
+        if e.program and e.program[0] == 0:
+            return
+    check("it answers again", False)
+
+
+def test_update():
+    e = Ecu()
+    e.run(0.9)
+    e.connect()
+    e.ask(0x89, b"\x07")
+    check("the version", e.program[:3] == (0, 1, 0) and len(e.about[0]) > 5 and e.about[1:] == ["", ""], (e.program, e.about))
+    e.ask(0x8B, struct.pack("<BI", 1, 4))
+    e.ask(0x8B, struct.pack("<BI", 2, 0) + b"abcd")
+    check("a wrong file is refused", e.program[0] == 0 and "not a program" in e.about[2], (e.program, e.about))
+    e.ask(0x8B, b"\x03")
+    check("nothing to install", e.program[0] == 0 and "not complete" in e.about[2], (e.program, e.about))
+    old = e.about[0]
+    upload(e, image("test 2"))
+    e.ask(0x8B, b"\x03")
+    check("being installed", e.program[0] == 3, (e.program, e.about))
+    back(e, 6)
+    check("the new program runs, on trial", e.about[:2] == ["test 2", old] and e.program[1] == 7, (e.program, e.about))
+    s = e.state()
+    check("the whole flash work", int(s["erased"]) >= 10 and int(s["programmed"]) >= 3 * 580, s)
+    e.quiet("update")
+    e.ask(0x86, struct.pack("<Bf", 2, 0), 0.05)
+    check("no start on trial", any("on trial" in t for t in e.texts), e.texts)
+    later(e, 9.5)
+    e.wait(0.3)
+    e.ask(0x89, b"\x07")
+    check("kept", e.program[:3] == (0, 5, 1), (e.program, e.about))
+    check("the main loop goes on", not any("restarted" in t for t in e.texts), e.texts)
+    e.quiet("after the update")
+    e.close()
+
+
+def test_update_back():
+    e = Ecu()
+    e.load(image("older"), OLD)
+    e.run(0.9)
+    e.connect()
+    e.ask(0x89, b"\x07")
+    old = e.about[0]
+    check("there is one before", e.program[1] == 5 and e.about[1] == "older", (e.program, e.about))
+    e.ask(0x8B, b"\x05")
+    back(e, 6)
+    check("the older program runs, on trial", e.about[:2] == ["older", old] and e.program[1] == 7, (e.program, e.about))
+    e.quiet("back")
+    e.close()
+
+
+def test_update_hang():
+    def hang(data):
+        data[0x100:0x102] = b"\xFE\xE7"          # b .
+        data[0x404:0x408] = struct.pack("<I", RUN + 0x101)
+    e = Ecu()
+    e.load(b"\0" * 64, OLD)
+    waiting(e, image("hangs", hang))
+    e.run(2.5)
+    check("the new program is in its place", "7265" not in e.command(f"sysbus ReadDoubleWord {RUN + 32}") and
+          int(e.command(f"sysbus ReadDoubleWord {RUN + 32}").strip(), 16) == struct.unpack("<I", b"hang")[0])
+    e.run(25)
+    text = e.problems()
+    check("the watchdog ends it", text == "watchdog", text)
+    back(e, 6)
+    check("the program before is back", e.program[:3] == (0, 1, 2) and e.about[0] not in ("hangs", ""), (e.program, e.about))
+    e.quiet("hang")
+    e.close()
+
+
+def test_update_silent():
+    e = Ecu()
+    waiting(e, image("no line"))                 # it runs, but nobody hears from it
+    e.run(2.2)
+    for n in range(3):
+        e.run(0.6)
+        check("it runs", e.state()["GATE_12V_EN"] in "01", e.state())
+        later(e, 59.9)
+        e.run(0.2)
+    back(e, 6)
+    check("the program before is back", e.program[:3] == (0, 1, 2) and e.about[0] not in ("no line", ""), (e.program, e.about))
+    e.quiet("silent")
     e.close()
 
 

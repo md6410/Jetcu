@@ -5,6 +5,10 @@
 #include "jl_rt.h"
 #include "jl_rt_regs.h"
 
+/* Three linker scripts belong to this file. rt1064.ld: one program and nothing else.
+ * rt1064_loader.ld and rt1064_slot.ld: the loader of update/ and a program that it starts.
+ * The boot header is only in the first two. */
+
 typedef void (*handler)(void);
 
 /* These two are addresses from the linker script */
@@ -112,7 +116,8 @@ static void protect(void)
 	region(0, 0x00000000u, 17, RO | NORMAL);                /* ITCM: vectors, fast code */
 	region(1, 0x20000000u, 17, RW | NORMAL | NO_CODE);      /* DTCM. The stack is at its lower end */
 	region(2, 0x20200000u, 20, RW | NORMAL | NO_CODE);      /* OCRAM */
-	region(3, 0x70000000u, 22, RO | NORMAL);                /* flash */
+	MPU_RBAR = 0x70000000u | 1u << 4 | 3u;                  /* flash. jl_rt_flash.c closes it for a while */
+	MPU_RASR = JL_RT_MPU_FLASH;
 	region(4, 0x40000000u, 26, RW | DEVICE | NO_CODE);      /* peripherals */
 	MPU_CTRL = 1u;
 	__asm__ volatile("dsb\n\tisb");
@@ -147,6 +152,7 @@ void Reset_Handler(void)
 	uint32_t i;
 
 	__asm__ volatile("cpsid i");
+	MPU_CTRL = 0;                        /* a loader may have been here before */
 	SCB_VTOR = (uint32_t)vectors;
 	SCB_CPACR |= 15u << 20;              /* floating point unit */
 	__asm__ volatile("dsb\n\tisb");
@@ -191,6 +197,34 @@ __attribute__((noreturn)) static void restart(void)
 	record.magic = CRASH_MAGIC;
 	__asm__ volatile("dsb");
 	SCB_AIRCR = 0x05FA0004u;
+	for (;;)
+		;
+}
+
+void jl_rt_restart(void)
+{
+	(void)jl_rt_lock();
+	jl_rt_crash_hook();
+	jl_rt_barrier();
+	SCB_AIRCR = 0x05FA0004u;
+	for (;;)
+		;
+}
+
+void jl_rt_start_program(uint32_t table)
+{
+	const uint32_t *t = (const uint32_t *)table;
+	uint32_t i;
+
+	(void)jl_rt_lock();
+	SYST_CSR = 0;
+	for (i = 0; i < JL_RT_IRQS; i += 32u)
+		*JL_RT_NVIC_ICER(i) = 0xFFFFFFFFu;
+	SCB_ICSR = 1u << 25;                 /* no tick is waiting */
+	MPU_CTRL = 0;
+	SCB_VTOR = table;
+	jl_rt_barrier();
+	__asm__ volatile("movs r3, #0\n\tmsr control, r3\n\tmsr msp, %0\n\tisb\n\tbx %1" : : "r"(t[0]), "r"(t[1]) : "r3");
 	for (;;)
 		;
 }

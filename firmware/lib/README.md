@@ -11,8 +11,10 @@ Only `port/` knows a certain microcontroller.
 | `comm/` | Protocols as tables for CAN and serial, ready ones for turbines, frames with check value | `base` |
 | `param/` | Table of settings with limits, safe storage in two places, an EEPROM that nobody waits for | `comm` |
 | `sense/` | Vibration of a machine with one shaft, drivers for ICM-42688-P, BMP390, MAX31865, MAX31856, ACS37800, ADC128S102 and NTC | `base` |
-| `mcu/rt1064/` | The i.MX RT1064 itself: start-up, clocks, pins, time, watchdog, serial, CAN, SPI, I2C | nothing |
+| `update/` | A new program from anywhere, with the old one as a way back. Survives a power cut at any moment | nothing |
+| `mcu/rt1064/` | The i.MX RT1064 itself: start-up, clocks, pins, time, watchdog, serial, CAN, SPI, I2C, writing its flash | nothing |
 | `motor/port/rt1064/` | Runs up to four motors on an i.MX RT1060 / RT1064 | `motor` |
+| `update/port/rt1064/` | The loader for the RT1064 and its places in the flash | `update`, `mcu/rt1064` |
 | `power/port/rt1064/` | Runs a converter with two phases next to these motors, and the bridge of one motor as rectifier | `power`, `motor` |
 
 Build with `-I firmware/lib` and compile the `.c` files of the folders you use.
@@ -75,7 +77,8 @@ motor. It needs about 1 V per phase.
 
 ### RT1064
 
-`mcu/rt1064/` brings the processor up without vendor files. Copy it together with `rt1064.ld`; `board/v7/` shows how to use it.
+`mcu/rt1064/` brings the processor up without vendor files. `rt1064.ld` is for a program that has the flash for itself, the other two linker scripts are for a loader
+and its program, see [Updates](#updates). `board/v7/` shows how to use it.
 A crash (fault, unexpected interrupt, `jl_rt_panic()`) calls `jl_rt_crash_hook()`, which has to make the machine safe, then the
 processor restarts and `jl_rt_last_crash()` says what happened. Tried in the simulator Renode, **not on a real processor**.
 
@@ -144,3 +147,27 @@ engine: the current never went backward by more than 15 A, for less than a turn.
 Tests with a simulated inverter and motor (dead time, noise, offset, saturation, trips), with registers in memory and with
 sanitizers: `tests/run_host_tests.sh`. **Nothing has run on a real motor yet.** Start on the bench with a current-limited
 supply and a small motor.
+
+## Updates
+
+`jl_update` is for a processor that runs its program directly from the flash. A small loader is the first program after a reset. It is never replaced, and it
+works with three places: RUN (the program is always linked for this one), NEW and OLD. A journal in the flash says what is going on.
+
+```c
+jl_update_flash f = jl_update_rt1064("V7");
+const char *error = jl_update_install(&f, file, length);      /* checks the file, writes it to NEW */
+if (!error) jl_rt_restart();
+/* the loader: RUN to OLD, NEW to RUN, start. The new program, when it is sure that it works: */
+jl_update_confirm(&f);
+```
+
+- Without `jl_update_confirm()` the old program comes back at the fourth start. The loader starts a watchdog of 8 s, which also catches a program that hangs at once.
+- The loader checks RUN at every start with a CRC-32. A damaged program is replaced by OLD, or by NEW.
+- Every step can be done again, so a power cut does no harm. Tested on the PC with a power cut at every single operation of the flash, with many cuts in
+  one update, and with a flash that does not do what it should.
+- A file is refused if it is damaged, for another board, or linked for another place. **It is not signed:** who can send files can load a program.
+- On the RT1064 (`mcu/rt1064/jl_rt_flash.c`) nothing else happens while the flash is written, not even an interrupt: up to 2 s per 64 KB by the data sheet, normally 0.15 s.
+  So never while a machine runs.
+- Your own project: put `JL_UPDATE_RT1064_HEAD("name", "version");` into one file, link with `rt1064_slot.ld`, and take the steps from the Makefile of `board/v7/`.
+
+The whole way is tried in the simulator Renode: transfer, copying, start, going back. **Not on a real processor.**

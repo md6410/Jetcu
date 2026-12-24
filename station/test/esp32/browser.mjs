@@ -30,7 +30,7 @@ try {
   const a = await visitor('first');
   await until(a, () => station.ecu.transport.locked && !station.ecu.transport.control, 'locked');
   await a.evaluate(() => { location.hash = 'station'; }); await until(a, () => /^Jetcu-/.test(document.querySelector('#ssid')?.value), 'name of the network');
-  await until(a, () => /سریال/.test(document.querySelector('dl.kv').textContent), 'way to the ECU'); await shot(a, 'station');
+  await until(a, () => /سریال/.test([...document.querySelectorAll('dl.kv')].at(-1).textContent), 'way to the ECU'); await shot(a, 'station');
   await a.fill('#pass', 'long enough 1'); await a.fill('#pass2', 'long enough 1'); await a.fill('#channel', '11'); await a.click('form button.main');
   await until(a, () => /ذخیره شد/.test(document.querySelector('form.locked .note').textContent), 'saved');
   await until(a, () => station.ecu.transport.control && !station.ecu.transport.locked, NEXT); await until(a, READ, 'settings read again');
@@ -50,7 +50,7 @@ try {
   await b.setInputFiles('#program', file); await pause(3500); await b.click('form:has(#program) button.main');
   await until(b, () => document.querySelector('form:has(#program) progress').value > 0.2, 'progress of the update'); await shot(b, 'update');
   await b.waitForEvent('load', { timeout: 45000 });      /* the page loads itself again, it may be newer too */
-  await until(b, () => /browser test/.test(document.querySelector('dl.kv')?.textContent), 'new version on the page', 45000); await until(b, READ, 'settings after the update'); await shot(b, 'updated');
+  await until(b, () => /browser test/.test([...document.querySelectorAll('dl.kv')].at(-1)?.textContent), 'new version on the page', 45000); await until(b, READ, 'settings after the update'); await shot(b, 'updated');
 } catch (e) { check(false, e.stack); }
 fs.writeFileSync(path.join(folder, 'console.log'), r.log);
 await browser?.close(); await r.close();

@@ -6,4 +6,4 @@ cd "$(dirname "$0")/../.."
 clang --target=wasm32 -std=c99 -Os -ffreestanding -nostdlib -Wall -Wextra -Werror -mbulk-memory \
 	-Wl,--no-entry -Wl,--strip-all -Wl,-z,stack-size=65536 -Ifirmware/lib -Ifirmware/core -Ifirmware/app \
 	station/demo/demo.c firmware/app/*.c firmware/app/sim/*.c firmware/core/*.c firmware/core/profiles/*.c \
-	firmware/lib/comm/*.c firmware/lib/param/*.c firmware/lib/sense/*.c firmware/lib/motor/*.c -o "$out" "$@"
+	firmware/lib/comm/*.c firmware/lib/param/*.c firmware/lib/sense/*.c firmware/lib/motor/*.c firmware/lib/update/*.c -o "$out" "$@"

@@ -4,6 +4,7 @@
  */
 #include "ecu_app.h"
 #include "sim/ecu_sim.h"
+#include "update/jl_update.h"
 
 #define EXPORT(name) __attribute__((export_name(#name)))
 
@@ -70,6 +71,29 @@ static bool to_serial(void *c, const uint8_t *p, uint32_t n) { (void)c; (void)p;
 static bool er(void *c, uint32_t at, uint8_t *p, uint32_t n) { (void)c; if (at + n > sizeof eeprom) return false; memcpy(p, eeprom + at, n); return true; }
 static bool ew(void *c, uint32_t at, const uint8_t *p, uint32_t n) { (void)c; if (at + n > sizeof eeprom) return false; memcpy(eeprom + at, p, n); return true; }
 
+/* An update as on the board: the program in here stays the same, only its name changes. */
+static uint8_t file[512 * 1024];
+static char version[32] = "demo", before[32];
+static uint32_t away;                        /* steps until the ECU is back after a restart */
+static const char *check(void *c, const uint8_t *f, uint32_t n) { (void)c; return jl_image_error(f, n, 0x70020000u, "V7"); }
+static const char *install(void *c, const uint8_t *f, uint32_t n);
+static ecu_update update = { file, sizeof file, version, 0, 0, false, check, install };
+static const char *install(void *c, const uint8_t *f, uint32_t n)
+{
+	char old;
+	int i;
+	(void)c; (void)n;
+	for (i = 0; i < 32; i++) {
+		old = version[i];
+		version[i] = f ? (char)f[32 + i] : before[i];
+		before[i] = old;
+	}
+	update.previous = before;
+	update.trial = true;
+	away = 200;
+	return 0;
+}
+
 EXPORT(input) uint8_t *input(void) { return in; }
 EXPORT(output) uint8_t *output(void) { return out; }
 EXPORT(memory_chip) uint8_t *memory_chip(void) { return eeprom; }      /* 32 KB, kept by the page */
@@ -89,6 +113,7 @@ EXPORT(boot) void boot(int clean)
 		ecu_sim_init(&sim);
 	}
 	now += 1000;
+	io.update = &update;
 	ecu_init(&app, &io);
 	if (clean) {                             /* the demo can start at once */
 		(void)ecu_set(&app, "engine.confirmed", 1.0f);
@@ -97,12 +122,24 @@ EXPORT(boot) void boot(int clean)
 	}
 }
 
-EXPORT(feed) void feed(uint32_t n) { ecu_station_rx(&app, in, n); }
+EXPORT(feed) void feed(uint32_t n) { if (!away) ecu_station_rx(&app, in, n); }
 
 EXPORT(run) void run(uint32_t steps)         /* of 10 ms */
 {
 	while (steps--) {
 		float g[80][3];
+		if (away) {
+			if (--away == 0) {
+				now = 0;
+				boot(0);
+			}
+			continue;
+		}
+		if (update.trial && now > 10000u && app.station_seen) {
+			update.trial = false;
+			update.result = ECU_UPDATE_DONE;
+			app.send_update = true;
+		}
 		ecu_sim_step(&sim, &app.active, &d, 0.01f, &m);
 		ecu_sim_acceleration(&sim, &app.active, g, 80);
 		ecu_acceleration(&app, (const float (*)[3])g, 80, m.rpm.value);

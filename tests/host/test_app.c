@@ -27,7 +27,9 @@ static bool ew(void *c, uint32_t at, const uint8_t *p, uint32_t n) { (void)c; me
 static jl_link link;
 static int monitored, params_seen, signals_seen, telemetry, acks, last_ack, last_result, maps, scopes, tunes, texts, blob_total;
 static char last_text[200], pending[200];
-static int state_flags;
+static int state_flags, ups, up_state, up_flags, up_result;
+static uint32_t up_got, up_size;
+static char up_text[1100];
 static uint8_t blob[4096];
 static uint32_t set_hash;
 static int can_frames; static uint32_t can_id[4096]; static uint8_t can_data[4096][8];
@@ -50,6 +52,13 @@ static bool to_station(void *c, const uint8_t *p, uint32_t n)
 			case 10: acks++; last_ack = q[0]; last_result = q[1]; break;
 			case 14: monitored++; CHECK(jl_link_len(&link) > 10); break;
 			case 11: scopes++; CHECK(jl_link_len(&link) == 484); break;
+			case 15:
+				ups++; up_state = q[0]; up_flags = q[1]; up_result = q[2]; memcpy(&up_got, q + 3, 4); memcpy(&up_size, q + 7, 4);
+				if (jl_link_len(&link) > 11) {
+					const char *v = (const char *)q + 11, *o = v + strlen(v) + 1;
+					snprintf(up_text, sizeof up_text, "%s|%s|%s", v, o, o + strlen(o) + 1);
+				}
+				break;
 			case 13: state_flags = q[0]; snprintf(pending, sizeof pending, "%s", (const char *)q + 1); break;
 			default: break;
 			}
@@ -526,9 +535,124 @@ static void test_others(void)
 }
 
 /* Rubbish from the network must not break anything or start the engine */
+/* A new program for the ECU: what the station sends, what the board does with it */
+static uint8_t up_buffer[3000 + 8];
+static const char *up_wrong, *up_failed;
+static const uint8_t *installed;
+static uint32_t installed_len;
+static int installs;
+static const char *up_check(void *c, const uint8_t *f, uint32_t n) { (void)c; CHECK(f == up_buffer && n <= 3000); return up_wrong; }
+static const char *up_install(void *c, const uint8_t *f, uint32_t n)
+{
+	(void)c; CHECK(a.engine.mode == JC_OFF && a.test == ECU_TEST_NONE);
+	installs++; installed = f; installed_len = n;
+	return up_failed;
+}
+static ecu_update updater = { up_buffer, 3000, "now", 0, 0, false, up_check, up_install };
+static void up(int what, uint32_t v, uint32_t bytes)
+{
+	uint8_t q[512];
+	uint32_t i;
+	q[0] = (uint8_t)what; memcpy(q + 1, &v, 4);
+	for (i = 0; i < bytes; i++) q[5 + i] = (uint8_t)((v + i) * 7);
+	ups = 0;
+	tell(0x8B, q, 5 + bytes);
+}
+static void whole(void)
+{
+	uint32_t at;
+	up(1, 1100, 0);
+	CHECK(ups == 1 && up_state == 1 && up_got == 0 && up_size == 1100);
+	for (at = 0; at < 1100; at += 480) up(2, at, at + 480 <= 1100 ? 480 : 1100 - at);
+}
+static void test_update(void)
+{
+	uint32_t i;
+	uint8_t q = 7;
+	fresh();
+	tell(0x89, &q, 1);
+	CHECK(up_flags == 0 && !strcmp(up_text, "||"));      /* a board that cannot do it */
+	up(1, 100, 0);
+	CHECK(ups == 1 && up_state == 0 && up_flags == 0);
+
+	io.update = &updater; fresh();
+	memset(up_buffer, 0xEE, sizeof up_buffer);
+	tell(0x89, &q, 1);
+	CHECK(up_flags == 1 && up_state == 0 && !strcmp(up_text, "now||"));
+	up(1, 0, 0); CHECK(up_state == 0 && strstr(up_text, "too large"));
+	up(1, 3001, 0); CHECK(up_state == 0 && strstr(up_text, "too large"));
+	up(2, 0, 10); CHECK(up_state == 0 && up_buffer[0] == 0xEE);
+	up(3, 0, 0); CHECK(up_state == 0 && strstr(up_text, "not complete"));
+	up(5, 0, 0); CHECK(up_state == 0 && strstr(up_text, "no program before"));
+	/* lost, repeated and too long pieces */
+	up(1, 1000, 0);
+	up(2, 0, 480); CHECK(ups == 1 && up_got == 480);
+	up(2, 960, 40); CHECK(ups == 1 && up_got == 480 && up_state == 1);
+	up(2, 0, 480); CHECK(up_got == 480);
+	up(2, 480, 505); CHECK(up_got == 985);
+	up(2, 985, 16); CHECK(up_got == 985 && up_state == 1);
+	up(2, 985, 0); CHECK(up_got == 985);
+	up(3, 0, 0); CHECK(up_state == 0 && strstr(up_text, "not complete"));    /* that ends it */
+	whole();
+	CHECK(up_state == 2 && up_got == 1100 && up_buffer[1100] == 0xEE && !strcmp(up_text, "now||"));
+	for (i = 0; i < 1100; i++) CHECK(up_buffer[i] == (uint8_t)(i * 7));
+	up(4, 0, 0); CHECK(up_state == 0);
+	up(3, 0, 0); CHECK(up_state == 0);
+	up_wrong = "wrong"; whole(); CHECK(up_state == 0 && !strcmp(up_text, "now||wrong")); up_wrong = 0;
+	/* installing, a little later, once */
+	whole(); up(3, 0, 0);
+	CHECK(up_state == 3 && installs == 0);
+	control(JC_CMD_START); run(0.1);
+	CHECK(a.engine.mode == JC_OFF && strstr(last_text, "being installed") && installs == 0);
+	run(1);
+	CHECK(installs == 1 && installed == up_buffer && installed_len == 1100);
+	up(1, 100, 0); CHECK(up_state == 3);
+	/* the board says why not: everything goes on */
+	fresh(); up_failed = "flash"; whole(); up(3, 0, 0); run(1);
+	CHECK(installs == 2 && up_state == 0 && !strcmp(up_text, "now||flash"));
+	up_failed = 0;
+	/* back to the program before */
+	updater.previous = "older"; updater.result = 1; fresh();
+	tell(0x89, &q, 1);
+	CHECK(up_flags == 5 && up_result == 1 && !strcmp(up_text, "now|older|"));
+	up(5, 0, 0); CHECK(up_state == 3); run(1);
+	CHECK(installs == 3 && !installed);
+	/* a program on trial: no start, no other program */
+	updater.trial = true; fresh();
+	tell(0x89, &q, 1); CHECK(up_flags == 7);
+	control(JC_CMD_START); run(0.5);
+	CHECK(a.engine.mode == JC_OFF && strstr(last_text, "on trial"));
+	up(1, 100, 0); CHECK(up_state == 0 && strstr(up_text, "on trial"));
+	up(5, 0, 0); run(1); CHECK(installs == 3);
+	updater.trial = false; updater.previous = 0; fresh();
+	/* tests and the engine come first */
+	act(6, ECU_TEST_IGNITER, 0); run(0.1);
+	up(1, 100, 0); CHECK(up_state == 0 && strstr(up_text, "test"));
+	run(5);
+	whole(); up(3, 0, 0); act(6, ECU_TEST_IGNITER, 0); run(1);
+	CHECK(installs == 3 && up_state == 0 && strstr(up_text, "test"));
+	run(5);
+	whole(); up(3, 0, 0); act(6, ECU_TEST_IGNITER, 0); run(0.02); control(JC_CMD_STOP); run(1);
+	CHECK(installs == 3 && up_state == 0);               /* a short test ends it too */
+	run(5);
+	up(1, 1100, 0); up(2, 0, 480); CHECK(up_state == 1);
+	start();
+	CHECK(up_state == 0 && strstr(up_text, "started"));
+	up(1, 100, 0); CHECK(up_state == 0 && strstr(up_text, "stop the engine"));
+	run(1); CHECK(a.engine.mode == JC_RUN && installs == 3);
+	/* over a slow bus: one piece takes 60 messages */
+	fresh(); over_can = true; bus_rate = 5;
+	tell(0x81, "", 0); run(3);
+	up(1, 960, 0); run(2); CHECK(up_state == 1);
+	up(2, 0, 480); up(2, 480, 480); run(2); CHECK(up_state == 2 && up_got == 960);
+	over_can = false; bus_rate = 0;
+	io.update = 0; fresh();
+}
+
 static void test_fuzz(void)
 {
 	int i, k;
+	io.update = &updater;
 	fresh(); srand(5);
 	for (i = 0; i < 60000; i++) {
 		uint8_t p[64], type = (uint8_t)(0x80 + rand() % 12);
@@ -556,7 +680,7 @@ int main(int argc, char **argv)
 {
 	const char *t = argc > 1 ? argv[1] : "";
 #define T(name) if (!*t || !strcmp(t, #name)) test_##name()
-	T(table); T(run); T(board); T(bad_settings); T(survey); T(governor); T(others); T(bench); T(fuzz);
+	T(table); T(run); T(board); T(bad_settings); T(survey); T(governor); T(others); T(bench); T(update); T(fuzz);
 	printf("ecu %s: %d checks, %d failures\n", t, checks, failures);
 	return failures != 0;
 }

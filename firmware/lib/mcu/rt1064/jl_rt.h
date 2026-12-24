@@ -29,6 +29,8 @@ typedef struct { uint32_t code, pc, lr, cfsr; } jl_rt_crash;
 enum { JL_RT_CRASH_FAULT = 1, JL_RT_CRASH_INTERRUPT = 2, JL_RT_CRASH_PROGRAM = 3 };
 bool jl_rt_last_crash(jl_rt_crash *c);       /* true once after a restart by a crash */
 void jl_rt_panic(uint32_t code);             /* crash on purpose. Does not return */
+void jl_rt_restart(void) __attribute__((noreturn));      /* the same without a crash to tell about */
+void jl_rt_start_program(uint32_t table) __attribute__((noreturn));      /* for a loader: another program, by its vector table */
 
 typedef enum { JL_RT_RESET_POWER = 0, JL_RT_RESET_PIN, JL_RT_RESET_WATCHDOG, JL_RT_RESET_PROGRAM } jl_rt_reset;
 jl_rt_reset jl_rt_reset_cause(void);
@@ -79,6 +81,17 @@ static inline void jl_rt_sleep(void)         /* until the next interrupt */
  * half_seconds: 1 to 128. Cannot be stopped again. */
 void jl_rt_watchdog_start(unsigned half_seconds);
 void jl_rt_watchdog_feed(void);
+
+/* ------------------------------------------------------------------- flash */
+
+/* The internal flash, 4 MB, while the program runs from it. Nothing else happens until such
+ * a function is finished: a page of 256 bytes takes 0.4 to 3 ms, erasing 4 KB up to 0.4 s, erasing
+ * 64 KB up to 2 s. The watchdog is fed meanwhile. data must not be in the flash itself.
+ * offset: from the start of the flash. The boot header and what is behind it up to
+ * JL_RT_FLASH_FIRST is refused. Needs jl_rt_time_start(). False: refused or gone wrong. */
+#define JL_RT_FLASH_FIRST 0x10000u
+bool jl_rt_flash_erase(void *unused, uint32_t offset, uint32_t size);        /* size: 4096 or 65536 */
+bool jl_rt_flash_write(void *unused, uint32_t offset, const uint8_t *data, uint32_t len);    /* within one page, after erasing */
 
 /* -------------------------------------------------------------------- pins */
 

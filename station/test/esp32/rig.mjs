@@ -83,10 +83,17 @@ export function renamed(image, version) {
   return b;
 }
 
+/*
+ * Every connection from a port of its own. The station remembers a closed one for two minutes, as TCP
+ * wants it, and Linux gives a number again after a few hundred connections: that one gets no answer.
+ */
+let own = 10000 + Math.floor(Math.random() * 20000);
+export const connect = port => net.connect({ port, host: '127.0.0.1', localPort: own++ });
+
 /* One HTTP request on a connection of its own */
 export function http(port, method, url, { body, headers = {}, host = ADDRESS, timeout = 20000, late = 0 } = {}) {
   return new Promise((ok, no) => {
-    const s = net.connect(port, '127.0.0.1'), parts = [];
+    const s = connect(port), parts = [];
     s.setTimeout(timeout, () => { s.destroy(); no(new Error(`${method} ${url}: no answer`)); });
     s.on('error', no); s.on('data', d => {
       parts.push(d); const all = Buffer.concat(parts), at = all.indexOf('\r\n\r\n'); if (at < 0) return;
@@ -104,7 +111,7 @@ export class Page {
   static open(port, { origin = `http://${ADDRESS}`, host = ADDRESS } = {}) {
     return new Promise((ok, no) => {
       const p = new Page(); p.bytes = []; p.texts = []; p.got = 0; p.closed = false; let b = Buffer.alloc(0), up = false;
-      const s = p.sock = net.connect(port, '127.0.0.1');
+      const s = p.sock = connect(port);
       s.setTimeout(10000, () => { if (!up) { s.destroy(); no(new Error('no handshake')); } });
       s.write(`GET /ws HTTP/1.1\r\nHost: ${host}\r\nOrigin: ${origin}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ${randomBytes(16).toString('base64')}\r\n\r\n`);
       s.on('error', no); s.on('close', () => { p.closed = true; no(new Error('closed')); });

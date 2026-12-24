@@ -3,8 +3,8 @@
  * updates. node hard.mjs <folder> <qemu> <ecu wasm> <flash image> <program image>
  */
 import fs from 'node:fs';
-import net from 'node:net';
-import { ADDRESS, http, Page, pause, renamed, Rig } from './rig.mjs';
+import { program as ecuProgram } from '../program.mjs';
+import { ADDRESS, connect, http, Page, pause, renamed, Rig } from './rig.mjs';
 
 const [folder, qemu, wasm, flash, program] = process.argv.slice(2);
 const FROM = { Origin: `http://${ADDRESS}` }, PASS = 'long enough 1', image = fs.readFileSync(program);
@@ -55,8 +55,8 @@ try {
     ecu.addEventListener('data', seen); const sent = a.got; r.controls.length = 0; ecu.send(0x85, [20, 0]);
     const junk = [];
     for (let k = 0; k < 2; k++) { const p = await Page.open(r.port); p.sock.pause(); junk.push(p); }
-    for (let k = 0; k < 3; k++) { const s = net.connect(r.port, '127.0.0.1'); s.on('error', () => {}); s.pause(); s.write(`GET / HTTP/1.1\r\nHost: ${ADDRESS}\r\n\r\n`); junk.push({ close: () => s.destroy() }); }
-    for (let k = 0; k < 8; k++) { const s = net.connect(r.port, '127.0.0.1'); s.on('error', () => {}); if (k & 1) s.write('GET / HT'); junk.push({ close: () => s.destroy() }); await pause(150); }
+    for (let k = 0; k < 3; k++) { const s = connect(r.port); s.on('error', () => {}); s.pause(); s.write(`GET / HTTP/1.1\r\nHost: ${ADDRESS}\r\n\r\n`); junk.push({ close: () => s.destroy() }); }
+    for (let k = 0; k < 8; k++) { const s = connect(r.port); s.on('error', () => {}); if (k & 1) s.write('GET / HT'); junk.push({ close: () => s.destroy() }); await pause(150); }
     const closed = () => (r.log.match(/takes no data/g) || []).length === 2;
     for (const from = Date.now(); Date.now() < from + (closed() ? 13000 : 30000);) { ecu.askParams(); await pause(100); ecu.askParams(); await info().catch(() => {}); await pause(100); }      /* much to send: fills the memory of the deaf ones */
     const gap = Math.max(...r.controls.slice(1).map((t, k) => t - r.controls[k]));
@@ -99,11 +99,11 @@ try {
   for (const [f, e, what] of [[Buffer.alloc(200000, 7), /not a program/, 'rubbish'], [other, /not a program/, 'another program'], [hurt, /damaged/, 'damaged'], [image.subarray(0, 600000), /damaged/, 'cut off'], [Buffer.alloc(0), /damaged|not a program/, 'empty']]) {
     const [s, t] = await post('/api/update', f); check(s === 400 && e.test(t), `update with a ${what} file: ${s} ${t}`);
   }
-  { const s = net.connect(r.port, '127.0.0.1'); s.on('error', () => {}); s.write(`POST /api/update HTTP/1.1\r\nHost: ${ADDRESS}\r\nOrigin: http://${ADDRESS}\r\nContent-Length: ${image.length}\r\n\r\n`); s.write(image.subarray(0, 300000)); await pause(1500); s.destroy(); }
+  { const s = connect(r.port); s.on('error', () => {}); s.write(`POST /api/update HTTP/1.1\r\nHost: ${ADDRESS}\r\nOrigin: http://${ADDRESS}\r\nContent-Length: ${image.length}\r\n\r\n`); s.write(image.subarray(0, 300000)); await pause(1500); s.destroy(); }
   await until(async () => (await post('/api/update', Buffer.alloc(0)))[1] !== 'an update is running', 'connection lost during an update', 20000);
   /* phones that disappear during an update while others ask: once broke the memory of the network */
   for (let k = 0; k < 15; k++) {
-    const s = net.connect(r.port, '127.0.0.1'); s.on('error', () => {});
+    const s = connect(r.port); s.on('error', () => {});
     s.write(`POST /api/update HTTP/1.1\r\nHost: ${ADDRESS}\r\nOrigin: http://${ADDRESS}\r\nContent-Length: ${image.length}\r\n\r\n`); s.write(image.subarray(0, 60000)); await pause(400); s.destroy();
     await until(async () => (await post('/api/update', Buffer.alloc(0)))[1] !== 'an update is running', 'ready for the next update', 15000);
   }
@@ -115,6 +115,20 @@ try {
   await r.says(/the new program works/, 30000);
   await again(async () => { const x = await post('/api/update', renamed(image, 'broken')); check(x[0] === 200, 'update: ' + x); });
   i = await info(); check(i.version === 'second' && i.part === 'ota_1', 'after the broken update: ' + JSON.stringify(i));
+
+  /* a new program for the ECU itself goes through the station, which stays on */
+  const install = async (e, version, size, ms) => {
+    const t = Date.now(); e.sendProgram(ecuProgram(version, size)); await until(() => !e.file, 'the ECU has got its new program', ms);
+    console.log(`${size} bytes for the ECU: ${Date.now() - t} ms`); check(e.program.state === 2, 'the file for the ECU: ' + JSON.stringify(e.program));
+    e.installProgram(); await until(() => e.program?.state === 0 && e.program.version === version, 'the new program of the ECU answers', 20000);
+    await until(() => !e.program?.trial && e.program?.result === 1, 'and is kept', 20000);
+    await until(() => e.paramCount && Object.keys(e.byKey).length === e.paramCount && e.signals.length === e.signalCount, 'its settings are read again', 15000);
+  };
+  {
+    const c = await Page.open(r.port), e = c.ecu(), before = (await info()).seconds; await until(() => c.control && e.online, 'page for the update of the ECU');
+    e.get(7); await until(() => e.program?.version === 'demo', 'version of the ECU');
+    await install(e, 'ecu 2', 150000, 30000); i = await info(); check(i.seconds >= before + 5 && i.part === 'ota_1' && !c.closed, 'the station stayed on: ' + JSON.stringify(i)); c.close();
+  }
 
   /* password forgotten */
   await again(() => r.chip.stdin.write('hello forforget\n'));

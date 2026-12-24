@@ -126,6 +126,24 @@ static jl_eeprom memory = { { 0, chip_read, chip_write }, copy, order, STORED, P
 
 static void use_settings(void *ctx, const ecu_settings *s) { (void)ctx; motors_settings(s); }
 
+const char *board_pause(bool on)
+{
+	uint32_t since = jl_rt_ms();
+
+	loop_ms = 0;
+	while (on && memory.good && !jl_eeprom_idle(&memory)) {
+		if (jl_rt_ms() - since > 3000u) {
+			loop_ms = jl_rt_ms();
+			return "the settings are still being saved";
+		}
+		jl_rt_wait_ms(0, 2);
+		(void)jl_eeprom_step(&memory, jl_rt_ms());
+	}
+	if (!on)
+		loop_ms = jl_rt_ms();
+	return 0;
+}
+
 /* ----------------------------------------------------------- what is wrong */
 
 static const char *start_lock(void *ctx)
@@ -257,7 +275,7 @@ int main(void)
 {
 	static float g[64][3];
 	const char *crash;
-	ecu_io io = { 0, send_can, can_room, send_serial, send_station, use_settings, motors_board, motors_check, start_lock, { 0, 0, 0 } };
+	ecu_io io = { 0, send_can, can_room, send_serial, send_station, use_settings, motors_board, motors_check, start_lock, { 0, 0, 0 }, 0 };
 	uint32_t now, step_at, last_step, imu_at = 0, memory_at = 0;
 
 	jl_rt_pins(board_pins, (int)(sizeof board_pins / sizeof *board_pins));     /* all outputs off */
@@ -272,12 +290,13 @@ int main(void)
 		io.store.read = jl_eeprom_read;
 		io.store.write = jl_eeprom_write;
 	}
+	io.update = update_start();
+	jl_rt_watchdog_feed();
 	ecu_init(&app, &io);
 	motors_settings(&app.active);        /* also if they are bad: the measurement has to run */
 	jl_rt_watchdog_feed();
 	sensors_start();
 	(void)jl_rt_uart_start(&esp, 921600u, PRIO_BUS);
-	jl_rt_write(PIN_ESP_EN, true);
 
 	last_step = step_at = jl_rt_ms();
 	for (;;) {
@@ -300,6 +319,7 @@ int main(void)
 			ports();
 			jl_rt_can_step(&can);
 			tell(crash);
+			update_step(&app, now, clocks_good);
 		} else if (now - memory_at >= 2u) {
 			memory_at = now;
 			(void)jl_eeprom_step(&memory, now);
