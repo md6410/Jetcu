@@ -654,13 +654,69 @@ static void test_servo(void)
 	CHECK(jl_servo_update(&in, 1500, true, 0.02f) == 0);
 }
 
+/* Speed of a motor without current, from the voltages of a turning rotor. The rotor hangs at
+ * the diodes to ground, and the ADC sees nothing below 0. */
+static void test_coast(void)
+{
+	static rig r;
+	static const double rpm[] = { 6000, 20000, 60000, 120000 };
+	int k, i, n;
+	for (k = 0; k < 8; k++) {
+		jl_motor_config c = pump_config();
+		double w = rpm[k / 2] / 60 * 6.283185307, th = 0, lowest = 1e9, highest = 0;
+		c.pole_pairs = 1; c.flux = 0.002f; c.rpm_max = 130000;
+		rig_init(&r, &c);
+		for (n = 0; n < 16000; n++) {            /* 0.4 s */
+			double e[3], low = 0;
+			for (i = 0; i < 3; i++) {
+				e[i] = -w * 0.002 * sin((k & 1 ? -th : th) - i * 2.0943951);
+				if (e[i] < low) low = e[i];
+			}
+			for (i = 0; i < 3; i++) {
+				double v = e[i] + (-low > 0.7 ? -low - 0.7 : 0);
+				r.in.v[i] = (float)(floor((v > 0 ? v : 0) / 153 * 4096) / 4096 * 153);
+				r.in.i[i] = 0;
+			}
+			th = fmod(th + w * 25e-6, 6.283185307);
+			jl_motor_step(&r.m, &r.in, &r.out);
+			if (n > 12000) {
+				lowest = fmin(lowest, (double)r.m.rpm);
+				highest = fmax(highest, (double)r.m.rpm);
+			}
+		}
+		CHECK(r.m.state == JL_MOTOR_OFF && r.out.leg[0] == JL_LEG_OFF);
+		NEAR(lowest, rpm[k / 2], 0.05 * rpm[k / 2]);
+		NEAR(highest, rpm[k / 2], 0.05 * rpm[k / 2]);
+		for (i = 0; i < 3; i++) r.in.v[i] = 0;
+		for (n = 0; n < 16000; n++) jl_motor_step(&r.m, &r.in, &r.out);
+		CHECK(r.m.rpm < 20);
+	}
+	{   /* a motor that was running: the speed goes on without a gap */
+		jl_motor_config c = pump_config();
+		double worst = 0;
+		rig_init(&r, &c);
+		jl_motor_speed(&r.m, 15000);
+		run(&r, 2.0);
+		CHECK(r.m.state == JL_MOTOR_RUN);
+		jl_motor_stop(&r.m);
+		for (n = 0; n < 20000 && ms_rpm(&r.s) > 7000; n++) {
+			run(&r, 25e-6);
+			worst = fmax(worst, fabs((double)r.m.rpm - ms_rpm(&r.s)));
+		}
+		CHECK(r.m.state == JL_MOTOR_OFF);
+		if (verbose)
+			printf("coasting: %d steps, error up to %.0f rpm\n", n, worst);
+		CHECK(n > 200 && worst < 800);
+	}
+}
+
 int main(int argc, char **argv)
 {
 	struct { const char *name; void (*f)(void); } t[] = {
 		{ "math", test_math }, { "config", test_config }, { "servo", test_servo }, { "foc", test_foc_runs },
 		{ "angle", test_foc_any_angle }, { "salient", test_foc_salient }, { "weak", test_field_weakening },
 		{ "catch", test_catch }, { "limits", test_limits }, { "faults", test_faults }, { "ident", test_ident },
-		{ "wrong", test_wrong_data }, { "sixstep", test_sixstep }, { "auto", test_auto }
+		{ "wrong", test_wrong_data }, { "sixstep", test_sixstep }, { "auto", test_auto }, { "coast", test_coast }
 	};
 	unsigned k;
 	verbose = argc > 1;

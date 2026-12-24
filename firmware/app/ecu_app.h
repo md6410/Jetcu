@@ -88,6 +88,10 @@ typedef struct {
 	bool (*serial)(void *ctx, const uint8_t *data, uint32_t len);     /* false: no room now */
 	bool (*station)(void *ctx, const uint8_t *data, uint32_t len);
 	void (*settings)(void *ctx, const ecu_settings *s);               /* new settings are active */
+	/* What the hardware of a motor can do with these settings. 0: a standard board */
+	bool (*board)(void *ctx, int motor, const ecu_settings *s, jl_motor_board *b);
+	/* A text if the hardware forbids a start of the engine. May be 0 */
+	const char *(*start_lock)(void *ctx);
 	jl_store_io store;                       /* 32 KB; read and write may be 0 */
 } ecu_io;
 
@@ -200,6 +204,7 @@ void ecu_can_rx(ecu_app *a, uint32_t id, bool extended, const uint8_t *data, uin
 void ecu_serial_rx(ecu_app *a, const uint8_t *data, uint32_t len);
 void ecu_station_rx(ecu_app *a, const uint8_t *data, uint32_t len);
 
+uint32_t ecu_serial_baud(const ecu_app *a);          /* of the serial port, 0: not used */
 uint32_t ecu_can_kbit(const ecu_app *a);             /* speed of the CAN bus, 0: CAN is off */
 
 /* The table of all settings; it points into a->edit. */

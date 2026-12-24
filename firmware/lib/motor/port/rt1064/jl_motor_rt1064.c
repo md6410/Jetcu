@@ -12,6 +12,7 @@ typedef struct {
 	uint16_t mask;
 	bool high_sample, forced;
 	uint16_t aux;
+	volatile uint32_t count;
 	float ticks_per_s;
 } channel;
 
@@ -99,7 +100,7 @@ static void adc_setup(unsigned n)
 	uint32_t wait = 2000000u;
 	int k;
 
-	/* 12 bit, IPG / 4 = 37.5 MHz, high speed, 9 clocks sampling, overwrite old data */
+	/* 12 bit, IPG / 4 (33 MHz at 132 MHz, 40 MHz are allowed), high speed, 9 clocks sampling, overwrite old data */
 	a->CFG = 1u << 16 | 1u << 10 | 3u << 8 | 2u << 5 | 2u << 2;
 	a->GC = 1u << 7;                 /* calibration, needs software trigger mode */
 	while ((a->GC & 1u << 7) && --wait)
@@ -180,6 +181,7 @@ bool jl_rt1064_start(const jl_rt1064_motor *hw, jl_motor *const *motors, int cou
 
 	if (jl_rt1064_check(hw, count, ipg_hz))
 		return false;
+	*JL_RT_NVIC_ICER(JL_RT_IRQ_ADC_ETC0) = 1u << (JL_RT_IRQ_ADC_ETC0 % 32u);
 	*JL_RT_CCGR(1u) |= 3u << 16 | 3u << 8;       /* ADC1, ADC2 */
 	*JL_RT_CCGR(2u) |= 3u << 22;                 /* XBAR1 */
 	*JL_RT_CCGR(6u) |= 3u << 30;                 /* QTimer3 */
@@ -353,6 +355,7 @@ JL_FAST static void run_channel(channel *c)
 	status = p->FSTS;
 	s.hw_trip = (status & h->faults) != 0;
 	jl_motor_step(c->motor, &s, &c->out);
+	c->count++;
 	write_output(c);
 
 	/* After a trip the outputs stay off by hardware until the motor is stopped and
@@ -377,6 +380,18 @@ JL_FAST void jl_rt1064_irq(void)
 #if defined(__arm__) && !defined(JL_RT_FAKE)
 	__asm__ volatile("dsb");         /* the flag is gone before the interrupt returns */
 #endif
+}
+
+uint32_t jl_rt1064_count(int motor) { return motor >= 0 && motor < channels ? ch[motor].count : 0; }
+
+void jl_rt1064_all_off(void)
+{
+	unsigned n;
+
+	*JL_RT_NVIC_ICER(JL_RT_IRQ_ADC_ETC0) = 1u << (JL_RT_IRQ_ADC_ETC0 % 32u);
+	*JL_RT_CCGR(4u) |= 0xFFu << 16;
+	for (n = 1; n <= 4; n++)
+		JL_RT_PWM(n)->OUTEN = 0;
 }
 
 uint16_t jl_rt1064_aux(int motor) { return motor >= 0 && motor < channels ? ch[motor].aux : 0; }

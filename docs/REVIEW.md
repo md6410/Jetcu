@@ -167,6 +167,7 @@ use it yet. On the board they are still open.*
 | F16 | Firmware dead time is 1 ns for the converter and 20 ns for the motors. Only the driver's internal 200 ns protects the bridges | board header |
 | F17 | Error frames on CAN always carry zeros instead of the error code | `getEED_Message` |
 | F18 | Speed is timed with a millisecond clock, too coarse at high speed | `calcBldcRpm` |
+| F19 | The core runs at 600 MHz, but the industrial version on the board (MIMXRT1064**C**VJ5B) is only rated for 528 MHz | `RT1064DVL6A.c:201` |
 
 ### S3
 

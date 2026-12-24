@@ -30,7 +30,7 @@ static void remember(ecu_app *a, int code)
 void ecu_apply(ecu_app *a)
 {
 	ecu_settings *s = &a->edit;
-	static const jl_motor_board board = { 25e-6f, 25e-6f, 0.6e-6f, 1.5e-6f, 82.0f, true, false };
+	static const jl_motor_board standard = { 25e-6f, 25e-6f, 0.6e-6f, 1.5e-6f, 82.0f, true, false };
 	const char *error;
 	int i, motor = 0;
 
@@ -48,7 +48,9 @@ void ecu_apply(ecu_app *a)
 	for (i = 0; !error && i < ECU_MOTORS; i++) {
 		if (i == 2 && !s->engine.has_separator)
 			continue;
-		error = jl_motor_config_error(&s->motor[i], &board);
+		jl_motor_board board = standard;
+		error = a->io.board && !a->io.board(a->io.ctx, i, s, &board) ? "the hardware of this motor cannot work like that" :
+			jl_motor_config_error(&s->motor[i], &board);
 		if (error)
 			motor = i + 1;
 	}
@@ -280,6 +282,16 @@ uint32_t ecu_can_kbit(const ecu_app *a)
 	return (a->canas.def ? a->canas.def->baud : a->can.def ? a->can.def->baud : 500000u) / 1000u;
 }
 
+uint32_t ecu_serial_baud(const ecu_app *a)
+{
+	const ecu_settings *s = &a->active;
+	if ((int)s->serial_protocol == ECU_SERIAL_OFF)
+		return 0;
+	if (s->serial_baud >= 600.0f)
+		return (uint32_t)s->serial_baud;
+	return a->serial.def ? a->serial.def->baud : 57600u;     /* MAVLink */
+}
+
 void ecu_can_rx(ecu_app *a, uint32_t id, bool extended, const uint8_t *data, uint8_t len)
 {
 	if (extended && id == ECU_CAN_FROM_STATION) {
@@ -444,6 +456,13 @@ static void read_commands(ecu_app *a, const ecu_measure *m)
 		a->in.command = JC_CMD_NONE;         /* what is on the screen is not what would run */
 		ecu_text(a, 2, "start refused: the settings contain an error");
 		a->pulse = JC_CMD_NONE;
+	}
+	if (a->in.command == JC_CMD_START && a->io.start_lock) {
+		const char *why = a->io.start_lock(a->io.ctx);
+		if (why) {
+			a->in.command = a->pulse = JC_CMD_NONE;
+			ecu_text(a, 2, why);
+		}
 	}
 }
 

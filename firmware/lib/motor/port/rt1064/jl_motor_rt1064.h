@@ -17,7 +17,7 @@
  * calculates, and writes six compare values and one "load" bit.
  *
  * Not part of this file, because it belongs to the board: pin multiplexing, the
- * clock tree (IPG clock 150 MHz expected), and the connection of the trip pins
+ * clock tree (IPG clock of 120 to 150 MHz, for example from jl_rt_clocks()), and the connection of the trip pins
  * (jl_rt1064_xbar()).
  */
 #ifndef JL_MOTOR_RT1064_H
@@ -67,7 +67,8 @@ jl_motor_board jl_rt1064_board(const jl_rt1064_motor *hw);
 const char *jl_rt1064_check(const jl_rt1064_motor *hw, int count, uint32_t ipg_hz);
 
 /* Sets up all units and starts the PWM counters with every output low. Then the
- * control runs from the interrupt. Returns false if the table is wrong. */
+ * control runs from the interrupt. Returns false if the table is wrong. Can be called
+ * again with another table while no motor runs. */
 bool jl_rt1064_start(const jl_rt1064_motor *hw, jl_motor *const *motors, int count, uint32_t ipg_hz,
 	uint8_t irq_priority);
 
@@ -79,6 +80,13 @@ void jl_rt1064_xbar(unsigned in, unsigned out);
 
 /* Last value of the JL_ADC_AUX slot of a motor, in counts. */
 uint16_t jl_rt1064_aux(int motor);
+
+/* Number of control steps so far. If it stands still, the control is dead. */
+uint32_t jl_rt1064_count(int motor);
+
+/* All outputs of all four PWM units off at once, for a crash. Needs nothing that could be
+ * broken by then. Only a new start brings them back. */
+void jl_rt1064_all_off(void);
 
 /* A trip input is active at this moment (bit n: FAULTn). */
 uint8_t jl_rt1064_faults(int motor);

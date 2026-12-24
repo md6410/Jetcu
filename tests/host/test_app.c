@@ -181,6 +181,49 @@ static void test_run(void)
 	CHECK(a.engine.mode == JC_OFF);
 }
 
+/* A board that says which settings its outputs can do, and one that must not start */
+static const char *locked;
+static const char *lock(void *c) { (void)c; return locked; }
+static bool board(void *c, int motor, const ecu_settings *q, jl_motor_board *b)
+{
+	(void)c;
+	if (q->motor_pwm_khz[motor] > 70.0f)
+		return false;
+	b->has_phase_v = motor == 0;
+	return true;
+}
+static void test_board(void)
+{
+	io.board = board; io.start_lock = lock;
+	fresh();
+	CHECK(!a.pending_error);
+	CHECK(ecu_set(&a, "pump.rpm_max", 15000) == JL_PARAM_OK && ecu_set(&a, "pump.mode", 1) == JL_PARAM_OK);
+	CHECK(a.pending_error && strstr(a.pending_error, "phase voltages") && a.active.motor[1].mode == (float)JL_MODE_FOC);
+	CHECK(ecu_set(&a, "pump.mode", 0) == JL_PARAM_OK && !a.pending_error);
+	CHECK(ecu_set(&a, "pump.pwm_khz", 75) == JL_PARAM_OK && a.pending_error && strstr(a.pending_error, "hardware"));
+	CHECK(ecu_set(&a, "pump.pwm_khz", 40) == JL_PARAM_OK && !a.pending_error);
+
+	locked = "start refused: test";
+	control(JC_CMD_START); run(1);
+	CHECK(a.engine.mode == JC_OFF && !strcmp(last_text, locked) && !d.fuel_valve && d.motor_rpm[0] <= 0);
+	locked = 0;
+	run(0.3);
+	start();
+	locked = "too late";                         /* does not stop an engine that runs */
+	run(2);
+	CHECK(a.engine.mode == JC_RUN);
+	locked = 0;
+	CHECK(ecu_serial_baud(&a) == 0 || (int)a.active.serial_protocol != ECU_SERIAL_OFF);
+	io.board = 0; io.start_lock = 0;
+	fresh();
+	CHECK(ecu_set(&a, "comm.serial", ECU_SERIAL_MAVLINK) == JL_PARAM_OK && ecu_serial_baud(&a) == 57600);
+	CHECK(ecu_set(&a, "comm.serial_baud", 115200) == JL_PARAM_OK && ecu_serial_baud(&a) == 115200);
+	CHECK(ecu_set(&a, "comm.serial", ECU_SERIAL_SWIWIN) == JL_PARAM_OK && ecu_set(&a, "comm.serial_baud", 0) == JL_PARAM_OK);
+	run(0.1);
+	CHECK(ecu_serial_baud(&a) == 9600);
+	CHECK(ecu_set(&a, "comm.serial", ECU_SERIAL_OFF) == JL_PARAM_OK && ecu_serial_baud(&a) == 0);
+}
+
 static void test_bad_settings(void)
 {
 	int i_old;
@@ -428,7 +471,7 @@ int main(int argc, char **argv)
 {
 	const char *t = argc > 1 ? argv[1] : "";
 #define T(name) if (!*t || !strcmp(t, #name)) test_##name()
-	T(table); T(run); T(bad_settings); T(survey); T(governor); T(others); T(fuzz);
+	T(table); T(run); T(board); T(bad_settings); T(survey); T(governor); T(others); T(fuzz);
 	printf("ecu %s: %d checks, %d failures\n", t, checks, failures);
 	return failures != 0;
 }

@@ -45,7 +45,7 @@ Selected parts and structure: [`BOARD_V7_POWER.md`](BOARD_V7_POWER.md). In this 
 Done on the PC: [library](../firmware/lib/README.md), [ECU program](../firmware/app/README.md) and
 [web station](../station/README.md), all tested against a simulated engine. Still open:
 
-1. Hardware layer for the RT1064 on board V7: clocks, pins, CAN, serial, SPI, I2C, EEPROM, watchdog.
+1. Hardware layer for the RT1064 on board V7: clocks, pins, CAN, serial, SPI, I2C, EEPROM, watchdog. Done and tried on a simulated board, not on a real one: [`firmware/board/v7/`](../firmware/board/v7/README.md).
 2. Converter control, on the converter test board.
 3. Motor control on a small motor at the bench, then with the real starter and pump.
 4. ESP32 program on the module.

@@ -6,7 +6,7 @@ The design target is the PBS TJ100. It is one of the more demanding small engine
 starter-generator, a fuel pump and an oil separator, each with its own motor or power stage. An ECU that can run it
 should also run simpler engines, with the parts they do not have switched off.
 
-> **Not ready to run an engine.** The V6.1 firmware cannot start one, the new software has only run against a simulated engine, and the V6.1 board has faults that can
+> **Not ready to run an engine.** The V6.1 firmware cannot start one, the new software has only run on a simulated board and against a simulated engine, and the V6.1 board has faults that can
 > destroy it. Read [`docs/REVIEW.md`](docs/REVIEW.md) before applying power, and do not connect fuel.
 
 ## What the board does (V6.1)
@@ -28,9 +28,10 @@ should also run simpler engines, with the parts they do not have switched off.
 | `firmware/SheredLib/` | Shared code (PID, filters, CRC). The project refers to it as `..\SheredLib`, so keep the two side by side |
 | `firmware/lib/` | [Library](firmware/lib/README.md) for other projects too: motor control (FOC and ESC), protocols, settings, vibration |
 | `firmware/core/` | [Engine logic](firmware/core/README.md): start, cooling, limits, faults, fuel |
-| `firmware/app/` | [ECU program](firmware/app/README.md) for board V7 without its hardware layer, and a simulated engine |
+| `firmware/app/` | [ECU program](firmware/app/README.md) without hardware access, and a simulated engine |
+| `firmware/board/v7/` | [Program for board V7](firmware/board/v7/README.md): pins, power, motors, sensors. Builds the file for the RT1064 |
 | `station/` | [Web station](station/README.md) for the ESP32-S3 |
-| `tests/` | `run_host_tests.sh`, `run_station_tests.sh`, `run_target_tests.sh` |
+| `tests/` | `run_host_tests.sh`, `run_station_tests.sh`, `run_target_tests.sh`, and `run_board_tests.sh`: the finished program on a simulated board |
 | `hardware/JetcuV6.1/` | Altium project: schematics and PCB |
 | `hardware/netlist/` | Parts and nets as text, made by `tools/altium_extract.py`, readable without Altium |
 | `docs/REVIEW.md` | Review of the firmware and hardware, by severity |

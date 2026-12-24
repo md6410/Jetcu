@@ -1,8 +1,10 @@
 /*
  * Drivers without hardware access of their own: ICM-42688-P (acceleration, SPI),
- * BMP390 / BMP390L (air pressure, I2C or SPI) and MAX31865 (PT100 and other resistance
- * temperature sensors, SPI). The program gives two functions that
- * read and write registers. Written from the data sheets, NOT TRIED on real parts.
+ * BMP390 / BMP390L (air pressure, I2C or SPI), MAX31865 (PT100 and other resistance
+ * temperature sensors, SPI), MAX31856 (thermocouple, SPI), ACS37800 (supply voltage and
+ * current, I2C), ADC128S102 (8 analog inputs, SPI) and NTC resistors. The program gives
+ * two functions that read and write registers. Written from the data sheets, NOT TRIED on
+ * real parts.
  */
 #ifndef JL_SENSORS_H
 #define JL_SENSORS_H
@@ -46,6 +48,30 @@ bool jl_max31865_step(const jl_reg_bus *bus, jl_max31865 *m, float rref, float p
 
 /* R = r0 * (1 + a T + b T^2); b = 0 for a linear sensor. PT100: 100, 3.9083e-3, -5.775e-7 */
 float jl_rtd_celsius(float ohm, float r0, float a, float b);
+
+/* --------------------------------------------------------------- MAX31856 */
+/* Thermocouple with cold junction and detection of a broken wire. Measures about 10 times
+ * per second. SPI mode 1 or 3, at most 5 MHz, write address = 0x80 + register. */
+typedef enum { JL_TC_B = 0, JL_TC_E, JL_TC_J, JL_TC_K, JL_TC_N, JL_TC_R, JL_TC_S, JL_TC_T } jl_tc_type;
+typedef enum { JL_TC_GOOD = 0, JL_TC_OPEN, JL_TC_VOLTAGE, JL_TC_RANGE, JL_TC_NO_ANSWER } jl_tc_state;
+bool jl_max31856_start(const jl_reg_bus *bus, jl_tc_type type);
+/* False after NO_ANSWER: the chip is not there or was reset, start it again */
+bool jl_max31856_read(const jl_reg_bus *bus, jl_tc_type type, jl_tc_state *state, float *celsius, float *cold);
+
+/* --------------------------------------------------------------- ACS37800 */
+/* Momentary voltage and current. divider: input voltage / voltage at the chip.
+ * range: 30 or 90 A, by the version of the chip. I2C, address 0x60 to 0x63. */
+bool jl_acs37800_read(const jl_reg_bus *bus, float divider, float range, float *volt, float *amp);
+
+/* ------------------------------------------------------------- ADC128S102 */
+/* All 8 inputs in one SPI transfer of 18 bytes, mode 3, 8 to 16 MHz */
+#define JL_ADC128_LEN 18
+void jl_adc128_request(uint8_t tx[JL_ADC128_LEN]);
+bool jl_adc128_result(const uint8_t rx[JL_ADC128_LEN], uint16_t value[8]);     /* 0 to 4095. False: no chip */
+
+/* --------------------------------------------------------------------- NTC */
+/* ratio: voltage at the NTC / supply of its resistor. The NTC is at ground. False: open or shorted */
+bool jl_ntc_celsius(float ratio, float pullup, float r25, float beta, float *celsius);
 
 /* -------------------------------------------------------------------- air */
 /* Holds the last good value, and says whether it can be trusted. */

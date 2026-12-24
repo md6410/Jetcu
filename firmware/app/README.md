@@ -3,8 +3,8 @@
 Everything the ECU does, without hardware access: settings, engine logic ([`core/`](../core/README.md)), vibration, automatic
 tuning, protocols and the messages to the web station. The same files run in the tests, in the browser demo and on the ECU.
 
-> **Not on a board yet.** What is missing for board V7 is the hardware layer: clocks and pins, drivers for CAN, serial, SPI and
-> I2C, the converter control and the watchdog. The simulated engine is not fitted to a real one.
+> **Not tried on a real board yet.** For board V7 there is a complete program, see [`board/v7/`](../board/v7/README.md). It runs
+> on a simulated board. The simulated engine is not fitted to a real one.
 
 | File | What it is |
 |---|---|

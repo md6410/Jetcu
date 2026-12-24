@@ -13,6 +13,7 @@ core="firmware/core/jetcu_engine.c firmware/core/jetcu_profile.c firmware/core/p
 
 echo "== pin assignment of board V7"
 python3 tests/check_pins.py
+python3 firmware/board/v7/make_pins.py --check
 echo "== schematic of board V7"
 python3 tests/check_schematic.py
 echo "== worst-case limits of board V7"
@@ -35,7 +36,8 @@ with_compiler() {
 	local cc=$1 extra=$sanitize f b="$build/$1"
 	mkdir "$b"
 	# The code for the ECU has to pass stricter checks than the tests.
-	for f in $core $app station/esp32/main/bridge.c $(find firmware/lib -name '*.c'); do
+	for f in $core $app firmware/board/v7/power.c station/esp32/main/bridge.c \
+		$(find firmware/lib -name '*.c' -not -name jl_rt_start.c); do      # that one is for the Cortex-M7 only
 		"$cc" $strict $include -DJL_RT_FAKE -c "$f" -o "$b/x.o"
 	done
 	echo 'int main(void){return 0;}' > "$b/empty.c"
@@ -45,6 +47,9 @@ with_compiler() {
 	"$cc" $test_flags -O1 -g $extra -Ifirmware/lib tests/host/test_motor.c firmware/lib/motor/jl_*.c -lm -o "$b/motor_safe"
 	"$cc" $test_flags -O2 -DJL_RT_FAKE -Ifirmware/lib tests/host/test_port.c firmware/lib/motor/jl_*.c \
 		firmware/lib/motor/port/rt1064/*.c -lm -o "$b/port"
+	"$cc" $test_flags -O1 -g -DJL_RT_FAKE $extra -Ifirmware/lib tests/host/test_mcu.c \
+		firmware/lib/mcu/rt1064/jl_rt_{system,uart,can}.c -lm -o "$b/mcu"
+	"$cc" $test_flags -O1 -g $extra $include tests/host/test_board.c firmware/board/v7/power.c -lm -o "$b/board"
 	"$cc" $test_flags -O1 -g $extra $include tests/host/test_comm.c firmware/lib/comm/*.c -lm -o "$b/comm"
 	"$cc" $test_flags -O1 -g $extra $include tests/host/test_sense.c firmware/lib/sense/*.c firmware/lib/param/*.c -lm -o "$b/sense"
 	"$cc" $test_flags -O2 $extra $include tests/host/test_app.c $app $core firmware/lib/{comm,param,sense,motor}/*.c -lm -o "$b/ecu"
@@ -54,11 +59,13 @@ with_compiler() {
 		echo "$b/bridge"
 		echo "$b/comm"
 		echo "$b/sense"
+		echo "$b/mcu"
+		echo "$b/board"
 		echo "python3 tests/check_mavlink.py $b/comm"
-		for f in table run bad_settings survey governor others fuzz; do echo "$b/ecu $f"; done
+		for f in table run board bad_settings survey governor others fuzz; do echo "$b/ecu $f"; done
 		echo "$b/port"
-		for f in math config servo foc angle salient weak catch limits faults ident wrong sixstep auto; do echo "$b/motor $f"; done
-		for f in math config servo faults wrong catch; do echo "$b/motor_safe $f"; done
+		for f in math config servo foc angle salient weak catch limits faults ident wrong sixstep auto coast; do echo "$b/motor $f"; done
+		for f in math config servo faults wrong catch coast; do echo "$b/motor_safe $f"; done
 	} | together "$b/out"
 	echo "== $cc: all passed"
 }

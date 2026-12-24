@@ -148,7 +148,7 @@ bool jl_max31865_step(const jl_reg_bus *b, jl_max31865 *m, float rref, float per
 		m->step = 1;
 		break;
 	case 1:
-		if (m->t < 0.010f)
+		if (m->t < 0.0105f)
 			break;
 		ok = b->write(b->ctx, 0x00, RTD_IDLE | RTD_BIAS | RTD_ONCE);
 		m->t = 0.0f;
@@ -193,4 +193,76 @@ float jl_rtd_celsius(float ohm, float r0, float a, float b)
 	float c = ohm / r0 - 1.0f, root = a * a + 4.0f * b * c;
 
 	return 2.0f * c / (a + jl_sqrt(jl_max(root, 0.0f)));
+}
+
+/* --------------------------------------------------------------- MAX31856 */
+#define TC_CR0 0x91u             /* measures all the time, looks for broken wires, 50 Hz filter */
+
+bool jl_max31856_start(const jl_reg_bus *b, jl_tc_type type)
+{
+	uint8_t d[2] = { 0, 0 };
+
+	return b->write(b->ctx, 0x00, 0) && b->write(b->ctx, 0x01, (uint8_t)type) &&
+		b->write(b->ctx, 0x02, 0xFF) &&      /* the pin FAULT is not used */
+		b->write(b->ctx, 0x00, TC_CR0) && b->read(b->ctx, 0x00, d, 2) && d[0] == TC_CR0 && d[1] == (uint8_t)type;
+}
+
+bool jl_max31856_read(const jl_reg_bus *b, jl_tc_type type, jl_tc_state *state, float *celsius, float *cold)
+{
+	uint8_t d[16];
+	int32_t t;
+
+	*state = JL_TC_NO_ANSWER;
+	if (!b->read(b->ctx, 0x00, d, 16) || d[0] != TC_CR0 || d[1] != (uint8_t)type)
+		return false;
+	*cold = (float)(int16_t)(uint16_t)(d[0x0A] << 8 | d[0x0B]) / 256.0f;
+	t = (int32_t)((uint32_t)d[0x0C] << 16 | (uint32_t)d[0x0D] << 8 | d[0x0E]);
+	if (t & 0x800000)
+		t -= 0x1000000;
+	*celsius = (float)t / 4096.0f;           /* 19 bits of 1/128 degree at the upper end */
+	*state = d[0x0F] & 0x01u ? JL_TC_OPEN : (d[0x0F] & 0x02u ? JL_TC_VOLTAGE : (d[0x0F] & 0xC0u ? JL_TC_RANGE : JL_TC_GOOD));
+	return true;
+}
+
+/* --------------------------------------------------------------- ACS37800 */
+bool jl_acs37800_read(const jl_reg_bus *b, float divider, float range, float *volt, float *amp)
+{
+	uint8_t d[4];
+
+	if (!b->read(b->ctx, 0x2A, d, 4))
+		return false;
+	/* 27500 is the end of the range: 250 mV, and the current of this version */
+	*volt = (float)(int16_t)le(d, 2) * (0.25f / 27500.0f) * divider;
+	*amp = (float)(int16_t)le(d + 2, 2) * (range / 27500.0f);
+	return true;
+}
+
+/* ------------------------------------------------------------- ADC128S102 */
+void jl_adc128_request(uint8_t tx[JL_ADC128_LEN])
+{
+	int k;
+	for (k = 0; k < 9; k++) {
+		tx[2 * k] = (uint8_t)((k & 7) << 3);
+		tx[2 * k + 1] = 0;
+	}
+}
+
+/* The answer to a request comes with the next one. The first four bits are always 0 */
+bool jl_adc128_result(const uint8_t rx[JL_ADC128_LEN], uint16_t value[8])
+{
+	unsigned k, high = 0;
+	for (k = 0; k < 8; k++) {
+		value[k] = (uint16_t)((rx[2 * k + 2] & 15u) << 8 | rx[2 * k + 3]);
+		high |= rx[2 * k + 2] & 0xF0u;
+	}
+	return !high;
+}
+
+/* --------------------------------------------------------------------- NTC */
+bool jl_ntc_celsius(float ratio, float pullup, float r25, float beta, float *celsius)
+{
+	if (!(ratio > 0.005f && ratio < 0.99f) || !(pullup > 0.0f && r25 > 0.0f && beta > 0.0f))
+		return false;
+	*celsius = 1.0f / (1.0f / 298.15f + jl_ln(pullup * ratio / (1.0f - ratio) / r25) / beta) - 273.15f;
+	return true;
 }

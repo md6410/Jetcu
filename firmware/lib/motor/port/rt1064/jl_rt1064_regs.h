@@ -1,19 +1,11 @@
 /*
  * The few registers of the i.MX RT1060/RT1064 that this port uses, written from
  * the reference manual (rev. 3), so that the library needs no vendor files.
- * A test can move them to normal memory with -DJL_RT_FAKE.
  */
 #ifndef JL_RT1064_REGS_H
 #define JL_RT1064_REGS_H
 
-#include <stdint.h>
-
-#ifdef JL_RT_FAKE
-extern uint8_t *jl_rt_fake(uint32_t address);
-#define JL_RT_AT(type, address) ((volatile type *)(void *)jl_rt_fake(address))
-#else
-#define JL_RT_AT(type, address) ((volatile type *)(address))
-#endif
+#include "../../../mcu/rt1064/jl_rt_at.h"
 
 /* ------------------------------------------------------------- FlexPWM, 55 */
 typedef struct {
@@ -69,10 +61,6 @@ typedef struct { jl_rt_tmr_ch CH[4]; } jl_rt_tmr;
 #define JL_RT_TMR(n) JL_RT_AT(jl_rt_tmr, 0x401DC000u + 0x4000u * ((n) - 1u))
 
 /* ------------------------------------------------------------------ others */
-#define JL_RT_CCGR(n) JL_RT_AT(uint32_t, 0x400FC068u + 4u * (n))
-#define JL_RT_NVIC_ISER(irq) JL_RT_AT(uint32_t, 0xE000E100u + 4u * ((irq) / 32u))
-#define JL_RT_NVIC_IPR(irq) JL_RT_AT(uint8_t, 0xE000E400u + (irq))
-
 #define JL_RT_IRQ_ADC_ETC0 118u
 
 /* Numbers of the crossbar, table 4-5 and 4-8 */

@@ -229,6 +229,19 @@ static void spin(int motors, const bool *six, double seconds)
 	CHECK(JL_RT_PWM(1u)->FSTS == 0x00FDu);       /* flags of our inputs written, recovery kept */
 	if (motors > 1)
 		CHECK(m[1].state == JL_MOTOR_RUN);       /* the others do not care */
+
+	/* the count stands still when the interrupts of one motor stay away */
+	{
+		uint32_t c0 = jl_rt1064_count(0), c1 = jl_rt1064_count(motors - 1);
+		JL_RT_ETC->DONE0_1_IRQ = 1u << 4;
+		jl_rt1064_irq();
+		CHECK(jl_rt1064_count(0) == c0 + 1 && (motors == 1 || jl_rt1064_count(motors - 1) == c1));
+		CHECK(jl_rt1064_count(motors) == 0 && jl_rt1064_count(-1) == 0);
+	}
+	jl_rt1064_all_off();                 /* after a crash */
+	CHECK(*JL_RT_NVIC_ICER(118u) == 1u << 22);
+	for (n = 0; n < motors; n++)
+		CHECK(JL_RT_PWM(n + 1u)->OUTEN == 0);
 }
 
 int main(void)

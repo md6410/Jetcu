@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "param/jl_eeprom.h"
 #include "param/jl_param.h"
 #include "sense/jl_sensors.h"
 #include "sense/jl_vibe.h"
@@ -228,6 +229,150 @@ static void test_sensors(void)
 	NEAR(jl_air_altitude(101325), 0, 0.5); NEAR(jl_air_altitude(89875), 1000, 3); NEAR(jl_air_altitude(70109), 3000, 6);
 }
 
+/* An EEPROM that is busy for 4 ms after a page, and that can lose its power */
+static uint8_t chip[2048];
+static uint32_t clock_ms, busy_until;
+static int pages_left, dead_page = -1;
+static bool answers = true;
+static bool chip_read(void *c, uint32_t a, uint8_t *d, uint32_t n)
+{
+	(void)c;
+	if (!answers || clock_ms < busy_until) return false;
+	CHECK(a + n <= sizeof chip);
+	memcpy(d, chip + a, n);
+	return true;
+}
+static bool chip_write(void *c, uint32_t a, const uint8_t *d, uint32_t n)
+{
+	(void)c;
+	if (!answers || clock_ms < busy_until) return false;
+	CHECK(n > 0 && a / 64 == (a + n - 1) / 64);      /* stays in a page */
+	if (pages_left == 0) return true;                /* no power any more */
+	pages_left--;
+	busy_until = clock_ms + 4;
+	if ((int)(a / 64) == dead_page) return true;
+	memcpy(chip + a, d, pages_left ? n : n / 2);     /* the last one only half */
+	return true;
+}
+
+static void test_eeprom(void)
+{
+	static uint8_t copy[2048], d[300], back[300];
+	static uint16_t order[32];
+	jl_eeprom e = { { 0, chip_read, chip_write }, copy, order, 2048, 64, 0, 0, 0, 0, false, false, 0 };
+	jl_store_io io = { &e, jl_eeprom_read, jl_eeprom_write };
+	static const jl_store_place at = { 0, 512 };
+	int k, i, round;
+
+	answers = false;
+	CHECK(!jl_eeprom_load(&e) && !jl_eeprom_read(&e, 0, d, 1) && !jl_eeprom_write(&e, 0, d, 1) && jl_eeprom_step(&e, 0));
+	answers = true;
+	memset(chip, 0xFF, sizeof chip);
+	pages_left = 1000000;
+	CHECK(jl_eeprom_load(&e) && jl_eeprom_idle(&e));
+	CHECK(!jl_eeprom_write(&e, 2040, d, 9) && !jl_eeprom_read(&e, 2049, d, 0) && !jl_eeprom_read(&e, 0xFFFFFFFFu, d, 2));
+
+	/* power fails after every possible page: after the restart the old or the new record */
+	for (round = 0; round < 40; round++) {
+		int n;
+		pages_left = 1000000;
+		for (k = 0; k < 300; k++) d[k] = (uint8_t)(k * 7 + round);
+		CHECK(jl_store_write(&io, &at, d, 300));
+		if (round == 0)
+			for (k = 0; k < 200; k++) { clock_ms += 2; CHECK(jl_eeprom_step(&e, clock_ms)); }
+		pages_left = round == 0 ? 1000000 : round % 9 + 1;
+		for (k = 0; k < 200; k++) { clock_ms += 2; (void)jl_eeprom_step(&e, clock_ms); }
+		clock_ms += 10;
+		pages_left = 1000000;
+		CHECK(jl_eeprom_load(&e));
+		n = jl_store_read(&io, &at, back, sizeof back);
+		CHECK(n == 300);
+		i = (back[0] - round) & 255;
+		for (k = 0; k < 300; k++) CHECK(back[k] == (uint8_t)(k * 7 + back[0]));
+		CHECK(round == 0 ? i == 0 : (i == 0 || i >= 246));      /* this one, or one from before */
+	}
+
+	/* a page that cannot be written: told once, the others still arrive */
+	dead_page = 20;
+	memset(d, 0x11, 200);
+	CHECK(jl_eeprom_write(&e, 20 * 64 - 10, d, 90));
+	for (i = 0, k = 0; k < 200; k++) { clock_ms += 2; i += !jl_eeprom_step(&e, clock_ms); }
+	CHECK(i == 1 && e.failures == 1 && jl_eeprom_idle(&e) && chip[20 * 64 - 1] == 0x11 && chip[20 * 64] != 0x11 && chip[21 * 64] == 0x11);
+	dead_page = -1;
+
+	/* a page that changes while the chip writes it is written again */
+	CHECK(jl_eeprom_write(&e, 0, d, 1)); clock_ms += 2; (void)jl_eeprom_step(&e, clock_ms);
+	d[0] = 0x22;
+	CHECK(jl_eeprom_write(&e, 0, d, 1));
+	for (k = 0; k < 20; k++) { clock_ms += 2; CHECK(jl_eeprom_step(&e, clock_ms)); }
+	CHECK(chip[0] == 0x22 && jl_eeprom_idle(&e));
+
+	/* the counter of the order runs over */
+	for (i = 0; i < 70000; i++) {
+		d[0] = (uint8_t)i;
+		CHECK(jl_eeprom_write(&e, (uint32_t)(i % 5) * 64, d, 1));
+		if (i % 50 == 0) { clock_ms += 6; (void)jl_eeprom_step(&e, clock_ms); }
+	}
+	for (k = 0; k < 100; k++) { clock_ms += 3; CHECK(jl_eeprom_step(&e, clock_ms)); }
+	CHECK(jl_eeprom_idle(&e) && !memcmp(chip, copy, 5 * 64));
+}
+
+static void test_chips(void)
+{
+	jl_reg_bus bus = { 0, rd, wr, wt };
+	jl_tc_state st;
+	float t = 0, c = 0, v = 0, a = 0;
+	uint8_t tx[JL_ADC128_LEN], rx[JL_ADC128_LEN] = { 0 };
+	uint16_t in[8];
+	int k;
+
+	/* thermocouple: values of the table in the data sheet */
+	memset(reg, 0, sizeof reg);
+	reg[0x80] = 0;
+	{
+		static const struct { uint8_t b[3]; float t; } x[] = { { { 0x64, 0, 0 }, 1600 }, { { 0x3E, 0x80, 0 }, 1000 }, { { 0x06, 0x4F, 0 }, 100.9375f },
+			{ { 0x01, 0x90, 0 }, 25 }, { { 0, 0, 0x20 }, 0.0078125f }, { { 0xFF, 0xFF, 0xE0 }, -0.0078125f }, { { 0xF0, 0x60, 0 }, -250 } };
+		CHECK(jl_max31856_start(&bus, JL_TC_K) && reg[1] == 3 && (reg[0] & 0x80));
+		for (k = 0; k < 7; k++) {
+			memcpy(reg + 0x0C, x[k].b, 3);
+			reg[0x0A] = 0xE7;
+			CHECK(jl_max31856_read(&bus, JL_TC_K, &st, &t, &c) && st == JL_TC_GOOD);
+			NEAR(t, x[k].t, 1e-4); NEAR(c, -25, 0);
+		}
+		reg[0x0F] = 1; CHECK(jl_max31856_read(&bus, JL_TC_K, &st, &t, &c) && st == JL_TC_OPEN);
+		reg[0x0F] = 2; CHECK(jl_max31856_read(&bus, JL_TC_K, &st, &t, &c) && st == JL_TC_VOLTAGE);
+		reg[0x0F] = 0x40; CHECK(jl_max31856_read(&bus, JL_TC_K, &st, &t, &c) && st == JL_TC_RANGE);
+		reg[0] = 0; CHECK(!jl_max31856_read(&bus, JL_TC_K, &st, &t, &c) && st == JL_TC_NO_ANSWER);        /* was reset */
+		dead = true; CHECK(!jl_max31856_start(&bus, JL_TC_K) && !jl_max31856_read(&bus, JL_TC_K, &st, &t, &c)); dead = false;
+	}
+
+	/* 28 V at 1 Mohm and 6.2 kohm, and 10 A out of 90 */
+	k = (int)(28 * 6.2 / 1006.2 / 0.25 * 27500 + 0.5);
+	reg[0x2A] = (uint8_t)k; reg[0x2B] = (uint8_t)(k >> 8); reg[0x2C] = (uint8_t)(-3056); reg[0x2D] = (uint8_t)(-3056 >> 8);
+	CHECK(jl_acs37800_read(&bus, 1006.2f / 6.2f, 90, &v, &a)); NEAR(v, 28, 0.01); NEAR(a, -10, 0.01);
+	dead = true; CHECK(!jl_acs37800_read(&bus, 1, 90, &v, &a)); dead = false;
+
+	/* the answer to a request comes one word later */
+	jl_adc128_request(tx);
+	for (k = 0; k < 8; k++) {
+		int channel = tx[2 * k] >> 3 & 7;
+		CHECK(channel == k);
+		rx[2 * k + 2] = (uint8_t)(k + 1); rx[2 * k + 3] = (uint8_t)(0x10 * k);
+	}
+	CHECK(jl_adc128_result(rx, in));
+	for (k = 0; k < 8; k++) CHECK(in[k] == ((k + 1) << 8 | 0x10 * k));
+	memset(rx, 0xFF, sizeof rx); CHECK(!jl_adc128_result(rx, in));
+
+	/* NTC 10 kohm, beta 3950, 10 kohm to the supply */
+	CHECK(jl_ntc_celsius(0.5f, 1e4f, 1e4f, 3950, &t)); NEAR(t, 25, 1e-3);
+	for (k = -30; k <= 130; k += 10) {
+		double r = 1e4 * exp(3950 * (1 / (k + 273.15) - 1 / 298.15));
+		CHECK(jl_ntc_celsius((float)(r / (r + 1e4)), 1e4f, 1e4f, 3950, &t)); NEAR(t, k, 0.05);
+	}
+	CHECK(!jl_ntc_celsius(0, 1e4f, 1e4f, 3950, &t) && !jl_ntc_celsius(1, 1e4f, 1e4f, 3950, &t) && !jl_ntc_celsius(NAN, 1e4f, 1e4f, 3950, &t));
+	CHECK(!jl_ntc_celsius(0.5f, 0, 1e4f, 3950, &t));
+}
+
 /* ---------------------------------------------------------------- settings */
 static float a_, b_, c_, d_;
 static const jl_param T[] = {
@@ -295,6 +440,8 @@ int main(void)
 	test_sensors();
 	test_rtd();
 	test_param();
+	test_eeprom();
+	test_chips();
 	printf("sense and param: %d checks, %d failures\n", checks, failures);
 	return failures != 0;
 }

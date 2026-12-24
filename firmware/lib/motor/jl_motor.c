@@ -136,6 +136,9 @@ static void enter(jl_motor *m, jl_motor_state state)
 static void reset_control(jl_motor *m)
 {
 	int i;
+	if (m->slow_rpm > 0.0f)
+		m->coast_w = m->omega;       /* it does not stop at once */
+	m->coast_a = 9.0f;                   /* not known */
 	m->xd_i = m->xq_i = m->id_ref = m->iq_ref = m->id_fw = 0.0f;
 	m->va1 = m->vb1 = m->va2 = m->vb2 = 0.0f;
 	m->theta = m->omega = m->open_theta = m->open_omega = m->open_lag = 0.0f;
@@ -533,6 +536,24 @@ static void bridge_off(jl_motor_output *o)
 	o->sample_high = false;
 }
 
+/* Speed of a motor that turns with the bridge off, from the angle of its voltage. The
+ * common part of the three wires does not matter. The average over a turn is exact even
+ * if a rectifier cuts the tops off. */
+JL_FAST static void coast(jl_motor *m, const float v[3])
+{
+	float a = (2.0f * v[0] - v[1] - v[2]) * (1.0f / 3.0f), b = (v[1] - v[2]) * JL_1_SQRT3, w = 0.0f, angle;
+	/* The diodes cut a part of low voltages away, so the angle moves unevenly: average over 3 turns */
+	float t = jl_clamp(3.0f * JL_TWO_PI / (jl_abs(m->coast_w) + 1.0f), 0.004f, 0.05f);
+
+	if (a * a + b * b > 0.25f) {
+		angle = jl_atan2(b, a);
+		w = m->coast_a > 4.0f ? m->coast_w : jl_wrap(angle - m->coast_a) / m->board.dt;
+		m->coast_a = angle;
+	}
+	jl_lp(&m->coast_w, w, m->board.dt / t);
+	m->rpm = jl_abs(m->coast_w) * m->pp_rpm;
+}
+
 static void swap_bc(float v[3]) { float t = v[1]; v[1] = v[2]; v[2] = t; }
 
 JL_FAST void jl_motor_step(jl_motor *m, const jl_motor_sample *in, jl_motor_output *o)
@@ -559,6 +580,8 @@ JL_FAST void jl_motor_step(jl_motor *m, const jl_motor_sample *in, jl_motor_outp
 	if (m->n == 0 && m->state <= JL_MOTOR_OFFSET)
 		m->vbus = s.vbus;
 	jl_lp(&m->vbus, s.vbus, jl_lp_k(dt, 0.0002f));
+	if (m->board.has_phase_v && (m->state <= JL_MOTOR_OFFSET || m->state >= JL_MOTOR_WAIT) && jl_finite(s.v[0] + s.v[1] + s.v[2]))
+		coast(m, s.v);
 
 	if (m->state == JL_MOTOR_OFF || m->state == JL_MOTOR_FAULT) {
 		m->i_peak = m->ibus = m->power = 0.0f;
@@ -762,7 +785,9 @@ JL_FAST void jl_motor_step(jl_motor *m, const jl_motor_sample *in, jl_motor_outp
 	default:
 		return;
 	}
-	m->rpm = m->slow_rpm;
+	/* Before the observer is right, something else knows the speed better */
+	m->rpm = m->state == JL_MOTOR_OPEN ? m->open_omega * m->pp_rpm :
+		(m->state == JL_MOTOR_CATCH ? jl_max(m->slow_rpm, jl_abs(m->coast_w) * m->pp_rpm) : m->slow_rpm);
 
 	modulate(m, va, vb, i, compensate, o);
 	m->va2 = m->va1;

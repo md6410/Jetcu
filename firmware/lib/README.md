@@ -8,8 +8,9 @@ Only `port/` knows a certain microcontroller.
 | `base/` | Small maths: clamp, sine, arc tangent, tables, filters. One header | nothing |
 | `motor/` | Brushless motor control: FOC or six-step (ESC), without position sensor, with motor identification | `base` |
 | `comm/` | Protocols as tables for CAN and serial, ready ones for turbines, frames with check value | `base` |
-| `param/` | Table of settings with limits, and safe storage in two places | `comm` |
-| `sense/` | Vibration of a machine with one shaft, drivers for ICM-42688-P, BMP390 and MAX31865 | `base` |
+| `param/` | Table of settings with limits, safe storage in two places, an EEPROM that nobody waits for | `comm` |
+| `sense/` | Vibration of a machine with one shaft, drivers for ICM-42688-P, BMP390, MAX31865, MAX31856, ACS37800, ADC128S102 and NTC | `base` |
+| `mcu/rt1064/` | The i.MX RT1064 itself: start-up, clocks, pins, time, watchdog, serial, CAN, SPI, I2C | nothing |
 | `motor/port/rt1064/` | Runs up to four motors on an i.MX RT1060 / RT1064 | `motor` |
 
 Build with `-I firmware/lib` and compile the `.c` files of the folders you use.
@@ -32,6 +33,8 @@ sends and receives. A new protocol needs no new code, and a table can also come 
 A `jl_param` table gives each value a name, unit, standard value and limits. It serves storage, communication and the web
 page. Values are stored with a hash of their name, so a new program version keeps the old settings.
 `jl_store_write()` uses two places in turn: a power cut while writing leaves the older record.
+`jl_eeprom` keeps a copy of the EEPROM in RAM and writes one page at a time in the background, so saving never holds up a
+running machine. Every page is read back.
 
 ## Vibration
 
@@ -65,7 +68,14 @@ Six-step can follow up to 80000 / pole pairs RPM at 40 kHz control; above that t
 
 **Six-step:** needs the three phase voltages. An output that only does six-step can do with one current for all three phases (`JL_ADC_ISUM`). Commutation is timed by hardware, start from the back-EMF of the first turn.
 
+**Speed without current:** with the phase voltages, `m.rpm` is also right while the bridge is off and something else turns the
+motor. It needs about 1 V per phase.
+
 ### RT1064
+
+`mcu/rt1064/` brings the processor up without vendor files. Copy it together with `rt1064.ld`; `board/v7/` shows how to use it.
+A crash (fault, unexpected interrupt, `jl_rt_panic()`) calls `jl_rt_crash_hook()`, which has to make the machine safe, then the
+processor restarts and `jl_rt_last_crash()` says what happened. Tried in the simulator Renode, **not on a real processor**.
 
 `jl_rt1064_motor` is a table: which PWM unit, which ADC channels, which trip inputs. See the header.
 

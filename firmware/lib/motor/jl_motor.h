@@ -143,7 +143,9 @@ typedef struct {
 	/* Results: read these */
 	jl_motor_state state;
 	jl_motor_fault fault;
-	float rpm;                      /* filtered */
+	/* Filtered. With phase voltages also while the bridge is off: a turning motor is a
+	 * generator, and its frequency is the speed. 0 below about 0.5 V */
+	float rpm;
 	float id, iq, vd, vq;           /* filtered */
 	float i_peak, ibus, power, vbus;
 	float efficiency;               /* shaft power / input power, from the motor data */
@@ -172,6 +174,7 @@ typedef struct {
 	float flux_mag;                 /* observer: size of the rotor flux */
 	float sum_lp, heat, ground_time;
 	bool clamped, tracking;
+	float coast_a, coast_w;         /* turning without current: angle, speed */
 	float speed_ref, speed_i, slow_time, slow_rpm;
 
 	/* Sequencer */
