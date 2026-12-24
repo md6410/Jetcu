@@ -89,15 +89,20 @@ class Board:
         self.link.settimeout(100)
         atexit.register(self.close)
         pins, adc = tables()
-        loader = os.path.join(os.path.dirname(os.path.abspath(elf)), "loader.elf")      # both are on the board
-        header = subprocess.run(["arm-none-eabi-readelf", "-x", ".boot", loader], capture_output=True, text=True).stdout
+        loader = os.path.join(os.path.dirname(os.path.abspath(elf)), "loader" + os.path.splitext(elf)[1])      # both are on the board
+        header = subprocess.run(["arm-none-eabi-readelf", "-x", ".boot", "-x", "BOOT_TABLE", loader], capture_output=True, text=True).stdout
         line = re.search(r"0x70001000 (\w{8}) (\w{8})", header)
         if line[1] != "d1002041":
             raise SystemExit("the boot table is not where the boot program looks for it")
         vectors = struct.unpack("<I", bytes.fromhex(line[2]))[0]
+        # The flash is erased, that is 0xFF, before the programmer writes the same files as on a real board
+        erased = os.path.join(self.dir.name, "erased")
+        open(erased, "wb").write(b"\xff" * 0x400000)
+        hexfile = os.path.splitext(elf)[0] + ".hex"
+        load = [f"sysbus LoadHEX @{os.path.abspath(hexfile)}"] if elf.endswith(".elf") else [f"sysbus LoadELF @{os.path.abspath(elf)}", f"sysbus LoadELF @{loader}"]
         for c in ("logLevel 3", "emulation SetGlobalQuantum \"0.0001\"", f"include @{here}/v7.cs", "mach create \"v7\"", "using sysbus",
                   f"machine LoadPlatformDescription @{here}/v7.repl", f"gpio1 Pins \"{pins}\"", f"gpio1 Channels \"{adc}\"",
-                  f"sysbus LoadELF @{os.path.abspath(elf)}", f"sysbus LoadELF @{loader}", f"cpu VectorTableOffset {vectors}",
+                  f"sysbus LoadBinary @{erased} 0x70000000", *load, f"cpu VectorTableOffset {vectors}",
                   f"macro reset \"cpu VectorTableOffset {vectors}\"",
                   f"lpuart3 CreateFileBackend @{self.dir.name}/uart3 true", f"lpuart1 CreateFileBackend @{self.dir.name}/uart1 true"):
             answer = self.command(c)
