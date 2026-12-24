@@ -32,7 +32,7 @@ function flush() { const n = ecu.taken(); if (!n) return; const d = Buffer.from(
 let quiet = false;                               /* the ECU does not answer */
 const server = http.createServer((q, r) => {
   if (q.url === '/') { r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Encoding': 'gzip' }); r.end(fs.readFileSync(path.join(dist, 'station.html.gz'))); }
-  else if (q.url === '/api/info') r.end(JSON.stringify({ ssid: 'Jetcu-TEST', locked: !!rules.locked() }));
+  else if (q.url === '/api/info') r.end(JSON.stringify({ ssid: 'Jetcu-TEST', channel: 6, off_min: 0, locked: !!rules.locked(), line: 'serial', damaged: 0, running: false, pages: pages.filter(Boolean).length, version: 'test', date: 'today', part: 'ota_0', seconds: 5, reset: 1, free: 100000, chip_c: 45 }));
   else if (q.url === '/api/wifi') { let s = ''; q.on('data', d => { s += d; }); q.on('end', () => { const { pass } = JSON.parse(s); r.end('ok'); if (pass === 'long enough 1') { rules.init(0); pages.forEach(p => p?.destroy()); } }); }
   else { r.writeHead(404); r.end(); }
 });

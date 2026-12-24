@@ -39,7 +39,33 @@ static bool to_station(void *c, const uint8_t *p, uint32_t n)
 	out_len += n;
 	return true;
 }
+#ifdef CAN_FOR_TESTS                             /* station/test/esp32: messages as Linux writes them, 16 bytes each */
+static uint8_t can[400][16];
+static uint32_t can_n, can_free;             /* can_free: places for the station, as on the board */
+static uint32_t can_room(void *c) { (void)c; return can_free; }
+static bool to_can(void *c, uint32_t id, bool e, const uint8_t *p, uint8_t n)
+{
+	uint8_t *f = can[can_n];
+	int i;
+	(void)c;
+	if (can_n >= sizeof can / sizeof *can || (id == ECU_CAN_TO_STATION && !can_free))
+		return false;
+	if (id == ECU_CAN_TO_STATION)
+		can_free--;
+	memset(f, 0, 16);
+	for (i = 0; i < 4; i++) f[i] = (uint8_t)((id | (e ? 0x80000000u : 0u)) >> 8 * i);
+	f[4] = n;
+	memcpy(f + 8, p, n);
+	can_n++;
+	return true;
+}
+EXPORT(can_output) uint8_t *can_output(void) { return can[0]; }
+EXPORT(can_taken) uint32_t can_taken(void) { uint32_t n = can_n; can_n = 0; return n; }
+EXPORT(can_space) void can_space(uint32_t n) { can_free = n; }
+EXPORT(can_feed) void can_feed(uint32_t id, int extended, uint32_t n) { ecu_can_rx(&app, id, extended != 0, in, (uint8_t)n); }
+#else
 static bool to_can(void *c, uint32_t id, bool e, const uint8_t *p, uint8_t n) { (void)c; (void)id; (void)e; (void)p; (void)n; return true; }
+#endif
 static bool to_serial(void *c, const uint8_t *p, uint32_t n) { (void)c; (void)p; (void)n; return true; }
 static bool er(void *c, uint32_t at, uint8_t *p, uint32_t n) { (void)c; if (at + n > sizeof eeprom) return false; memcpy(p, eeprom + at, n); return true; }
 static bool ew(void *c, uint32_t at, const uint8_t *p, uint32_t n) { (void)c; if (at + n > sizeof eeprom) return false; memcpy(eeprom + at, p, n); return true; }
@@ -55,6 +81,9 @@ EXPORT(boot) void boot(int clean)
 	static ecu_io io;
 	uint32_t i;
 	io.can = to_can; io.serial = to_serial; io.station = to_station; io.store.read = er; io.store.write = ew;
+#ifdef CAN_FOR_TESTS
+	io.can_room = can_room;
+#endif
 	if (clean) {
 		for (i = 0; i < sizeof eeprom; i++) eeprom[i] = 255;
 		ecu_sim_init(&sim);

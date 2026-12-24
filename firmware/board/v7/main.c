@@ -51,6 +51,7 @@ static bool send_can(void *ctx, uint32_t id, bool extended, const uint8_t *data,
 	return jl_rt_can_send(&can, id == ECU_CAN_TO_STATION && extended, &f);
 }
 
+static uint32_t can_room(void *ctx) { (void)ctx; return can.tx_size[1] - (can.tx_in[1] - can.tx_out[1]); }
 static bool send_serial(void *ctx, const uint8_t *d, uint32_t n) { (void)ctx; return jl_rt_uart_send(&serial, d, n); }
 static bool send_station(void *ctx, const uint8_t *d, uint32_t n) { (void)ctx; return jl_rt_uart_send(&esp, d, n); }
 
@@ -254,7 +255,7 @@ int main(void)
 {
 	static float g[64][3];
 	const char *crash;
-	ecu_io io = { 0, send_can, send_serial, send_station, use_settings, motors_board, motors_check, start_lock, { 0, 0, 0 } };
+	ecu_io io = { 0, send_can, can_room, send_serial, send_station, use_settings, motors_board, motors_check, start_lock, { 0, 0, 0 } };
 	uint32_t now, step_at, last_step, imu_at = 0, memory_at = 0;
 
 	jl_rt_pins(board_pins, (int)(sizeof board_pins / sizeof *board_pins));     /* all outputs off */

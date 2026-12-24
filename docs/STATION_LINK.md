@@ -27,7 +27,7 @@ is slow: two pictures per second, and about ten seconds until the page has read 
 | 10 | ACK | what u8, result u8 (0 good, 1 refused, 2 next part), text |
 | 11 | SCOPE | rpm f32, 80 x 3 acceleration i16, g x 2047, 8 kHz |
 | 12 | EVENTS | number of the first u32, {second u32, code i16: fault, -10 - phase, or -1 power on} |
-| 13 | STATE | flags u8 (1 not saved, 2 healthy map stored, 4 own protocol, 8 learning, bits 4-5 motor with an error), error text, speed of the CAN bus kbit/s u16 (0: off) |
+| 13 | STATE | flags u8 (1 not saved, 2 healthy map stored, 4 own protocol, 8 learning, bits 4-5 motor with an error, 64 engine is not off), error text, speed of the CAN bus kbit/s u16 (0: off) |
 | 14 | MONITOR | time ms u32, {bus u8 (1 serial, 2 sent, 4 extended), identifier u32, length u8, data} |
 
 ## Station to ECU
@@ -54,3 +54,23 @@ Types are hexadecimal here. CONTROL is sent five times per second. Without it fo
   does not move the throttle. If the page with control disappears, nobody takes over by itself and the engine goes to idle.
 - With the factory Wi-Fi password only looking and STOP work.
 - Pages from other addresses are refused.
+- Up to four pages. A fifth one is told so.
+- Over CAN the ECU sends whole messages only, values at most twice per second. Long lists wait until three quarters of its queue are free.
+- The station does not restart while the engine runs: no update and no new Wi-Fi settings then. The ECU says in STATE
+  whether the engine is off. If the ECU is silent, a restart is allowed.
+- Nothing may hold up CONTROL. Several messages go out in one piece. A page that takes nothing is left out after 0.3 s and
+  closed after 3 s; the page itself and updates are sent by tasks of their own. A request that stops in the middle
+  is given up after 0.25 s, with the engine off after 1.5 s.
+
+Text messages in the WebSocket: `take` from a page asks for control. `{"control":true,"locked":false}` to a page: whether it has
+control, and whether the factory password is still in use. `{"full":true}`: four pages are open already.
+
+Besides the page (`/`) and the WebSocket (`/ws`):
+
+| Address | What |
+|---|---|
+| `GET /api/info` | Name and channel, version, way to the ECU, open pages, temperature of the chip, time since the start and its reason |
+| `POST /api/wifi` | `{"ssid", "pass", "channel", "off_min"}`, then a restart. Empty `pass`: as before |
+| `POST /api/update` | The file `jetcu_station.bin` as it is, then a restart. Refused with the factory password |
+
+Errors come as status 400, 403, 409 or 503 with one sentence.

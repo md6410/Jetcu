@@ -1,0 +1,7 @@
+# On top of sdkconfig.defaults, for station/test/esp32
+CONFIG_ETH_USE_OPENETH=y
+CONFIG_STATION_EMULATOR=y
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ETH_OPENETH_DMA_RX_BUFFER_NUM=12
+# finds memory that is used after it was given back
+CONFIG_HEAP_POISONING_COMPREHENSIVE=y

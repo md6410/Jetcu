@@ -1,7 +1,8 @@
 #include "bridge.h"
 #include <string.h>
 
-enum { M_STATE = 13, Q_HELLO = 0x81, Q_PARAMS = 0x82, Q_SIGNALS = 0x84, Q_RATE = 0x85, Q_CONTROL = 0x86, Q_GET = 0x89, COMMAND_STOP = 1 };
+enum { M_STATE = 13, Q_HELLO = 0x81, Q_PARAMS = 0x82, Q_SIGNALS = 0x84, Q_RATE = 0x85, Q_CONTROL = 0x86, Q_GET = 0x89, COMMAND_STOP = 1,
+	STATE_RUNNING = 64 };
 
 void bridge_init(bridge *b, bool locked, void (*to_ecu)(void *, const uint8_t *, uint32_t), void *ctx)
 {
@@ -75,8 +76,10 @@ void bridge_from_ecu(bridge *b, const jl_link *l)
 		return;
 	while (i < n && d[i])                    /* flags, text, speed */
 		i++;
-	if (i + 3 == n)
-		b->can_kbit = (uint32_t)d[i + 1] | (uint32_t)d[i + 2] << 8;
+	if (i + 3 != n)
+		return;
+	b->running = (d[0] & STATE_RUNNING) != 0;
+	b->can_kbit = (uint32_t)d[i + 1] | (uint32_t)d[i + 2] << 8;
 }
 
 bool bridge_origin_ok(const char *host, const char *origin)

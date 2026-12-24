@@ -1,6 +1,6 @@
 /* Events, and the station itself. */
 import { FAULTS, PHASES } from './texts.js';
-import { app, cls, h, pick, put, remember, t, text, toast } from './ui.js';
+import { app, cls, h, pick, put, remember, sentence, t, text, toast } from './ui.js';
 
 const clock = s => `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 export function eventsPage(ecu) {
@@ -19,23 +19,65 @@ export function stationPage(ecu, view) {
   const look = h('div.panel', h('h3', t('ظاهر', 'Look')), choose('زبان / Language', 'lang', [['fa', 'فارسی'], ['en', 'English']], app.lang, v => { app.lang = v; remember(); view.rebuild(); }),
     choose(t('رنگ', 'Colours'), 'theme', [['auto', t('مثل دستگاه', 'As the device')], ['light', t('روشن (زیر آفتاب)', 'Light (in the sun)')], ['dark', t('تیره', 'Dark')]], app.theme, v => { app.theme = v; remember(); view.theme(); }),
     choose(t('کیفیت تصویر سه‌بعدی', 'Quality of the 3D picture'), 'quality', [['auto', t('خودکار', 'Automatic')], ['high', t('زیاد', 'High')], ['low', t('کم (گوشی قدیمی)', 'Low (old phones)')]], app.quality, v => { app.quality = v; remember(); view.quality(v); }), speed);
-  const info = h('dl.kv'), wifi = ecu.transport.demo ? h('p.note', t('در این نمایش، برد و وای‌فای وجود ندارد.', 'There is no board and no Wi-Fi in this demo.')) : wifiForm(view);
+  const info = h('dl.kv'), demo = ecu.transport.demo, state = {}, wifi = demo ? h('p.note', t('در این نمایش، برد و وای‌فای وجود ندارد.', 'There is no board and no Wi-Fi in this demo.')) : wifiForm();
+  const ask = () => demo ? null : fetch('/api/info').then(r => r.json()).then(i => { Object.assign(state, i, { known: true }); draw(); });
+  const timer = demo ? 0 : setInterval(() => ask().catch(() => {}), 3000);
+  const line = { serial: t('سریال', 'Serial'), can: t('CAN (سریال قطع است!)', 'CAN (serial line silent!)'), none: t('ECU جواب نمی‌دهد', 'The ECU does not answer') };
+  /* esp_reset_reason(): only what tells the owner something */
+  const reset = { 1: t('روشن‌شدن برق', 'Power on'), 3: t('خود برنامه', 'By the program'), 4: t('خطای برنامه', 'Program error'), 5: t('نگهبان', 'Watchdog'), 6: t('نگهبان', 'Watchdog'), 7: t('نگهبان', 'Watchdog'), 9: t('افت ولتاژ تغذیه', 'Supply voltage too low') };
+  const draw = () => {
+    const list = [['ECU', ecu.name || '–'], [t('تعداد تنظیمات', 'Settings'), String(ecu.paramCount)], [t('بسته‌های خراب', 'Damaged messages'), String(ecu.reader.bad)], [t('تصویر در ثانیه', 'Pictures per second'), view.engine ? view.engine.fps.toFixed(0) : '–']];
+    if (state.known) list.push([t('برنامه‌ی ایستگاه', 'Program of the station'), `${state.version} (${state.date})`], [t('راه ارتباط با ECU', 'Way to the ECU'), line[state.line] || '–'], [t('صفحه‌های باز', 'Open pages'), `${state.pages} / 4`], [t('دمای تراشه‌ی ایستگاه', 'Chip temperature of the station'), state.chip_c === undefined ? '–' : `${state.chip_c} °C`], [t('روشن از', 'Running for'), clock(state.seconds)], [t('علت آخرین شروع', 'Reason of the last start'), reset[state.reset] || t('نامعلوم', 'Unknown') + ` (${state.reset})`]);
+    if (info.children.length !== list.length) put(info, list.map(([k]) => h('div', h('dt', k), h('dd', { dir: 'auto' })))); list.forEach(([, v], i) => text(info.children[i].lastChild, v));
+  };
+  if (!demo) ask().then(() => wifi.fill(state)).catch(() => {});
   return {
-    el: h('div.page.wrap', h('h2', t('ایستگاه', 'Station')), look, h('div.panel', h('h3', t('وای‌فای و رمز', 'Wi-Fi and password')), wifi), h('div.panel', h('h3', t('درباره', 'About')), info)),
-    update() { const list = [['ECU', ecu.name || '–'], [t('تعداد تنظیمات', 'Settings'), String(ecu.paramCount)], [t('بسته‌های خراب', 'Damaged messages'), String(ecu.reader.bad)], [t('تصویر در ثانیه', 'Pictures per second'), view.engine ? view.engine.fps.toFixed(0) : '–']]; if (info.children.length !== list.length) put(info, list.map(([k]) => h('div', h('dt', k), h('dd', { dir: 'ltr' })))); list.forEach(([, v], i) => text(info.children[i].lastChild, v)); },
+    el: h('div.page.wrap', h('h2', t('ایستگاه', 'Station')), look, h('div.panel', h('h3', t('وای‌فای و رمز', 'Wi-Fi and password')), demo ? wifi : wifi.form), !demo && h('div.panel', h('h3', t('به‌روزرسانی ایستگاه', 'Update of the station')), updateForm(state)), h('div.panel', h('h3', t('درباره', 'About')), info)),
+    update: draw,
+    close() { clearInterval(timer); },
   };
 }
 
-function wifiForm(view) {
-  const f = (id, name, o = {}) => h('div.param', h('div.what', h('label', { for: id }, name), o.help && h('small', o.help)), h('div.field', h('input', { id, dir: 'ltr', autocomplete: o.type ? 'new-password' : 'off', type: o.type || 'text', maxlength: '63' })));
-  const note = h('p.note'), form = h('form', f('ssid', t('نام شبکه', 'Network name')), f('pass', t('رمز تازه‌ی وای‌فای', 'New Wi-Fi password'), { type: 'password', help: t('حداقل ۱۰ حرف. تا رمز کارخانه عوض نشود، فرمان‌دادن و تغییر تنظیمات بسته است.', 'At least 10 characters. Commands and settings stay locked until the factory password is changed.') }), f('pass2', t('تکرار رمز', 'Repeat'), { type: 'password' }), h('div.row', h('button.main', { type: 'submit' }, t('ذخیره و شروع دوباره', 'Save and restart'))), note);
+const post = (url, body, progress) => new Promise(ok => {
+  const x = new XMLHttpRequest(); x.open('POST', url); x.upload.onprogress = e => progress?.(e.loaded / e.total);
+  x.onload = () => ok({ good: x.status === 200, text: x.responseText }); x.onerror = () => ok({ good: false, text: t('ارتباط قطع شد', 'the connection was lost') }); x.send(body);
+});
+
+function wifiForm() {
+  const f = (id, name, o = {}) => h('div.param', h('div.what', h('label', { for: id }, name), o.help && h('small', o.help)), h('div.field', h('input', { id, dir: 'ltr', autocomplete: o.type === 'password' ? 'new-password' : 'off', maxlength: '63', type: 'text', ...o, help: null })));
+  const note = h('p.note'), form = h('form', f('ssid', t('نام شبکه', 'Network name')), f('pass', t('رمز تازه‌ی وای‌فای', 'New Wi-Fi password'), { type: 'password', help: t('حداقل ۱۰ حرف. تا رمز کارخانه عوض نشود، فرمان‌دادن و تغییر تنظیمات بسته است. خالی: رمز فعلی می‌ماند.', 'At least 10 characters. Commands and settings stay locked until the factory password is changed. Empty: the present one stays.') }), f('pass2', t('تکرار رمز', 'Repeat'), { type: 'password' }),
+    f('channel', t('کانال وای‌فای', 'Wi-Fi channel'), { type: 'number', min: 1, max: 11, value: 6, help: t('۱ تا ۱۱. اگر رادیوکنترل ۲٫۴ گیگاهرتز کنار برد است، کانالی دور از آن بگذارید.', '1 to 11. With a 2.4 GHz remote control close to the board, choose one away from it.') }),
+    f('off_min', t('خاموشی خودکار وای‌فای (دقیقه)', 'Wi-Fi off by itself (minutes)'), { type: 'number', min: 0, max: 60, value: 0, help: t('اگر این مدت هیچ صفحه‌ای باز نباشد، وای‌فای تا روشن‌شدن بعدی خاموش می‌ماند. ۰: همیشه روشن.', 'After this time without an open page, Wi-Fi stays off until the next power-on. 0: always on.') }),
+    h('div.row', h('button.main', { type: 'submit' }, t('ذخیره و شروع دوباره', 'Save and restart'))), note);
+  const g = id => form.querySelector('#' + id); let locked = true;
   form.addEventListener('submit', async e => {
-    e.preventDefault(); const g = id => form.querySelector('#' + id).value;
-    if (g('pass') !== g('pass2')) { toast(t('دو رمز یکی نیستند', 'The passwords differ'), 1); return; }
-    if (g('pass').length < 10) { toast(t('رمز کوتاه است', 'The password is too short'), 1); return; }
-    const r = await fetch('/api/wifi', { method: 'POST', body: JSON.stringify({ ssid: g('ssid'), pass: g('pass') }) }).catch(() => null), s = r ? await r.text() : '';
-    text(note, r?.ok ? t('ذخیره شد. ایستگاه دوباره روشن می‌شود؛ با رمز تازه وصل شوید.', 'Saved. The station restarts; connect with the new password.') : t('ذخیره نشد: ', 'Not saved: ') + s);
+    e.preventDefault(); const pass = g('pass').value;
+    if (pass !== g('pass2').value) { toast(t('دو رمز یکی نیستند', 'The passwords differ'), 1); return; }
+    if (pass.length < 10 && (locked || pass)) { toast(t('رمز کوتاه است', 'The password is too short'), 1); return; }
+    const r = await post('/api/wifi', JSON.stringify({ ssid: g('ssid').value, pass, channel: +g('channel').value, off_min: +g('off_min').value }));
+    text(note, r.good ? t('ذخیره شد. ایستگاه دوباره روشن می‌شود؛ با نام و رمز تازه وصل شوید.', 'Saved. The station restarts; connect with the new name and password.') : t('ذخیره نشد: ', 'Not saved: ') + sentence(r.text));
   });
-  fetch('/api/info').then(r => r.json()).then(i => { form.querySelector('#ssid').value = i.ssid; cls(form, 'locked', i.locked); }).catch(() => {});
+  return { form, fill(i) { locked = i.locked; g('ssid').value = i.ssid; g('channel').value = i.channel ?? 6; g('off_min').value = i.off_min ?? 0; cls(form, 'locked', i.locked); } };
+}
+
+/* The new program goes to the free half of the flash; if it does not start, the station takes the old one again. */
+function updateForm(state) {
+  const file = h('input', { id: 'program', type: 'file', accept: '.bin' }), go = h('button.main', { type: 'submit' }, t('فرستادن', 'Send')), bar = h('progress', { max: 1, value: 0, hidden: true }), note = h('p.note', t('فایل jetcu_station.bin. فقط با موتور خاموش. اگر برنامه‌ی تازه درست کار نکند، برنامه‌ی قبلی برمی‌گردد.', 'The file jetcu_station.bin. Only with the engine off. If the new program does not work, the old one comes back.'));
+  const form = h('form', h('div.param', h('div.what', h('label', { for: 'program' }, t('برنامه‌ی تازه', 'New program'))), h('div.field', file)), h('div.row', go, bar), note);
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); if (!file.files[0]) { toast(t('اول فایل را انتخاب کنید', 'Choose the file first'), 1); return; }
+    go.disabled = true; bar.hidden = false;
+    const r = await post('/api/update', file.files[0], v => { bar.value = v; });
+    bar.hidden = true; go.disabled = false;
+    if (!r.good) { text(note, t('انجام نشد: ', 'Not done: ') + sentence(r.text)); return; }
+    text(note, t('رسید. ایستگاه با برنامه‌ی تازه روشن می‌شود…', 'Received. The station starts with the new program…')); go.disabled = true;
+    const old = state.part, limit = Date.now() + 60000; let gone = false;
+    const end = s => { clearInterval(wait); go.disabled = false; text(note, s); };
+    const wait = setInterval(async () => {
+      const i = await fetch('/api/info', { signal: AbortSignal.timeout(1500) }).then(x => x.json()).catch(() => null);
+      if (!i) gone = true; else if (i.part !== old) { clearInterval(wait); location.reload(); return; } else if (gone) { end(t('برنامه‌ی تازه روشن نشد؛ برنامه‌ی قبلی برگشت.', 'The new program did not start; the old one is back.')); return; }
+      if (Date.now() > limit) end(t('ایستگاه هنوز پیدا نشد. دوباره به وای‌فای آن وصل شوید.', 'The station is not back yet. Connect to its Wi-Fi again.'));
+    }, 2000);
+  });
   return form;
 }

@@ -257,6 +257,22 @@ export const BLOCKS = [
 
 /* Sentences that the ECU sends in English */
 export const SENTENCES = {
+  'the network name needs 1 to 32 characters': 'نام شبکه باید ۱ تا ۳۲ حرف باشد',
+  'the password needs 10 to 63 characters': 'رمز باید ۱۰ تا ۶۳ حرف باشد',
+  'only plain letters, digits and signs in the password': 'در رمز فقط حروف انگلیسی، رقم و نشانه‌های ساده',
+  'this is the factory password': 'این همان رمز کارخانه است',
+  'channel 1 to 11, minutes 0 to 60': 'کانال ۱ تا ۱۱ و دقیقه ۰ تا ۶۰',
+  'the memory does not answer': 'حافظه جواب نمی‌دهد',
+  'not understood': 'ایستگاه درخواست را نفهمید',
+  'refused': 'ایستگاه قبول نکرد',
+  'busy, try again': 'ایستگاه مشغول است، دوباره امتحان کنید',
+  'the engine is running': 'موتور روشن است',
+  'an update is running': 'یک به‌روزرسانی در حال انجام است',
+  'this is not a program for the station': 'این فایل، برنامه‌ی ایستگاه نیست',
+  'the file is too large': 'فایل بزرگ‌تر از اندازه است',
+  'the file did not arrive completely': 'فایل کامل نرسید',
+  'the file is damaged': 'فایل خراب است',
+  'no memory': 'حافظه‌ی آزاد کافی نیست',
   'a value is missing or not positive': 'یک مقدار خالی یا صفر است',
   'start refused: the settings contain an error': 'استارت رد شد: تنظیمات خطا دارد',
   'start refused: turn the throttle to zero first': 'استارت رد شد: اول ولوم را روی صفر بگذارید',

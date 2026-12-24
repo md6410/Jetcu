@@ -20,6 +20,7 @@ typedef struct {
 	void (*to_ecu)(void *ctx, const uint8_t *data, uint32_t len);
 	void *ctx;
 	uint32_t can_kbit;                       /* 0: unknown or off, then the station stays off the bus */
+	bool running;                            /* the engine is not off, so the station must not restart */
 } bridge;
 
 void bridge_init(bridge *b, bool locked, void (*to_ecu)(void *, const uint8_t *, uint32_t), void *ctx);
@@ -28,7 +29,7 @@ void bridge_close(bridge *b, int client);
 void bridge_data(bridge *b, int client, const uint8_t *data, uint32_t len);
 bool bridge_take(bridge *b, int client);         /* the page asks for control */
 
-/* A message of the ECU. Remembers the speed of its CAN bus. */
+/* A message of the ECU. Remembers the speed of its CAN bus and whether the engine runs. */
 void bridge_from_ecu(bridge *b, const jl_link *l);
 
 /* A foreign web page must not talk to the station through the user's browser. */

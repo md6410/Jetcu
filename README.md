@@ -31,7 +31,7 @@ should also run simpler engines, with the parts they do not have switched off.
 | `firmware/app/` | [ECU program](firmware/app/README.md) without hardware access, and a simulated engine |
 | `firmware/board/v7/` | [Program for board V7](firmware/board/v7/README.md): pins, power, motors, sensors. Builds the file for the RT1064 |
 | `station/` | [Web station](station/README.md) for the ESP32-S3 |
-| `tests/` | `run_host_tests.sh`, `run_station_tests.sh`, `run_target_tests.sh`, and `run_board_tests.sh`: the finished program on a simulated board |
+| `tests/` | `run_host_tests.sh`, `run_station_tests.sh`, `run_target_tests.sh`, `run_board_tests.sh`: the finished program on a simulated board, and `run_esp32_tests.sh`: the station program in an emulator |
 | `hardware/JetcuV6.1/` | Altium project: schematics and PCB |
 | `hardware/netlist/` | Parts and nets as text, made by `tools/altium_extract.py`, readable without Altium |
 | `docs/REVIEW.md` | Review of the firmware and hardware, by severity |

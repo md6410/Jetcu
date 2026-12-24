@@ -65,7 +65,14 @@ int main(void)
 			uint8_t f[64]; uint32_t m, n = jl_link_build(f, t[i].type, 0, t[i].d, t[i].n);
 			static jl_link l;
 			for (m = 0; m < n; m++) if (jl_link_byte(&l, f[m])) bridge_from_ecu(&b, &l);
-			CHECK(b.can_kbit == t[i].kbit);
+			CHECK(b.can_kbit == t[i].kbit && !b.running);
+		}
+		for (i = 0; i < 3; i++) {                /* and whether the engine runs, see restart_allowed() */
+			static const uint8_t flags[3] = { 64 | 15, 191, 64 };
+			uint8_t d[4] = { flags[i], 0, 0xF4, 1 }, f[64]; uint32_t m, n = jl_link_build(f, 13, 0, d, 4);
+			static jl_link l;
+			for (m = 0; m < n; m++) if (jl_link_byte(&l, f[m])) bridge_from_ecu(&b, &l);
+			CHECK(b.running == (i != 1) && b.can_kbit == 500);
 		}
 	}
 

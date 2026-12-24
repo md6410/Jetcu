@@ -196,7 +196,8 @@ export class Ecu extends EventTarget {
     }
   }
   telemetry(d) {
-    if (Object.keys(this.signals).length < this.signalCount) return;
+    /* another page may have asked for values before this one knows what they are */
+    if (!this.signalCount || Object.keys(this.signals).length < this.signalCount) return;
     this.time = d.u32();
     const lo = d.u32(), hi = d.u32();
     this.faults = new Set();

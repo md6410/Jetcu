@@ -39,9 +39,24 @@ assert.ok(ecu.series('RPM', 60).length > 500); assert.ok([...ecu.events.values()
 ecu.log = []; run(1); assert.ok(ecu.csv().split('\n').length > 5);
 for (const f of Object.keys(FAULTS)) assert.ok(FAULTS[f].length === 5);
 
+/* a page that is opened while the ECU already sends values for another one */
+{
+  const late = new Ecu(); let sent = [], values = 0; const t = { open: () => t.onstate(true), send: b => sent.push(b), control: true };
+  late.addEventListener('data', () => values++); late.attach(t); clearInterval(late.beat);
+  const n = ecu.signals.length, u = (v, k) => Array.from({ length: k }, (_, i) => v >>> 8 * i & 255), tele = frame(5, new Array(12 + 4 * n).fill(0));
+  t.onbytes(tele); t.onbytes(frame(1, [1, ...u(0, 2), ...u(n, 2), 88, 0])); t.onbytes(tele);
+  for (let i = 0; i < n; i++) t.onbytes(frame(4, [...u(i, 2), 0, 65 + i % 26, 48 + i % 10, 65 + (i / 26 | 0), 0, 0]));
+  t.onbytes(tele); t.onbytes(tele); assert.equal(values, 2); assert.equal(late.histN, 2);
+}
+
 /* every sentence of the firmware has a translation */
 const src = ['firmware/core/jetcu_profile.c', 'firmware/lib/motor/jl_motor.c', 'firmware/lib/comm/jl_proto.c', 'firmware/app/ecu_app.c', 'firmware/app/ecu_tune.c', 'firmware/app/ecu_link.c'].map(f => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8')).join('\n');
 for (const m of src.matchAll(/(?:return|error =|ecu_text\(a, \d,|finish\(a, ECU_TS_\w+,|text = )\s*"([^"]{3,})"/g)) assert.ok(SENTENCES[m[1]] || ['no profile', 'unknown'].includes(m[1]), 'no translation: ' + m[1]);
+
+/* and those of the ESP32 */
+const esp = ['bridge.c', 'web.c', 'update.c'].map(f => fs.readFileSync(new URL('../esp32/main/' + f, import.meta.url), 'utf8')).join('\n');
+const said = [...esp.matchAll(/(?:return|error = (?:[^;"]*\? )?|sendstr\(r,|HTTPD_403_FORBIDDEN,|\?|:)\s*"([a-z][^"\\%]{6,})"/g)].map(m => m[1]).filter(s => / /.test(s) || s === 'refused');
+assert.ok(said.length > 12); for (const s of said) assert.ok(SENTENCES[s], 'no translation: ' + s);
 
 /* damaged bytes */
 let n = 0; const r = new Reader(() => n++), good = frame(5, [1, 2, 3]);

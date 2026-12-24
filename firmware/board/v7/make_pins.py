@@ -25,8 +25,8 @@ FUNCTIONS.update({"FLEXPWM4_PWMA00": (1, 0x494, 0), "FLEXPWM4_PWMB00": (1, 0, 0)
 
 # Outputs at power-up. The chip selects are GPIOs, because each chip has its own clock and mode
 OUTPUTS = {"FUEL_VALVE": 0, "IGNITION": 0, "MAIN_SW_EN": 0, "GATE_12V_EN": 0, "PRECHARGE": 0, "RPM_OUT": 0, "LED": 0, "ESP_EN": 0,
-           "ESP_BOOT": 1, "CAN_STB": 1, "ADC_CS": 1, "TC_CS": 1, "RTD_CS": 1, "SPI2_CS": 1, "ICM_CS": 1}
-PULLS = {"ESP_TX": "JL_PIN_IN_UP", "DBG_RX": "JL_PIN_IN_UP", "CAN_RX": "JL_PIN_IN_UP", "SPI2_MISO": "JL_PIN_IN_DOWN",
+           "CAN_STB": 1, "ADC_CS": 1, "TC_CS": 1, "RTD_CS": 1, "SPI2_CS": 1, "ICM_CS": 1}
+PULLS = {"ESP_TX": "JL_PIN_IN_UP", "ESP_BOOT": "JL_PIN_IN_UP", "DBG_RX": "JL_PIN_IN_UP", "CAN_RX": "JL_PIN_IN_UP", "SPI2_MISO": "JL_PIN_IN_DOWN",
          "ICM_MISO": "JL_PIN_IN_DOWN"}
 
 

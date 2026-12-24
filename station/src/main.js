@@ -48,7 +48,7 @@ export function run(transport, Engine3D) {
     if (n === name) return;
     page?.close?.(); page = null; name = n;
     for (const a of nav.children) { const on = a.dataset.k === n; if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
-    if (!ready() && n !== 'engine' && n !== 'station') put(main, h('div.page.wrap', h('p.lead', ecu.linked ? t('در حال خواندن تنظیمات از ECU…', 'Reading the settings from the ECU…') : t('منتظر ارتباط با ECU…', 'Waiting for the ECU…')), h('progress', { id: 'loading', max: 1, value: 0 })));
+    if (!ready() && n !== 'engine' && n !== 'station') put(main, h('div.page.wrap', h('p.lead', ecu.linked ? t('در حال خواندن تنظیمات از ECU…', 'Reading the settings from the ECU…') : transport.full ? t('چهار صفحه‌ی دیگر باز است. یکی را ببندید.', 'Four other pages are open. Close one of them.') : t('منتظر ارتباط با ECU…', 'Waiting for the ECU…')), h('progress', { id: 'loading', max: 1, value: 0 })));
     else { page = PAGES[n](ecu, view); put(main, page.el); if (n === 'engine') view.engine?.resize(); }
     scrollTo(0, 0); dirty = true;
   }
@@ -60,6 +60,8 @@ export function run(transport, Engine3D) {
   ecu.addEventListener('text', e => toast(sentence(e.detail.text), e.detail.level));
   ecu.addEventListener('ack', e => { const a = e.detail; if (a.result === 1) toast(sentence(a.text), 1); else if (a.what === 0x87) toast(t('در حافظه‌ی ECU ذخیره شد', 'Saved in the ECU')); else if (a.what === 5) toast(t('نتیجه اعمال شد؛ یادتان باشد ذخیره کنید', 'Applied; remember to save')); });
   ecu.addEventListener('value', e => { const { p, result } = e.detail; dirty = true; if (p && result) toast(describe(p.key)[0] + ': ' + (result === 3 ? t('هنگام کار موتور عوض نمی‌شود', 'cannot change while running') : t(`بیرون از محدوده است؛ ${show(p)} ماند`, `is out of range; still ${show(p)}`)), 1); });
+  let wasFull = false;
+  ecu.addEventListener('control', () => { if (transport.full && !wasFull) toast(t('چهار صفحه‌ی دیگر باز است. یکی را ببندید.', 'Four other pages are open. Close one of them.'), 1); wasFull = !!transport.full; });
   ecu.addEventListener('refused', () => { dirty = true; toast(transport.locked ? t('اول رمز وای‌فای را در صفحه‌ی «ایستگاه» عوض کنید', 'First change the Wi-Fi password on the "Station" page') : t('فرمان دست صفحه‌ی دیگری است؛ در صفحه‌ی «موتور» آن را بگیرید', 'Another page has control; take it on the "Engine" page'), 1); });
   let told = new Set();
   ecu.addEventListener('data', () => { for (const f of ecu.faults) if (!told.has(f) && FAULTS[f] && f !== 44) toast(pick([FAULTS[f][0], FAULTS[f][2]]), f < 40 ? 2 : 1); told = ecu.faults; });
@@ -71,7 +73,7 @@ export function run(transport, Engine3D) {
     if (dirty && now - drawn > 90) {
       dirty = false; drawn = now; check();
       const s = ecu.s, bad = FAULTS[s.FAULT];
-      text(link, ecu.online ? (transport.demo ? t('موتور شبیه‌سازی‌شده', 'Simulated engine') : t('وصل', 'Connected')) : t('قطع', 'No link')); link.className = 'link ' + (ecu.online ? 'on' : 'off');
+      text(link, ecu.online ? (transport.demo ? t('موتور شبیه‌سازی‌شده', 'Simulated engine') : t('وصل', 'Connected')) : transport.full ? t('پر است', 'Full') : t('قطع', 'No link')); link.className = 'link ' + (ecu.online ? 'on' : 'off');
       text(phase, ecu.online ? bad ? '✕ ' + pick([bad[0], bad[2]]) : pick(PHASES[s.PHASE | 0]) : '–'); cls(phase, 'critical', bad); cls(phase, 'live', s.PHASE > 0 && !bad);
       bar.hidden = !ecu.state.unsaved || !ecu.online; save.disabled = ecu.running;
       const e = errorText(ecu); text(saveText, e ? t('هنوز فعال نیست: ', 'Not active yet: ') + e : ecu.running ? t('تغییرات بعد از خاموشی ذخیره می‌شود', 'Changes can be saved after the engine is off') : pick(UI.unsaved));
@@ -83,6 +85,6 @@ export function run(transport, Engine3D) {
   addEventListener('hashchange', () => open(location.hash.slice(1)));
   addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) halt(); });
   addEventListener('beforeunload', e => { if (ecu.running && !transport.demo) e.preventDefault(); });
-  shell(); three(); open(location.hash.slice(1)); ecu.attach(transport); requestAnimationFrame(loop);
+  shell(); three(); ecu.transport = transport; open(location.hash.slice(1)); ecu.attach(transport); requestAnimationFrame(loop);
   return { ecu, view };
 }

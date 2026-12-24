@@ -190,6 +190,7 @@ The converter then supplies the board alone:
 
 - Module ESP32-S3-WROOM-1 (N16R2, rated to 85 °C) with its own CAN transceiver on the ECU's CAN bus, and a serial line to the RT1064.
 - It uses the same CAN messages as any other controller, so it can also be connected to a factory ECU.
+- Its program can be updated over Wi-Fi while the engine is off. A program that does not start is replaced by the one before.
 - The engine never depends on it. If the ESP32 stops, the RT1064 continues or shuts down by its own rules.
 - The present firmware contains a CANaerospace-style register and message table. Whether it matches the factory ECU is not confirmed.
   Its bit rate, 50 kbit/s in the code, also needs to be checked.

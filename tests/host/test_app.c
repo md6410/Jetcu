@@ -27,6 +27,7 @@ static bool ew(void *c, uint32_t at, const uint8_t *p, uint32_t n) { (void)c; me
 static jl_link link;
 static int monitored, params_seen, signals_seen, telemetry, acks, last_ack, last_result, maps, scopes, tunes, texts, blob_total;
 static char last_text[200], pending[200];
+static int state_flags;
 static uint8_t blob[4096];
 static uint32_t set_hash;
 static int can_frames; static uint32_t can_id[4096]; static uint8_t can_data[4096][8];
@@ -49,16 +50,32 @@ static bool to_station(void *c, const uint8_t *p, uint32_t n)
 			case 10: acks++; last_ack = q[0]; last_result = q[1]; break;
 			case 14: monitored++; CHECK(jl_link_len(&link) > 10); break;
 			case 11: scopes++; CHECK(jl_link_len(&link) == 484); break;
-			case 13: snprintf(pending, sizeof pending, "%s", (const char *)q + 1); break;
+			case 13: state_flags = q[0]; snprintf(pending, sizeof pending, "%s", (const char *)q + 1); break;
 			default: break;
 			}
 		}
 	return true;
 }
+/* The bus as on the board: 128 messages wait, and it takes few per step because it is slow. 0: endless */
+static struct { uint8_t n, d[8]; } wait_can[128];
+static uint32_t wait_in, wait_out;
+static float bus_rate, bus_room;
+static uint32_t can_room(void *c) { (void)c; return bus_rate > 0 ? 128u - (wait_in - wait_out) : 128u; }
+static void bus_step(void)
+{
+	bus_room += bus_rate;
+	for (; bus_room >= 1; bus_room -= 1)
+		if (wait_out != wait_in) { to_station(0, wait_can[wait_out % 128].d, wait_can[wait_out % 128].n); wait_out++; }
+}
 static bool to_can(void *c, uint32_t id, bool e, const uint8_t *p, uint8_t n)
 {
 	(void)c;
 	CHECK(n <= 8);
+	if (e && id == ECU_CAN_TO_STATION && bus_rate > 0) {
+		if (wait_in - wait_out >= 128u) return false;
+		wait_can[wait_in % 128].n = n; memcpy(wait_can[wait_in++ % 128].d, p, n);
+		return true;
+	}
 	if (e && id == ECU_CAN_TO_STATION) { to_station(0, p, n); return true; }
 	if (can_frames < 4096) { can_id[can_frames] = id; memcpy(can_data[can_frames++], p, n); }
 	return true;
@@ -105,6 +122,7 @@ static void run(double seconds)
 		now += 10;
 		if (connected && now % 200 == 0) control(0);
 		ecu_step(&a, &m, now, &d);
+		if (bus_rate > 0) bus_step();
 		CHECK(!d.fuel_valve || (a.engine.trip == JC_FAULT_NONE && a.engine.mode != JC_COOL) );
 		CHECK(!(d.fuel_valve && d.motor_rpm[1] > 0 && a.engine.mode == JC_OFF));
 	}
@@ -120,7 +138,7 @@ static ecu_io io;
 static void power_on(void)
 {
 	memset(&link, 0, sizeof link); memset(&d, 0, sizeof d);
-	io.station = to_station; io.can = to_can; io.serial = to_serial; io.store.read = er; io.store.write = ew;
+	io.station = to_station; io.can = to_can; io.can_room = can_room; io.serial = to_serial; io.store.read = er; io.store.write = ew;
 	now += 5000;
 	a.now_ms = now;
 	ecu_init(&a, &io);
@@ -138,7 +156,9 @@ static void fresh(void)
 }
 static void start(void)
 {
+	CHECK(!(state_flags & 64));
 	run(0.1); control(JC_CMD_START);
+	run(0.1); CHECK(state_flags & 64);       /* the ESP32 must not restart now */
 	CHECK(until(JC_RUN, 60)); run(4);
 }
 
@@ -439,7 +459,16 @@ static void test_others(void)
 	fresh(); over_can = true; telemetry = params_seen = 0; run(1);
 	{ uint8_t q[4] = { 0, 0, 0xFF, 0x7F }; tell(0x82, q, 4); run(0.6); telemetry = 0; run(5); CHECK(params_seen == ecu_param_count()); }
 	NEAR(telemetry, 10, 1);                  /* two per second */
-	start(); control(JC_CMD_STOP); run(0.1); CHECK(a.engine.mode == JC_COOL); over_can = false;
+	start(); control(JC_CMD_STOP); run(0.1); CHECK(a.engine.mode == JC_COOL);
+	/* a bus of 50 kbit/s: 350 messages per second, 100 of them for the aircraft. Only whole messages, values while the settings are read */
+	fresh(); bus_rate = 2.5f; run(1);
+	{
+		uint8_t q[4] = { 0, 0, 0xFF, 0x7F }, x[9] = { 0 }; uint32_t hurt = link.bad;
+		tell(0x82, q, 4); run(1); telemetry = params_seen = 0; tell(0x82, q, 4);
+		run(4); CHECK(telemetry >= 6); acks = 0; x[0] = 200; tell(0x88, x, 9); run(0.6); CHECK(acks == 1 && last_ack == 200);
+		run(20); CHECK(params_seen >= ecu_param_count()); CHECK(link.bad == hurt);
+	}
+	bus_rate = 0; over_can = false;
 
 	/* thin air: corrected by the pressure sensor */
 	fresh(); s.air_pa = 70000; s.air_c = -5; start(); old = m.egt.value; CHECK(old < 760);

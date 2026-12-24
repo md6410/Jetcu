@@ -87,6 +87,7 @@ typedef struct {
 	void *ctx;
 	/* If the station uses the CAN bus, whole messages of up to 66 frames come at once. */
 	bool (*can)(void *ctx, uint32_t id, bool extended, const uint8_t *data, uint8_t len);
+	uint32_t (*can_room)(void *ctx);         /* free places for them, of at least 128. 0: always enough */
 	bool (*serial)(void *ctx, const uint8_t *data, uint32_t len);     /* false: no room now */
 	bool (*station)(void *ctx, const uint8_t *data, uint32_t len);
 	void (*settings)(void *ctx, const ecu_settings *s);               /* new settings are active */
@@ -175,7 +176,7 @@ typedef struct {
 	uint8_t seq;
 	uint32_t telemetry_ms, telemetry_due, param_at, param_end, signal_at, signal_end, event_at, map_at, blob_out;
 	uint32_t blob_out_len;
-	bool send_hello, send_tune, send_state;
+	bool send_hello, send_tune, send_state, told_running;
 	bool by_can;                             /* the station's last message came over CAN */
 	int scope_left, scope_n;
 	int16_t scope[3 * 80];

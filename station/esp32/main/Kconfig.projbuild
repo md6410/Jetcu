@@ -1,0 +1,9 @@
+menu "Jetcu station"
+    config STATION_EMULATOR
+        bool "Build for Espressif's emulator instead of the board"
+        default n
+        depends on ETH_USE_OPENETH
+        help
+            For the tests only (station/test/esp32): the wired network of the emulator takes the
+            place of Wi-Fi, and the console is on the first serial port.
+endmenu

@@ -48,6 +48,10 @@ async function visit(browser, size, name, lang, run) {
       await p.evaluate(() => { station.ecu.command(2); }); await skip(34); await p.evaluate(() => { station.ecu.throttle = 0.5; station.ecu.transport.change(0, 14); }); await skip(14); await p.waitForTimeout(700); await shot('0');
       for (const n of ['charts', 'settings', 'tuning', 'vibration']) { await open(n); await shot('1_' + n); }
     }),
+    /* a page that is loaded again where it was */
+    visit(b, { width: 900, height: 700 }, 'again', 'fa', async ({ p }) => {
+      for (const n of ['charts', 'vibration', 'tuning', 'settings', 'protocols', 'events', 'station']) { await p.evaluate(n => { location.hash = n; }, n); await p.reload(); await p.waitForFunction(() => window.station?.ecu.online && station.ecu.signals.length > 40 && document.querySelector('main h2'), null, { timeout: 15000 }); }
+    }),
   ]);
   await b.close();
   const errors = all.flat(); for (const e of errors) console.log(e);
