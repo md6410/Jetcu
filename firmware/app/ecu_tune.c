@@ -27,6 +27,12 @@ static void finish(ecu_app *a, ecu_tune_state state, const char *text)
 	ecu_text(a, state == ECU_TS_FAILED ? 1 : 0, text);
 }
 
+void ecu_tune_halt(ecu_app *a)
+{
+	if (a->tune.kind == ECU_TUNE_MOTOR && a->tune.state == ECU_TS_BUSY)
+		finish(a, ECU_TS_FAILED, "stopped");
+}
+
 void ecu_tune_start(ecu_app *a, ecu_tune_kind kind, int which)
 {
 	static const ecu_tune empty;

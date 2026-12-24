@@ -108,6 +108,12 @@ float jl_rt1064_short_amps(int motor);
  * set the outputs. With s = 0 it has to leave at once: every output masked, the unit as it was. */
 void jl_rt1064_idle(int motor, bool (*step)(const jl_motor_sample *s));   /* after jl_rt1064_start(). 0: nobody */
 
+/* For the first look at a new board with an oscilloscope: all three legs of a motor that is off switch,
+ * half of the time high and half low. No voltage between the wires, so a motor may be connected, but
+ * must not turn. Ends by itself with a trip or a command to the motor, then it has to be switched on again. */
+void jl_rt1064_gates(int motor, bool on);
+bool jl_rt1064_gates_on(int motor);
+
 /* Last value of the JL_ADC_AUX slot of a motor, in counts. */
 uint16_t jl_rt1064_aux(int motor);
 

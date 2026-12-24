@@ -271,3 +271,5 @@ void jl_buck_rt1064_use(const jl_buck_rt1064 *h, jl_buck *b)
 }
 
 uint32_t jl_buck_rt1064_count(void) { return steps; }
+
+uint8_t jl_buck_rt1064_faults(void) { return hw ? (uint8_t)(JL_RT_PWM(hw->pwm)->FSTS >> 8 & 15u) : 0; }

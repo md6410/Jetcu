@@ -18,6 +18,8 @@ static int identify;                         /* 1 + motor */
 static ecu_ident ident_state;
 static uint32_t seen;                        /* control steps of the starter at the last look */
 static bool alive;
+static int gates;                            /* 1 + motor whose gates are tested */
+static uint8_t trip_age[7];                  /* 10 ms steps since a trip input was active */
 static jl_rectifier rectifier;               /* the bridge of the starter while the engine turns it */
 
 /* ------------------------------------------------------------------ table */
@@ -211,7 +213,8 @@ void motors_step(const ecu_drive *d, const ecu_measure *o, bool power_on, float 
 {
 	uint32_t s, now = jl_rt1064_count(STARTER);
 	int m, measure = power_on ? d->identify : 0;
-	bool passing, starter = measure == STARTER + 1 || (power_on && d->motor_rpm[STARTER] > 0.0f);
+	int test = power_on && !measure ? d->gates : 0;
+	bool passing, starter = measure == STARTER + 1 || (power_on && (d->pass || d->motor_rpm[STARTER] > 0.0f));
 
 	apply();
 	alive = started && now != seen;
@@ -247,9 +250,54 @@ void motors_step(const ecu_drive *d, const ecu_measure *o, bool power_on, float 
 			fault_s[m] = 0.0f;
 		}
 	}
+	if (test != gates) {                             /* once: after a trip it stays off */
+		jl_rt1064_gates(gates - 1, false);
+		jl_rt1064_gates(test - 1, true);
+		gates = test;
+	}
 	jl_rectifier_enable(&rectifier, power_on && !starter && !passing && use.rectifier > 0.5f && use.engine.has_generator);
 	jl_rt_unlock(s);
 	jl_lp(&rpm, motor[STARTER].rpm / use.rpm_pulses, jl_lp_k(dt, 0.001f * use.rpm_filter_ms));
+}
+
+/* In front of a text that never changes: the name of the motor */
+const char *motors_text(int m)
+{
+	static const char *const name[ECU_MOTORS] = { "starter off: ", "pump off: ", "separator off: " };
+	static char text[ECU_MOTORS][40];
+	const char *part[2];
+	unsigned k, n = 0;
+
+	if (!started)
+		return 0;
+	if (motor[m].state == JL_MOTOR_FAULT)
+		part[1] = jl_motor_fault_name(motor[m].fault);
+	else if (gates == m + 1 && !jl_rt1064_gates_on(m))
+		part[1] = jl_motor_fault_name(JL_MF_HARDWARE);
+	else
+		return 0;
+	part[0] = name[m];
+	for (k = 0; k < 2; k++)
+		while (*part[k] && n < sizeof text[m] - 1u)
+			text[m][n++] = *part[k]++;
+	text[m][n] = 0;
+	return text[m];
+}
+
+/* What the seven comparator lines say, held for a second so that a person can see it */
+static uint8_t trips(void)
+{
+	unsigned c = converter_trips(), now, all = 0, k;
+
+	now = (jl_rt1064_faults(STARTER) & 1u) | (jl_rt1064_faults(PUMP) & 1u) << 1 | (jl_rt1064_faults(SEPARATOR) & 1u) << 2 | c << 3;
+	for (k = 0; k < 7; k++) {
+		if (now >> k & 1u)
+			trip_age[k] = 101;
+		else if (trip_age[k])
+			trip_age[k]--;
+		all |= trip_age[k] ? 1u << k : 0u;
+	}
+	return (uint8_t)all;
 }
 
 float motors_v28(bool *valid)
@@ -278,6 +326,7 @@ void motors_measure(ecu_measure *o)
 	o->rpm.value = rpm;
 	o->rpm.valid = o->generator_v.valid = alive;
 	o->ident = ident_state;
+	o->trips = started ? trips() : 0;
 	if (identify && ident_state == ECU_IDENT_DONE) {
 		const jl_motor_config *c = &motor[identify - 1].cfg;
 		o->ident_r = c->r; o->ident_ld = c->ld; o->ident_lq = c->lq; o->ident_flux = c->flux; o->ident_j = c->j;

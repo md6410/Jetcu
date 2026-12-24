@@ -361,12 +361,58 @@ static void test_governor(void)
 	CHECK(a.tune.state == ECU_TS_FAILED); NEAR(m.rpm.value, 45000, 1500); CHECK(a.active.engine.ki_speed > 0.5f);
 }
 
+/* A board on the bench. The measurements are made by hand here: no engine at all */
+static void bench(double seconds)
+{
+	int i, n = (int)(seconds * 100 + 0.5);
+	for (i = 0; i < n; i++) {
+		now += 10;
+		if (connected && now % 200 == 0) control(0);
+		ecu_step(&a, &m, now, &d);
+	}
+}
+
+static void test_bench(void)
+{
+	static const ecu_measure none;
+	int k;
+
+	fresh();
+	m = none; m.rpm.valid = true;            /* no thermocouple */
+	bench(1);
+	for (k = ECU_TEST_IGNITER; k <= ECU_TEST_SEPARATOR; k++) { act(6, (float)k, 1); CHECK(last_result == 1); bench(0.1); CHECK(!a.test && !d.igniter && !d.fuel_valve); }
+	act(6, 77, 0); CHECK(last_result == 1); act(6, (float)ECU_TEST_LAST + 1, 0); CHECK(last_result == 1);
+	act(6, NAN, 0); bench(0.1); CHECK(!a.test);
+
+	/* the converter needs a voltage of the generator, inside its limits, and nothing else */
+	act(6, ECU_TEST_CONVERTER, 0); CHECK(last_result == 0); bench(0.1); CHECK(a.test == ECU_TEST_CONVERTER && !d.converter);
+	m.generator_v.valid = true;
+	m.generator_v.value = a.active.engine.gen_min_v - 1; bench(0.1); CHECK(!d.converter);
+	m.generator_v.value = 60; bench(0.1); CHECK(d.converter && !d.pass && !d.gates && d.motor_rpm[0] == 0 && !d.fuel_valve);
+	m.generator_v.value = a.active.engine.gen_trip_v + 1; bench(0.1); CHECK(!d.converter);
+	m.generator_v.value = 60; m.rpm.value = 30000; bench(600); CHECK(d.converter);      /* a drill turns the generator */
+	act(6, ECU_TEST_PASS, 0); CHECK(last_result == 1); act(6, ECU_TEST_GATES, 0); CHECK(last_result == 1);
+	bench(3100); CHECK(!d.converter && !a.test);
+	act(6, ECU_TEST_CONVERTER, 0); bench(0.1); CHECK(d.converter); connected = false; bench(2); CHECK(!d.converter && !a.test); connected = true;
+
+	bench(0.3); act(6, ECU_TEST_CONVERTER, 0); bench(0.1); CHECK(d.converter); control(JC_CMD_STOP); bench(0.1); CHECK(!d.converter && !a.test);
+
+	m.rpm.value = 0; bench(0.3);
+	act(6, ECU_TEST_PASS, 0); CHECK(last_result == 0); bench(0.1); CHECK(d.pass && !d.converter && !d.gates && d.motor_rpm[0] == 0);
+	m.rpm.value = 5000; bench(0.1); CHECK(!d.pass && !a.test); m.rpm.value = 0; bench(0.1);
+	for (k = 0; k < ECU_MOTORS; k++) { act(6, (float)(ECU_TEST_GATES + k), 0); bench(0.1); CHECK(d.gates == k + 1 && !d.pass && !d.converter); }
+	bench(61); CHECK(!d.gates && !a.test);
+	m.trips = ECU_TRIP_VOLTAGE | ECU_TRIP_PUMP; bench(0.1); CHECK(a.sig[JL_S_IO_TRIP] == 66);
+}
+
 static void test_others(void)
 {
 	float old;
 	int i;
 	fresh();
 	act(3, ECU_TUNE_MOTOR, 1); run(1); CHECK(d.identify == 2 && a.tune.state == ECU_TS_BUSY);
+	control(JC_CMD_STOP); run(0.1); CHECK(d.identify == 0 && a.tune.state == ECU_TS_FAILED);
+	act(3, ECU_TUNE_MOTOR, 1); run(1); CHECK(d.identify == 2);
 	run(6); CHECK(a.tune.state == ECU_TS_DONE && d.identify == 0);
 	act(5, 0, 0); CHECK(last_result == 0); NEAR(a.active.motor[1].flux, 0.00134, 1e-6);
 	/* single parts */
@@ -376,6 +422,7 @@ static void test_others(void)
 	act(6, 2, 0); run(0.1); CHECK(d.fuel_valve && d.motor_rpm[1] == 0);
 	control(JC_CMD_START); run(0.1); CHECK(a.test == 0 && a.engine.mode == JC_START);
 	act(6, 2, 0); CHECK(last_result == 1);
+	act(6, ECU_TEST_CONVERTER, 0); CHECK(last_result == 1);
 	control(JC_CMD_STOP); until(JC_OFF, 100);
 
 	/* RC: full for a second and back starts, trim down stops */
@@ -509,7 +556,7 @@ int main(int argc, char **argv)
 {
 	const char *t = argc > 1 ? argv[1] : "";
 #define T(name) if (!*t || !strcmp(t, #name)) test_##name()
-	T(table); T(run); T(board); T(bad_settings); T(survey); T(governor); T(others); T(fuzz);
+	T(table); T(run); T(board); T(bad_settings); T(survey); T(governor); T(others); T(bench); T(fuzz);
 	printf("ecu %s: %d checks, %d failures\n", t, checks, failures);
 	return failures != 0;
 }

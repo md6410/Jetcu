@@ -159,9 +159,9 @@ static void tell(const char *crash)
 		{ PIN_FUSE_FP, "the fuse of the pump is blown" }, { PIN_FUSE_SP, "the fuse of the separator is blown" },
 		{ PIN_FUSE_VALVE, "the fuel valve has no voltage" }, { PIN_FUSE_IGN, "the igniter has no voltage" }
 	};
-	static const char *told[8];
+	static const char *told[8 + ECU_MOTORS];
 	static bool met, lost;
-	const char *now[8];
+	const char *now[8 + ECU_MOTORS];
 	int k;
 
 	if (!app.station_seen)
@@ -177,7 +177,9 @@ static void tell(const char *crash)
 	for (k = 0; k < 4; k++)
 		now[3 + k] = power_good && !jl_rt_read(fuse[k].pad) ? fuse[k].text : 0;
 	now[7] = converter_error();
-	for (k = 0; k < 8; k++)
+	for (k = 0; k < ECU_MOTORS; k++)
+		now[8 + k] = motors_text(k);
+	for (k = 0; k < 8 + ECU_MOTORS; k++)
 		if (now[k] != told[k]) {
 			told[k] = now[k];
 			if (now[k]) {

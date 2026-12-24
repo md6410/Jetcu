@@ -358,6 +358,117 @@ def test_crank():
     e.close()
 
 
+IGNITER, PUMP, CONVERTER, PASS, GATES = 1, 3, 5, 6, 7
+
+
+def bench():
+    """A new board on the bench: no engine, no sensor at the exhaust, no starter"""
+    e = Ecu()
+    e.control = 0.0
+    e.set("open_tc", 1)
+    e.run(0.9)
+    e.connect()
+    return e, lambda what, value=0.0: (e.acks.clear(), e.action(6, what, value), e.acks[-1][1] if e.acks else None)[2]
+
+
+def test_bench_gates():
+    e, test = bench()
+    e.wait(1.2)                                  # the 12 V came less than a second ago
+    check("no trip at first", e.signals.get("io_trip") == 0, e.signals.get("io_trip"))
+
+    for k, pin in enumerate(("TRIP_ST", "TRIP_FP", "TRIP_SP", "TRIP_BK", "TRIP_REV", "TRIP_12V", "TRIP_OV")):
+        e.low(pin, True)
+        e.run(0.02)
+        e.low(pin, False)
+        e.wait(0.06)
+        check("the station shows " + pin, int(e.signals["io_trip"]) >> k == 1, e.signals["io_trip"])
+    e.wait(1.15)
+    check("and that it is over", e.signals.get("io_trip") == 0, e.signals.get("io_trip"))
+    e.quiet("trips")
+
+    check("no fuel pump without a temperature", test(PUMP, 0.3) == 1 and "temperature" in e.acks[-1][2], e.acks)
+    check("nor sparks", test(IGNITER) == 1 and e.state()["IGNITION"] == "0", e.acks)
+    for m, name in enumerate(("starter", "pump", "separator")):
+        check("gates of the " + name, test(GATES + m) == 0, e.acks)
+        e.wait(0.1)
+        s = e.state()
+        legs = ["0.00/0.00/0.00"] * 3
+        legs[m] = "0.50/0.50/0.50"
+        check("half high, half low: " + name, s["HIGH"] == ",".join(legs) and s["converter"] == "0", s)
+        check("nothing turns", abs(float(s[name])) < 30, s)
+    e.low("TRIP_SP", True)
+    e.run(0.001)
+    check("a trip ends it", e.state()["bridges"] == "000", e.state())
+    e.low("TRIP_SP", False)
+    e.wait(0.4)
+    check("and it stays off", e.state()["bridges"] == "000", e.state())
+    check("the station says why", any("separator off: hardware trip" in t for t in e.texts), e.texts)
+    test(0)
+    check("on again", test(GATES + 2) == 0, e.acks)
+    e.wait(0.1)
+    check("gates again", e.state()["bridges"] == "001", e.state())
+    test(0)
+    e.quiet("gates")
+    e.close()
+
+
+def test_bench_pass():
+    e, test = bench()
+    check("battery to the 100 V side", test(PASS) == 0, e.acks)
+    e.set("peaks", 0)
+    e.wait(0.3)
+    s = e.state()
+    check("the two sides are connected", s["converter"] == "1" and abs(float(s["VBUS"]) - float(s["V28"])) < 0.4, s)
+    check("without the starter", s["bridges"] == "000", s)
+    check("and with little current", float(s["MAXCOIL"]) < 25 and float(s["MINCOIL"]) > -25, s)
+    test(0)
+    e.wait(0.1)
+    check("off again", e.state()["converter"] == "0", e.state())
+    e.quiet("pass")
+    e.close()
+
+
+def test_bench_converter():
+    e, test = bench()
+    e.parameters()
+    check("the converter waits for a voltage", test(CONVERTER) == 0, e.acks)
+    e.wait(0.2)
+    check("off without it", e.state()["converter"] == "0", e.state())
+    e.change("power.out_i_max", 2.0)
+    e.set("lab_amps", 2.0)
+    e.set("lab_volts", 60.0)
+    e.wait(0.2)
+    e.set("peaks", 0)
+    e.wait(0.2)
+    s = e.state()
+    check("it works with a laboratory supply", s["converter"] == "1", (s, e.texts))
+    near("2 A into the battery", e.signals.get("i_converter"), 2.0, 0.3)
+    near("the supply is not overloaded", float(s["VBUS"]), 60.0, 1.0)
+    check("no current back", float(s["MINCOIL"]) > -3, s)
+    e.change("power.out_i_max", 25.0)            # more than the supply can give: the input must not collapse
+    e.wait(0.3)
+    s = e.state()
+    check("a weak supply is not pulled down", float(s["VBUS"]) > 38 and s["converter"] == "1", s)
+    e.set("lab_amps", 20.0)
+    e.wait(0.3)
+    near("full current", e.signals.get("i_converter"), 25.0, 1.0)
+    for n in range(2):
+        e.set("peaks", 0)
+        e.set("load", 8 * n)
+        e.set("battery_lost", 1)
+        e.wait(0.05)
+        s = e.state()
+        check("battery lost: no jump", float(s["MAXV28"]) < 30.5 and float(s["MAXVBUS"]) < 61, s)
+        e.set("battery_lost", 0)
+        e.wait(0.05)
+    check("no text", not any("converter" in t for t in e.texts), e.texts)
+    e.control = None                             # the page is closed
+    e.wait(1.5)
+    check("off without the station", e.state()["converter"] == "0", e.state())
+    e.quiet("converter")
+    e.close()
+
+
 def test_can():
     e = Ecu()
     e.run(0.6)

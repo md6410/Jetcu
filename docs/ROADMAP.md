@@ -49,7 +49,7 @@ Done on the PC: [library](../firmware/lib/README.md), [ECU program](../firmware/
 2. Converter control: done and tried in two simulations, see [`firmware/lib/README.md`](../firmware/lib/README.md). Next: the converter test board, with the
    battery disconnection test. The starter's MOSFETs as a rectifier for the generator: done in the same way. On the bench: look at gate signals and phase
    currents with an oscilloscope, first with `power.rectifier` = 0.
-3. Motor control on a small motor at the bench, then with the real starter and pump.
+3. Motor control on a small motor at the bench, then with the real starter and pump. The whole order, from the empty board to the engine: [`BENCH_TEST.md`](BENCH_TEST.md).
 4. ESP32 program: done and tried in Espressif's emulator together with the ECU program, see [`station/`](../station/README.md). Next: Wi-Fi,
    range and heat on a real module, a development board with the same module is enough.
 5. TJ100 CAN messages are those of the V6.1 program. Open: meaning of register 45 ("Yr") and of the bits in 70 and 71, real

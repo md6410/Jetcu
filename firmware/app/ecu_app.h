@@ -59,6 +59,16 @@ enum { ECU_SERIAL_OFF = 0, ECU_SERIAL_SWIWIN, ECU_SERIAL_MAVLINK, ECU_SERIAL_USE
 
 #define ECU_IN_SWITCH 1u         /* io_in: pin 1 of the aircraft connector is connected to ground */
 
+/* trips: the hardware limits of a board that are exceeded, now or within the last second */
+enum { ECU_TRIP_STARTER = 1, ECU_TRIP_PUMP = 2, ECU_TRIP_SEPARATOR = 4, ECU_TRIP_CONVERTER = 8, ECU_TRIP_REVERSE = 16,
+	ECU_TRIP_GATE_SUPPLY = 32, ECU_TRIP_VOLTAGE = 64 };
+
+/* Tests of single parts. From the converter on they are for a new board on the bench */
+enum { ECU_TEST_NONE = 0, ECU_TEST_IGNITER, ECU_TEST_VALVE, ECU_TEST_PUMP, ECU_TEST_SEPARATOR,
+	ECU_TEST_CONVERTER,                  /* generator side to battery side. The generator may be turned by something else */
+	ECU_TEST_PASS,                       /* battery side to generator side, without the starter */
+	ECU_TEST_GATES, ECU_TEST_LAST = ECU_TEST_GATES + ECU_MOTORS - 1 };       /* starter, pump, separator */
+
 typedef enum { ECU_IDENT_NONE = 0, ECU_IDENT_BUSY, ECU_IDENT_DONE, ECU_IDENT_FAILED } ecu_ident;
 
 typedef struct {
@@ -75,12 +85,15 @@ typedef struct {
 	ecu_ident ident;                         /* answer to ecu_drive.identify */
 	float ident_r, ident_ld, ident_lq, ident_flux, ident_j;
 	uint16_t io_in;
+	uint8_t trips;
 } ecu_measure;
 
 typedef struct {
 	bool fuel_valve, igniter, converter;
 	float motor_rpm[ECU_MOTORS];             /* 0: off */
 	int identify;                            /* 0, or 1 + number of the motor to measure */
+	bool pass;                               /* the converter connects the battery to the generator side */
+	int gates;                               /* 0, or 1 + number of a motor: all its MOSFETs switch, half on, half off */
 } ecu_drive;
 
 typedef struct {
@@ -222,11 +235,13 @@ bool ecu_save(ecu_app *a);
 /* parts of the program, not for others */
 void ecu_apply(ecu_app *a);
 bool ecu_running(const ecu_app *a);
+const char *ecu_test_error(const ecu_app *a, int test);  /* why this test of a part must not run now, or 0 */
 void ecu_command(ecu_app *a, jc_command c);
 void ecu_tune_start(ecu_app *a, ecu_tune_kind kind, int which);
 void ecu_tune_step(ecu_app *a, const ecu_measure *m, float dt);
 const char *ecu_tune_accept(ecu_app *a);
 void ecu_tune_end(ecu_app *a);
+void ecu_tune_halt(ecu_app *a);                      /* STOP: also ends the measuring of a motor */
 void ecu_link_step(ecu_app *a);
 void ecu_station_bytes(ecu_app *a, const uint8_t *data, uint32_t len);
 void ecu_text(ecu_app *a, uint8_t level, const char *text);

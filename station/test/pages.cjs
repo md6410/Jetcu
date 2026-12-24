@@ -30,6 +30,10 @@ async function visit(browser, size, name, lang, run) {
       await p.keyboard.press('Escape'); await skip(0.4); if (await p.evaluate(() => station.ecu.s.PHASE !== 8)) errors.push('Esc did not stop');
       await skip(70); await p.waitForTimeout(400); await p.evaluate(() => [...document.querySelectorAll('.result button.main')][0].click()); await skip(1);
       if (await p.evaluate(() => !(station.ecu.value('avoid.high_1') > 0))) errors.push('survey not accepted');
+      await open('tuning'); await p.evaluate(() => { const l = [...document.querySelectorAll('.step')]; l.forEach(e => { e.open = false; }); l.at(-1).open = true; l.at(-1).scrollIntoView(); });
+      await p.evaluate(() => [...document.querySelectorAll('.step:last-of-type button')].find(b => /۱۰۰ به ۲۸/.test(b.textContent)).click()); await skip(0.4); await p.waitForTimeout(400); await shot('4_bench');
+      if (await p.evaluate(() => station.ecu.s.CMD_TEST !== 5)) errors.push('converter test did not start');
+      await p.evaluate(() => station.ecu.command(1)); await skip(0.4); if (await p.evaluate(() => station.ecu.s.CMD_TEST !== 0)) errors.push('STOP does not end a test');
       await open('vibration'); await skip(1); await p.waitForTimeout(600); await shot('5_vibration');
       await open('settings'); await p.evaluate(() => [...document.querySelectorAll('.groups button')].find(b => /سوخت/.test(b.textContent)).click()); await p.waitForTimeout(400); await shot('6_fuel');
       const before = await p.evaluate(() => station.ecu.value('fuel.max_3')), c = await p.evaluate(() => { const q = document.querySelector('.settings canvas'); q.scrollIntoView({ block: 'center' }); const r = q.getBoundingClientRect(), v = k => station.ecu.value(k); return { x: r.x + 46 + v('fuel.rpm_3') / (v('engine.max_rpm') * 1.05) * (r.width - 58), y: r.y + 10 + (1 - v('fuel.max_3')) * (r.height - 34) }; });

@@ -282,13 +282,16 @@ static void action(ecu_app *a, uint8_t what, float value, float extra)
 		break;
 	case ACT_TEST:
 		if (value < 0.5f)
-			a->test = 0;
-		else if (!off || a->engine.rpm > 0.005f * a->active.engine.max_rpm)
-			error = "only with the engine off and standing still";
+			a->test = ECU_TEST_NONE;
 		else {
-			a->test = (int)jl_clamp(value, 1.0f, 4.0f);
-			a->test_value = extra;
-			a->test_until = a->now_ms + (a->test <= 2 ? 3000u : 10000u);
+			int test = (int)jl_clamp(value, 0.0f, 100.0f);
+			error = ecu_test_error(a, test);
+			if (!error) {
+				a->test = test;
+				a->test_value = extra;
+				a->test_until = a->now_ms + (test <= ECU_TEST_VALVE ? 3000u : test <= ECU_TEST_SEPARATOR ? 10000u :
+					test == ECU_TEST_CONVERTER ? 3600000u : 60000u);
+			}
 		}
 		break;
 	case ACT_BASELINE:

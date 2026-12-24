@@ -70,7 +70,7 @@ with_compiler() {
 		echo "$b/mcu"
 		echo "$b/board"
 		echo "python3 tests/check_mavlink.py $b/comm"
-		for f in table run board bad_settings survey governor others fuzz; do echo "$b/ecu $f"; done
+		for f in table run board bad_settings survey governor others bench fuzz; do echo "$b/ecu $f"; done
 		echo "$b/port"
 		echo "$b/buck_port"
 		echo "$b/rectifier_port"

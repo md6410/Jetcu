@@ -18,6 +18,8 @@ export function setupPage(ecu, view) {
   };
   const check = (name, get) => { const m = h('i.mark'), b = h('b', { dir: 'ltr' }), e = h('li', m, h('span', name), b); live.push(() => { const [ok, txt] = get(); m.className = 'mark ' + (ok ? 'ok' : 'no'); text(m, ok ? '✓' : '!'); text(b, txt); }); return e; };
   const test = (label, what, value) => { const b = h('button', { type: 'button', onclick: () => ecu.action(ACT.TEST, s.CMD_TEST === what ? 0 : what, value ? value() : 0) }); live.push(() => { text(b, s.CMD_TEST === what ? t('پایان: ', 'Stop: ') + label : label); b.className = s.CMD_TEST === what ? 'main' : ''; b.disabled = !ecu.online || ecu.running; }); return b; };
+  const trip = (name, bit) => { const m = h('i.mark'); live.push(() => { const on = (s.IO_TRIP | 0) & bit; m.className = 'mark ' + (on ? 'no' : 'ok'); text(m, on ? '!' : '✓'); }); return h('li', m, h('span', name)); };
+  const reading = (name, key, unit, digits) => { const b = h('b', { dir: 'ltr' }); live.push(() => text(b, `${(s[key] || 0).toFixed(digits)} ${unit}`)); return h('div', h('dt', name), h('dd', b)); };
   const speed = h('input', { type: 'range', min: '5', max: '100', value: '30', id: 'testspeed', 'aria-label': t('سرعت آزمایش', 'Test speed') });
 
   /* result of the tuning runs */
@@ -70,6 +72,12 @@ export function setupPage(ecu, view) {
       params('tune.points', 'tune.top', 'tune.settle_s'), h('div.row', tune(t('شروع نقشه‌برداری', 'Start the survey'), 1, 0, () => run() && ecu.value('command.source') === 0))),
     step(t('تنظیم خودکار گاورنر', 'Automatic governor tuning'), t('ECU سوخت را کمی کم و زیاد می‌کند، پاسخ موتور را اندازه می‌گیرد و ضریب‌ها را حساب می‌کند. دور چند درصد تکان می‌خورد.', 'The ECU changes the fuel a little, measures the answer of the engine and computes the gains. The speed moves by a few percent.'), () => [null, `P ${num(+(ecu.value('governor.kp_speed') || 0).toFixed(2))}  I ${num(+(ecu.value('governor.ki_speed') || 0).toFixed(2))}`],
       params('tune.response_s', 'tune.step'), h('div.row', tune(t('شروع تنظیم', 'Start tuning'), 2, 0, () => run() && ecu.value('command.source') === 0))),
+    step(t('برد نو روی میز', 'A new board on the bench'), t('فقط برای برد نو و بدون موتور جت، طبق برنامه‌ی تست (docs/BENCH_TEST.md). هر آزمون با بستن صفحه یا با توقف قطع می‌شود. گیت‌ها: هر سه فاز نصف زمان بالا و نصف زمان پایین.', 'Only for a new board without the engine, following docs/BENCH_TEST.md. Every test ends when the page is closed. Gates: all three phases half high, half low.'), () => [(s.IO_TRIP | 0) ? false : null, (s.IO_TRIP | 0) ? t('حفاظت فعال', 'trip active') : ''],
+      h('ul.checks', trip(t('جریان استارتر', 'Starter current'), 1), trip(t('جریان پمپ', 'Pump current'), 2), trip(t('جریان جداکننده', 'Separator current'), 4), trip(t('جریان مبدل', 'Converter current'), 8), trip(t('جریان برعکس مبدل', 'Converter reverse current'), 16), trip(t('تغذیه‌ی ۱۲ ولت گیت', '12 V gate supply'), 32), trip(t('ولتاژ ۱۰۰ یا ۲۸ ولت زیاد', '100 V or 28 V too high'), 64)),
+      h('dl.kv', reading(t('سمت ۲۸ ولت', '28 V side'), 'V_BATTERY', 'V', 2), reading(t('سمت ۱۰۰ ولت', '100 V side'), 'V_GENERATOR', 'V', 1), reading(t('جریان مبدل', 'Converter current'), 'I_CONVERTER', 'A', 1), reading(t('دمای مبدل', 'Converter temperature'), 'T_CONVERTER', '°C', 0)),
+      h('div.row', h('b', t('گیت‌ها', 'Gates')), MOTOR.map((m, i) => test(m, 7 + i))),
+      h('div.row', h('b', t('مبدل', 'Converter')), test(t('۱۰۰ به ۲۸ ولت', '100 V to 28 V'), 5), test(t('باطری به سمت ۱۰۰ ولت', 'Battery to the 100 V side'), 6)),
+      params('power.out_i_max', 'power.out_v', 'power.gen_min_v', 'power.rectifier')),
   ];
   const first = list.findIndex((_, i) => i === (ecu.value('engine.confirmed') > 0 ? (run() ? 8 : 7) : 0)); list[Math.max(first, 0)].open = true;
   const onValue = () => rows.forEach(r => r.sync());

@@ -74,6 +74,7 @@ bool converter_busy(void) { return buck.state != JL_BUCK_STOPPED && buck.state !
 bool converter_passing(void) { return jl_buck_passing(&buck); }
 float converter_amps(void) { return buck.i_out; }
 uint32_t converter_count(void) { return jl_buck_rt1064_count(); }
+uint8_t converter_trips(void) { return jl_buck_rt1064_faults(); }
 
 /* A shorted MOSFET does not repair itself. Everything else gets a new try with the next command */
 static bool for_good(void) { return buck.fault == JL_BF_CURRENT_OFF || buck.fault == JL_BF_CONFIG; }

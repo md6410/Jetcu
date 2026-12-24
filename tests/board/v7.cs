@@ -41,6 +41,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
         public static double Battery = 25.0, V28, GateSince = -1, last;
         public static bool Short, BatteryLost;
         public static double VBus, Load;                     // 100 V side; current taken from the 28 V side
+        public static double LabVolts, LabAmps;              // a laboratory supply at the 100 V side
         static bool closed;
         public static double Terminal { get { return Driven("MAIN_SW_EN") ? V28 : Battery; } }
         public static void Supply()
@@ -787,7 +788,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             const double l = 22e-6;
             World.Supply();
             // Nothing to see while all is off
-            bool idle = !Enumerable.Range(0, 4).Any(n => gate[n] || Out(n / 2, n % 2)) && Coil[0] == 0 && Coil[1] == 0 && World.V28 < World.VBus + 0.8;
+            bool idle = !Enumerable.Range(0, 4).Any(n => gate[n] || Out(n / 2, n % 2)) && Coil[0] == 0 && Coil[1] == 0 && World.V28 < World.VBus + 0.8 && World.LabVolts <= World.VBus;
             Step = idle ? 75 : 5;
             double dt = Step / 132e6;
             int bad = 0;
@@ -843,7 +844,8 @@ namespace Antmicro.Renode.Peripherals.Jetcu
                     MaxCoil = Math.Max(MaxCoil, next);
                     MinCoil = Math.Min(MinCoil, next);
                 }
-                World.VBus = Math.Max(0, World.VBus + (toBus - World.Motors[2].BusAmps - World.VBus / 1e5) / 470e-6 * dt);
+                double lab = World.LabVolts > World.VBus ? Math.Min((World.LabVolts - World.VBus) / 0.05, World.LabAmps) : 0;
+                World.VBus = Math.Max(0, World.VBus + (lab + toBus - World.Motors[2].BusAmps - World.VBus / 1e5) / 470e-6 * dt);
                 if (battery) {
                     double from = World.BatteryLost ? 0 : (World.Battery - World.V28) / 0.012;
                     World.V28 = Math.Max(0, World.V28 + (toOut + from - (World.V28 > 5 ? World.Load : 0)) / 2.1e-3 * dt);
@@ -980,6 +982,8 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             case "no_eeprom": NoEeprom = v > 0; break;
             case "alone": Alone = v > 0; break;
             case "load": World.Load = v; break;
+            case "lab_volts": World.LabVolts = v; break;
+            case "lab_amps": World.LabAmps = v; break;
             case "battery_lost": World.BatteryLost = v > 0; break;
             case "volts_per_krpm": World.GeneratorPerRpm = v / 1000; break;
             case "peaks": World.Motors[2].Clear(); MaxV28 = MaxVBus = MaxCoil = MinCoil = 0; break;
@@ -998,6 +1002,8 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             s.Append("short=" + (Pwm[2].Shorting() ? "1" : "0") + " converter=" + (StageRuns && Enumerable.Range(0, 4).Any(n => Pwm[3].Out(n / 2, n % 2)) ? "1" : "0") + " ");
             s.Append(string.Format(CultureInfo.InvariantCulture, "VBUS={0:F1} IBK={1:F1} MAXV28={2:F1} MAXVBUS={3:F1} MAXCOIL={4:F1} MINCOIL={5:F1} ISTARTER={6:F1} ",
                 World.VBus, Coil[0] + Coil[1], MaxV28, MaxVBus, MaxCoil, MinCoil, World.Motors[2].BusAmps));
+            for (int n = 2; n >= 0; n--)                     // part of the period in which the high sides are on
+                s.Append((n == 2 ? "HIGH=" : "") + string.Join("/", Enumerable.Range(0, 3).Select(k => (Pwm[n].Drives() ? Pwm[n].down[k] - Pwm[n].up[k] : 0).ToString("F2", CultureInfo.InvariantCulture))) + (n > 0 ? "," : " "));
             Motor g = World.Motors[2];
             s.Append(string.Format(CultureInfo.InvariantCulture, "BACK={0:F1} LOST={1:F3} ALONE={2:F3} FET={3:F2} ", g.Backward, g.Lost, g.Alone, g.Conduct[1] / Math.Max(g.Conduct[0] + g.Conduct[1], 1e-9)));
             s.Append("edges=" + Edges + " pages=" + PageWrites + " lost=" + Icm.Lost + " time=" + World.Now.ToString("F3", CultureInfo.InvariantCulture));

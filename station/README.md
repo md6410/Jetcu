@@ -8,7 +8,7 @@ ESP32-S3 of board V7 and needs no internet. The page is about 300 KB.
 | Engine | 3D cutaway with turning blades, flame, air and temperatures; start, throttle, stop, all values |
 | Charts | Up to 10 minutes of any value, recording to a file |
 | Vibration | Map over speed, speeds to avoid, comparison with the healthy engine, spectrum |
-| Set-up | Ten steps from the preset to the healthy map, with the automatic runs |
+| Set-up | Ten steps from the preset to the healthy map, with the automatic runs, and one for the [bench test](../docs/BENCH_TEST.md) of a new board |
 | Settings | All 272 settings with explanations, curves to drag, import and export |
 | Protocols | Choice for CAN and serial, editor for own protocols, what is on the wires now |
 | Events, Station | Faults and changes with time; Wi-Fi name, password and channel, update and state of the ESP32 |

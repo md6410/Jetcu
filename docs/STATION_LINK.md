@@ -41,11 +41,18 @@ is slow: two pictures per second, and about ten seconds until the page has read 
 | 85 | RATE | ms between telemetry u16 |
 | 86 | CONTROL | command u8 (0 none, 1 stop, 2 start, 3 cool, 4 crank), throttle 0..1 f32 |
 | 87 | SAVE | - |
-| 88 | ACTION | action u8, value f32, extra f32: 1 defaults, 2 preset, 3 tune, 4 end of tuning, 5 accept, 6 test one part, 7 store as healthy, 8 clear map, 9 learn, 10 clear fuel counter |
+| 88 | ACTION | action u8, value f32, extra f32: 1 defaults, 2 preset, 3 tune, 4 end of tuning, 5 accept, 6 test one part (see below), 7 store as healthy, 8 clear map, 9 learn, 10 clear fuel counter |
 | 89 | GET | 1 map, 2 scope, 3 own protocol, 4 Swiwin, 5 Jetcu CAN, 6 monitor for 10 s |
 | 8A | PROTOCOL | offset u16, total u16, part |
 
 Types are hexadecimal here. CONTROL is sent five times per second. Without it for `command.timeout_s` the engine goes to idle.
+
+ACTION 6, value: 0 end, 1 igniter, 2 fuel valve (3 s each), 3 pump, 4 separator (10 s, extra = speed 0..1), 5 converter 100 V to 28 V (one hour), 6 battery to
+the 100 V side, 7, 8, 9 gates of starter, pump, separator (60 s each). Only with the engine off; it ends one second after the last message of the station. 5 to 9 are
+for a new board, see [`BENCH_TEST.md`](BENCH_TEST.md).
+
+The signal `IO_TRIP` shows which hardware limits are active, held for one second: 1 starter, 2 pump, 4 separator, 8 converter, 16 converter reverse current,
+32 gate supply 12 V, 64 voltage of the 100 V or 28 V side.
 
 ## Rules of the ESP32
 

@@ -100,11 +100,11 @@ All parts with a large loss (IPT067N20NM6, TPH1R306PL, inductors, 2512 shunts) b
 - Print names and polarity at all terminals. Print "100 V, wait 2 minutes" next to the 100 V capacitors.
 - Test points: 19 are in the schematic. Add short ground loops near both bridges for the oscilloscope.
 
-## First power-up, before the MOSFETs see energy
+## For the first tests
 
-1. Laboratory supply 28 V, limited to 0.3 A, main switch open: 5 V, 3.3 V, 12 V, reset, programming.
-2. Gate signals of all bridges without VBUS: levels, dead time, all off while the reset is held.
-3. Test every hardware trip with a voltage from outside.
-4. Precharge and main switch, supply limited to 1 A.
-5. Converter with a load of 1 A, VBUS from a second supply, 40 V first. Measure the ringing, choose damping and gate resistors.
-6. Then motors, then the generator, then the battery disconnection test.
+- **Two pads VBUS and GND, 4 mm holes or M3,** next to the 100 V capacitors. The converter is tried with a laboratory supply before any generator is connected, and there is no
+  other place for that wire. `TP705` is only for measuring. Not in the schematic, no part needed.
+- `R609`, `R611`, `R613`, `R614` and `R617` within reach of a soldering iron: the limits are lowered there for the first turns of the motors.
+- Fuses F401 to F403 and F501 to F503 easy to take out.
+
+The order of the tests is in [`BENCH_TEST.md`](BENCH_TEST.md).

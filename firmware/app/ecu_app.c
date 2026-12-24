@@ -13,7 +13,9 @@ void ecu_command(ecu_app *a, jc_command c)
 {
 	a->pulse = c;
 	a->pulse_until = a->now_ms + 50u;        /* long enough to be seen, then gone */
-	a->test = 0;
+	a->test = ECU_TEST_NONE;
+	if (c == JC_CMD_STOP)
+		ecu_tune_halt(a);
 }
 
 static void remember(ecu_app *a, int code)
@@ -523,7 +525,7 @@ static void publish(ecu_app *a, const ecu_measure *m, float dt)
 	g[JL_S_IO_OUT] = (float)((a->out.fuel_valve ? 1 : 0) | (a->out.igniter ? 2 : 0) | (a->out.converter ? 4 : 0));
 	g[JL_S_IO_IN] = (float)m->io_in; g[JL_S_ERPM_MAX] = s->engine.max_rpm;
 	g[JL_S_CMD_TEST] = (float)a->test;
-	g[JL_S_I_CONVERTER] = or0(m->converter_i);
+	g[JL_S_I_CONVERTER] = or0(m->converter_i); g[JL_S_IO_TRIP] = (float)m->trips;
 	if (a->last_switch == 0 || (int)s->cmd_source != ECU_SOURCE_PROTOCOL)
 		g[JL_S_CMD_SWITCH] = a->engine.mode == JC_RUN || a->engine.mode == JC_START ? 3.0f : 1.0f;
 }
@@ -584,6 +586,25 @@ static jc_signal inlet(jc_signal ohm, const ecu_settings *s)
 	return t;
 }
 
+/* Why this test must not run now, or 0 */
+const char *ecu_test_error(const ecu_app *a, int test)
+{
+	const jc_profile *p = &a->active.engine;
+
+	if (test < ECU_TEST_IGNITER || test > ECU_TEST_LAST)
+		return "unknown";
+	if (a->engine.mode != JC_OFF)
+		return "only with the engine off and standing still";
+	if (test == ECU_TEST_CONVERTER)
+		return 0;
+	if (!a->engine.rpm_ok || a->engine.rpm > 0.005f * p->max_rpm)
+		return "only with the engine off and standing still";
+	/* Fuel and sparks need a cold engine, the board alone needs no sensor */
+	if (test <= ECU_TEST_SEPARATOR && !(a->engine.egt_ok && a->engine.egt < p->cool_done_egt))
+		return "only with a cold engine and a good exhaust temperature sensor";
+	return 0;
+}
+
 void ecu_step(ecu_app *a, const ecu_measure *m, uint32_t now_ms, ecu_drive *d)
 {
 	static const ecu_drive nothing;
@@ -624,20 +645,22 @@ void ecu_step(ecu_app *a, const ecu_measure *m, uint32_t now_ms, ecu_drive *d)
 		d->motor_rpm[1] = y * s->pump_rpm_max;
 	}
 
-	/* Single parts, only on a cold engine that stands still, and while the page is open */
+	/* Single parts, only with the engine off and while the page is open */
 	if (a->test) {
-		if (a->engine.mode != JC_OFF || !a->engine.rpm_ok || a->engine.rpm > 0.005f * s->engine.max_rpm ||
-		    !(a->engine.egt_ok && a->engine.egt < s->engine.cool_done_egt) ||
-		    (int32_t)(a->test_until - now_ms) <= 0 || now_ms - a->station_ms > 1000u) {
-			a->test = 0;
+		if (ecu_test_error(a, a->test) || (int32_t)(a->test_until - now_ms) <= 0 || now_ms - a->station_ms > 1000u) {
+			a->test = ECU_TEST_NONE;
 		} else {
 			float v = jl_clamp(a->test_value, 0.0f, 1.0f);
-			d->igniter = a->test == 1;
-			d->fuel_valve = a->test == 2;
-			if (a->test == 3)                /* the valve stays closed */
+			d->igniter = a->test == ECU_TEST_IGNITER;
+			d->fuel_valve = a->test == ECU_TEST_VALVE;
+			if (a->test == ECU_TEST_PUMP)    /* the valve stays closed */
 				d->motor_rpm[1] = v * s->pump_rpm_max;
-			if (a->test == 4)
+			if (a->test == ECU_TEST_SEPARATOR)
 				d->motor_rpm[2] = v * s->motor[2].rpm_max;
+			d->converter = a->test == ECU_TEST_CONVERTER && a->in.bus_v.valid && a->in.bus_v.value >= s->engine.gen_min_v &&
+				a->in.bus_v.value <= s->engine.gen_trip_v;
+			d->pass = a->test == ECU_TEST_PASS;
+			d->gates = a->test >= ECU_TEST_GATES ? 1 + a->test - ECU_TEST_GATES : 0;
 		}
 	}
 	if (a->tune.kind == ECU_TUNE_MOTOR && a->tune.state == ECU_TS_BUSY && a->engine.mode == JC_OFF)

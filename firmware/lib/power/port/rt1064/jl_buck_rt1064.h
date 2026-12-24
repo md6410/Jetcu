@@ -46,4 +46,7 @@ void jl_buck_rt1064_use(const jl_buck_rt1064 *hw, jl_buck *b);
 
 uint32_t jl_buck_rt1064_count(void);     /* control steps so far */
 
+/* A trip input is active at this moment (bit n: FAULTn). After jl_rt1064_start(). */
+uint8_t jl_buck_rt1064_faults(void);
+
 #endif

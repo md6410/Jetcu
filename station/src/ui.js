@@ -9,7 +9,11 @@ export function remember() { try { const { lang, theme, expert, quality, labels 
 
 export const t = (fa, en) => app.lang === 'fa' ? fa : en;
 export const pick = a => a ? a[app.lang === 'fa' ? 0 : 1] : '';
-export const sentence = s => app.lang === 'fa' ? SENTENCES[s] || s : s;
+export const sentence = s => {
+  if (app.lang !== 'fa') return s;
+  const m = /^(starter|pump|separator) off: (.*)$/.exec(s);          /* a motor and its fault */
+  return m ? `${SENTENCES[m[1]]} خاموش شد: ${SENTENCES[m[2]] || m[2]}` : SENTENCES[s] || s;
+};
 
 /* h('div.name', { onclick, ... }, children) */
 export function h(tag, attrs, ...kids) {

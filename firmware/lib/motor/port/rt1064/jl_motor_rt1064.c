@@ -18,6 +18,7 @@ typedef struct {
 	float ticks_per_s;
 	bool (*idle)(const jl_motor_sample *s);
 	bool idling;
+	volatile bool gates;
 } channel;
 
 static channel ch[JL_RT_MOTORS];
@@ -404,7 +405,16 @@ JL_FAST static void run_channel(channel *c)
 		}
 		return;
 	}
-	if (c->idle && c->motor->state == JL_MOTOR_OFF) {
+	if (c->gates) {
+		if (s.hw_trip || c->motor->state != JL_MOTOR_OFF)
+			c->gates = false;
+		else
+			for (k = 0; k < 3; k++) {
+				c->out.duty[k] = 0.5f;
+				c->out.leg[k] = JL_LEG_PWM;
+			}
+	}
+	if (c->idle && c->motor->state == JL_MOTOR_OFF && !c->gates) {
 		c->idling = c->idle(&s);
 	} else if (c->idling) {
 		(void)c->idle(0);
@@ -502,6 +512,14 @@ void jl_rt1064_idle(int motor, bool (*step)(const jl_motor_sample *s))
 	if (motor >= 0 && motor < channels)
 		ch[motor].idle = step;
 }
+
+void jl_rt1064_gates(int motor, bool on)
+{
+	if (motor >= 0 && motor < channels)
+		ch[motor].gates = on;
+}
+
+bool jl_rt1064_gates_on(int motor) { return motor >= 0 && motor < channels && ch[motor].gates; }
 
 uint16_t jl_rt1064_aux(int motor) { return motor >= 0 && motor < channels ? ch[motor].aux : 0; }
 

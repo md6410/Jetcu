@@ -17,6 +17,7 @@ void motors_settings(const ecu_settings *s);
 void motors_step(const ecu_drive *d, const ecu_measure *m, bool power_on, float dt);
 void motors_measure(ecu_measure *m);         /* speeds, currents, voltages of both buses, engine speed */
 float motors_v28(bool *valid);
+const char *motors_text(int motor);          /* why this motor is off although it should not be, or 0 */
 const char *motors_error(void);              /* 0: the drives work and the engine speed can be measured */
 void motors_tick(void);                      /* every millisecond, in the interrupt */
 
@@ -30,6 +31,7 @@ bool converter_passing(void);                /* the starter may take current */
 bool converter_no_starter(void);             /* and it cannot get any */
 float converter_amps(void);                  /* to the 28 V side */
 uint32_t converter_count(void);
+uint8_t converter_trips(void);               /* bits as FAULT0 to 3: current, reverse current, 12 V, voltages */
 const char *converter_error(void);           /* why it is off, or 0 */
 const char *converter_lock(void);            /* why the engine must not be started, or 0 */
 

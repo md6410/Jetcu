@@ -6,6 +6,7 @@
  * not: that the reference manual and this model are right. That needs the board.
  */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "motor_sim.h"
 #include "motor/port/rt1064/jl_motor_rt1064.h"
@@ -229,6 +230,31 @@ static void spin(int motors, const bool *six, double seconds)
 	CHECK(JL_RT_PWM(1u)->FSTS == 0x00FDu);       /* flags of our inputs written, recovery kept */
 	if (motors > 1)
 		CHECK(m[1].state == JL_MOTOR_RUN);       /* the others do not care */
+
+	/* All gates of one motor for a look with the oscilloscope: only while it is off, and once per command */
+	jl_rt1064_gates(motors, true); jl_rt1064_gates(-1, true);
+	CHECK(!jl_rt1064_gates_on(motors) && !jl_rt1064_gates_on(-1) && !jl_rt1064_gates_on(0));
+	JL_RT_PWM(1u)->FSTS = 0;
+	JL_RT_ETC->DONE0_1_IRQ = 1u << 4;
+	CHECK(m[0].state == JL_MOTOR_OFF);
+	jl_rt1064_gates(0, true);
+	jl_rt1064_irq();
+	for (n = 0; n < 3; n++)
+		CHECK((int16_t)JL_RT_PWM(1u)->SM[n].VAL3 == (int16_t)-(int16_t)JL_RT_PWM(1u)->SM[n].VAL2 &&
+			abs((int16_t)JL_RT_PWM(1u)->SM[n].VAL3 - ((int16_t)JL_RT_PWM(1u)->SM[n].VAL1 + 1) / 2) <= 1);
+	CHECK((JL_RT_PWM(1u)->MASK & 0xFF0u) == 0 && jl_rt1064_gates_on(0));
+	JL_RT_PWM(1u)->FSTS = 0x0001u;               /* a trip */
+	jl_rt1064_irq();
+	CHECK((JL_RT_PWM(1u)->MASK & 0xFF0u) == 0x770u && !jl_rt1064_gates_on(0));
+	JL_RT_PWM(1u)->FSTS = 0;
+	jl_rt1064_irq();
+	CHECK((JL_RT_PWM(1u)->MASK & 0xFF0u) == 0x770u);
+	jl_rt1064_gates(0, true);
+	jl_motor_speed(&m[0], 5000);                 /* the motor comes first */
+	jl_rt1064_irq();
+	CHECK(!jl_rt1064_gates_on(0));
+	jl_motor_stop(&m[0]);
+	jl_rt1064_irq();
 
 	/* the count stands still when the interrupts of one motor stay away */
 	{
