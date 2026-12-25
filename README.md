@@ -36,6 +36,7 @@ should also run simpler engines, with the parts they do not have switched off.
 | `hardware/netlist/` | Parts and nets as text, made by `tools/altium_extract.py`, readable without Altium |
 | `docs/REVIEW.md` | Review of the firmware and hardware, by severity |
 | `docs/MOSFET_FAILURES.md` | Why the MOSFETs fail, and the order of repair |
+| `docs/BOARD_V61_BRINGUP.md` | **Next: the present board first.** Which V7 parts fit, what to change on it, order of the tests |
 | `docs/BOARD_V7_POWER.md` | Hardware selection for the next board |
 | `docs/BOARD_V7_PINS.md` | Pin assignment of the next board. Master list in `hardware/v7/` |
 | `docs/BOARD_V7_SCHEMATIC.md` | Schematic of the next board, draft 6. KiCad files and PDF in `hardware/v7/` |

@@ -3,6 +3,9 @@
 A proposal. The order puts safety first and does as much as possible without the board, because V6.1 is not safe to
 power at full voltage.
 
+**Order decided by the owner: first the present board V6.1** with FOC on pump and separator, communication and the starter, then board V7. See
+[`BOARD_V61_BRINGUP.md`](BOARD_V61_BRINGUP.md).
+
 ## 1. Engine logic that runs on a PC
 
 **Done on the PC, not connected to a board.** See [`firmware/core/`](../firmware/core/README.md). Still open: a
