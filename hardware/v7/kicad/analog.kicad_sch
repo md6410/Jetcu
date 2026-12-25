@@ -5,8 +5,8 @@
   (paper "A3")
   (title_block
     (title "Sensors and memory")
-    (date "2026-12-23")
-    (rev "V7 draft 6")
+    (date "2026-12-25")
+    (rev "V7 draft 7")
     (company "Jetcu")
     (comment 1 "Not built, not tested. See docs/BOARD_V7_SCHEMATIC.md"))
   (lib_symbols

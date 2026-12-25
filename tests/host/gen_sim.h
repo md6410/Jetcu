@@ -37,7 +37,7 @@ static inline void gs_init(gen_sim *s)
 	*s = none;
 	s->volt_s = 78.0 / sqrt(3.0) / (2000.0 * 6.283185307);       /* 78 V between two phases at 2 kHz */
 	s->r = 0.02; s->l = 30e-6;
-	s->r_on = 0.0085; s->v_diode = 0.6; s->r_diode = 0.004;      /* IPT067N20NM6, hot */
+	s->r_on = 0.0085; s->v_diode = 0.6; s->r_diode = 0.004;      /* IPF067N20NM6, hot */
 	s->c = 470e-6; s->dead = 0.3e-6; s->delay = 0.15e-6;
 	s->f = 2000; s->v_bus = 70; s->seed = 1;
 }

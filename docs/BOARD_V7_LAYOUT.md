@@ -10,10 +10,11 @@ The numbers are engineering estimates, not measured on a board.
 
 | Footprint | State |
 |---|---|
+| IPF067N20NM6, D2PAK with 7 pins | From V6.1, that of the IPB044N15N5: gate 1, drain 4 and tab, source 2, 3, 5, 6, 7 |
 | RT1064, TPSM63603, ACT45B, fuses 6125, inductor VLCF5028, ICM-42688-P | From V6.1 |
 | Inductors AGP4233-223ME, BMP390L | New, draw from the datasheets of Coilcraft and Bosch |
 | TPH1R306PL | Two packages exist, SOP Advance and SOP Advance(N). Draw for the one you buy |
-| IPT067N20NM6 (TOLL), UCC21540 (SOIC-16 wide), LM5060, TPS2553, LMV339, ESD2CAN36 | Standard packages, check against the datasheets |
+| UCC21540 (SOIC-16 wide), LM5060, TPS2553, LMV339, ESD2CAN36 | Standard packages, check against the datasheets |
 
 ## Layers and copper
 
@@ -29,7 +30,7 @@ The numbers are engineering estimates, not measured on a board.
  pump bridge | separator bridge | 12 V, 5 V, 3.3 V | processor, sensors | ESP32 at the edge, connectors
 ```
 
-All parts with a large loss (IPT067N20NM6, TPH1R306PL, inductors, 2512 shunts) belong on the side that touches the housing.
+All parts with a large loss (IPF067N20NM6, TPH1R306PL, inductors, 2512 shunts) belong on the side that touches the housing.
 
 ## Current and distance
 
@@ -52,6 +53,8 @@ All parts with a large loss (IPT067N20NM6, TPH1R306PL, inductors, 2512 shunts) b
    Ten of the 2.2 µF at each converter phase, two at each starter phase, two 10 µF at each pump phase.
 2. **Driver within 20 mm of its MOSFETs.** Gate line and its return (source) next to each other or on top of each other. Never under the switching node of another phase.
 3. **Return of the high side driver** (BKx_SW, ST_x, FP_x, SP_x at the driver) directly from the source pad of the high side MOSFET, not from the inductor or the motor terminal.
+   **At the IPF067N20NM6 from pin 2 alone:** no copper area on it, only the line to the driver and the 47 kΩ. The load current uses pins 3, 5, 6 and 7. A net tie keeps the two apart
+   in the program, as `NT2` on V6.1. The same for the low sides of the converter, back to pin VSSB of the driver. The low sides of the starter have a shunt below them: there pin 2 is connected with the others.
 4. **Bootstrap capacitor at the pins** VB and VS, 12 V ceramics at the pins of the driver.
 5. **Damping places** (4.7 Ω, 1 nF, not fitted) directly from switching node to ground, at the low side MOSFET.
 6. **TVS** close to the terminals, with short wide connections. SMDJ120A at the converter MOSFETs. The one of VAUX at the inputs of the three modules.
@@ -85,8 +88,8 @@ All parts with a large loss (IPT067N20NM6, TPH1R306PL, inductors, 2512 shunts) b
 
 ## Heat
 
-- Thermal vias 0.3 mm, distance 1 mm, below every TOLL and SOP Advance MOSFET, filled if possible (otherwise the solder flows away).
-- TOLL MOSFETs: 25 vias or more each, connected to a copper area on the housing side. Insulating thermal pad of 0.5 to 1 mm to the housing: it must withstand 200 V or more.
+- Thermal vias 0.3 mm, distance 1 mm, below every D2PAK and SOP Advance MOSFET, filled if possible (otherwise the solder flows away).
+- D2PAK MOSFETs: 25 vias or more each, connected to a copper area on the housing side. Insulating thermal pad of 0.5 to 1 mm to the housing: it must withstand 200 V or more.
 - NTC resistors directly beside the hottest MOSFET (converter high side, starter low side, pump), connected to the same copper only through ground.
 - Shunts, precharge resistors and 2.2 Ω get warm: no electrolytic capacitor beside them.
 

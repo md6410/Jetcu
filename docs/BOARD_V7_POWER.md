@@ -1,7 +1,7 @@
 # Board V7: hardware selection
 
 **A selection on paper, not a tested design.** Losses and currents are calculated, not simulated or measured. Inductor, gate driver,
-amplifier and IPT067N20NM6 data was read in the datasheets. The SOP Advance MOSFETs are from product pages, with estimated switching charge. The pin assignment is in
+amplifier and IPF067N20NM6 data was read in the datasheets. The SOP Advance MOSFETs are from product pages, with estimated switching charge. The pin assignment is in
 [`BOARD_V7_PINS.md`](BOARD_V7_PINS.md), the schematic in [`BOARD_V7_SCHEMATIC.md`](BOARD_V7_SCHEMATIC.md).
 
 ## Requirements from the owner
@@ -39,11 +39,15 @@ supplies. None of them holds a program or makes a control decision.
 
 | Place | Part | Number |
 |---|---|---|
-| Starter bridge | IPT067N20NM6, 200 V, 6.7 mΩ, TOLL | 6 |
-| Converter | IPT067N20NM6 | 4 |
+| Starter bridge | IPF067N20NM6, 200 V, 6.7 mΩ, D2PAK with 7 pins | 6 |
+| Converter | IPF067N20NM6 | 4 |
 | Pump and separator bridges | TPH1R306PL, 60 V, 1.34 mΩ, SOP Advance | 12 |
 | Main switch, two in parallel per direction | TPH1R306PL | 4 |
 | Fuel valve, igniter | SI7469DP, P-channel, as on V6.1 (owner: works well) | 2 |
+
+**IPF067N20NM6 in place of the IPT067N20NM6 of the earlier drafts (owner).** Electrically the same: resistance, gate charge and diode differ by a few percent, the highest thermal resistance is the same.
+It has the package and the pins of the IPB044N15N5 of V6.1, so one footprint and one part serve both boards. It is a third larger and 4.4 mm high. Its longer
+leads would cost 1 W to 3 W in the converter (estimate), most of which is avoided by using source pin 2 only for the gate driver, see [`BOARD_V7_LAYOUT.md`](BOARD_V7_LAYOUT.md).
 
 **Pumps: same package, 60 V instead of 40 V.** The TPHR8504PL of V6.1 is the right size, but 40 V is too close: with the hardware limit of
 33 V and 10 V of ringing it sees 43 V. The TPH1R306PL of the same family has the same package, 60 V, a slightly smaller gate charge
@@ -81,7 +85,7 @@ on-resistance of a few pieces of every delivery.
 
 ## The body diode as three-phase rectifier
 
-IPT067N20NM6 datasheet: 137 A continuous (case at 25 °C), 548 A pulsed, 0.91 V typical and 1.0 V maximum at 126 A. From its curve: about 0.8 V at 35 A
+IPF067N20NM6 datasheet: 138 A continuous (case at 25 °C), 552 A pulsed, 0.90 V typical and 1.0 V maximum at 100 A. From its curve: about 0.8 V at 35 A
 cold and 0.6 V to 0.65 V hot. 0.7 V is used below. Each diode conducts for one third of the time.
 
 | | 35 A at the 28 V output (13 A on the 80 V bus) | 35 A on the DC bus itself |
@@ -126,7 +130,7 @@ Checked against the datasheet (V1.6):
 
 The converter switches hard at 80 kHz, where the gate current decides the heat. Two pieces, one per phase:
 
-| Driver, with IPT067N20NM6 at 40 A output | 80 V | 100 V |
+| Driver, with IPF067N20NM6 at 40 A output | 80 V | 100 V |
 |---|---|---|
 | FD6288Q | 22 W | 25 W |
 | **UCC21540** | **17 W to 19 W** | **19 W to 21 W** |
@@ -272,6 +276,6 @@ colder. It needs a separate sealed plate outside the electronics housing.
 
 ## Sources
 
-- MOSFETs: IPT067N20NM6 datasheet Rev. 2.1, Infineon;
+- MOSFETs: [IPF067N20NM6](https://www.infineon.com/assets/row/public/documents/24/49/infineon-ipf067n20nm6-datasheet-en.pdf) datasheet Rev. 2.1, Infineon;
   [TPH1R306PL](https://toshiba.semicon-storage.com/us/semiconductor/product/mosfets/12v-300v-mosfets/detail.TPH1R306PL.html) datasheet Rev. 4.0.A, [iS20M5R5S1T](https://idealsemi.com/industry-lowest-rdson-200v-mosfets-in-multiple-standard-power-packages-available-from-ideal-semiconductor/)
 - [UCC21540](https://www.ti.com/lit/gpn/ucc21540), [AGP4233](https://www.coilcraft.com/pdfs/agp4233.pdf), [INA241A](https://www.ti.com/lit/gpn/ina241a), [FD6288](https://shop.mev-elektronik.com/wp-content/uploads/FD6288.pdf)

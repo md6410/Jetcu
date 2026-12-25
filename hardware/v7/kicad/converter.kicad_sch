@@ -5,8 +5,8 @@
   (paper "A3")
   (title_block
     (title "Two-phase converter, 100 V to 28 V")
-    (date "2026-12-23")
-    (rev "V7 draft 6")
+    (date "2026-12-25")
+    (rev "V7 draft 7")
     (company "Jetcu")
     (comment 1 "Not built, not tested. See docs/BOARD_V7_SCHEMATIC.md"))
   (lib_symbols
@@ -724,7 +724,7 @@
             (effects
               (font
                 (size 1.27 1.27)))))))
-    (symbol "jetcu:IPT067N20NM6"
+    (symbol "jetcu:IPF067N20NM6"
       (pin_names
         (offset 0) hide)
       (in_bom yes)
@@ -735,13 +735,13 @@
           (font
             (size 1.27 1.27))
           (justify left)))
-      (property "Value" "IPT067N20NM6"
+      (property "Value" "IPF067N20NM6"
         (at 5.08 -1.27 0)
         (effects
           (font
             (size 1.27 1.27))
           (justify left)))
-      (property "Footprint" "Package_TO_SOT_SMD:Infineon_PG-HSOF-8-1"
+      (property "Footprint" "Package_TO_SOT_SMD:TO-263-7_TabPin4"
         (at 5.08 2.54 0)
         (effects
           (font
@@ -761,7 +761,7 @@
         (effects
           (font
             (size 1.27 1.27)) hide))
-      (symbol "IPT067N20NM6_0_1"
+      (symbol "IPF067N20NM6_0_1"
         (polyline
           (pts
             (xy 0.254 0)
@@ -894,7 +894,7 @@
             (type default))
           (fill
             (type outline))))
-      (symbol "IPT067N20NM6_1_1"
+      (symbol "IPF067N20NM6_1_1"
         (pin input line
           (at -5.08 0 0)
           (length 2.54)
@@ -918,13 +918,57 @@
               (font
                 (size 1.27 1.27)))))
         (pin passive line
+          (at 2.54 -5.08 90)
+          (length 2.54)
+          (name "S"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "3"
+            (effects
+              (font
+                (size 1.27 1.27)))) hide)
+        (pin passive line
+          (at 2.54 -5.08 90)
+          (length 2.54)
+          (name "S"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "5"
+            (effects
+              (font
+                (size 1.27 1.27)))) hide)
+        (pin passive line
+          (at 2.54 -5.08 90)
+          (length 2.54)
+          (name "S"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "6"
+            (effects
+              (font
+                (size 1.27 1.27)))) hide)
+        (pin passive line
+          (at 2.54 -5.08 90)
+          (length 2.54)
+          (name "S"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "7"
+            (effects
+              (font
+                (size 1.27 1.27)))) hide)
+        (pin passive line
           (at 2.54 5.08 270)
           (length 2.54)
           (name "D"
             (effects
               (font
                 (size 1.27 1.27))))
-          (number "3"
+          (number "4"
             (effects
               (font
                 (size 1.27 1.27)))))))
@@ -7294,7 +7338,7 @@
         (size 2.5 2.5))
       (justify left bottom))
     (uuid 783e64e8-998b-5b4b-9652-f514e1ae741d))
-  (text "Generating: current to the 28 V bus is positive at BK_I1 and BK_I2.\nStarting: both high sides stay on, the battery feeds the 100 V bus through the inductors. The bootstrap capacitors then need\nshort low side pulses (about 2 us each millisecond).\nThe dividers discharge the 100 V bus in about two minutes. Wait and measure before touching it."
+  (text "Generating: current to the 28 V bus is positive at BK_I1 and BK_I2.\nStarting: both high sides stay on, the battery feeds the 100 V bus through the inductors. The bootstrap capacitors then need\nshort low side pulses (about 2 us each millisecond).\nThe dividers discharge the 100 V bus in about two minutes. Wait and measure before touching it.\nPin 2 of each MOSFET is only for the return of its gate driver. The load current uses pins 3, 5, 6 and 7."
     (at 17.78 246.38 0)
     (effects
       (font
@@ -7868,7 +7912,7 @@
           (reference "C206")
           (unit 1)))))
   (symbol
-    (lib_id "jetcu:IPT067N20NM6")
+    (lib_id "jetcu:IPF067N20NM6")
     (at 137.16 43.18 0)
     (unit 1)
     (in_bom yes)
@@ -7881,13 +7925,13 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "IPT067N20NM6"
+    (property "Value" "IPF067N20NM6"
       (at 142.24 44.45 0)
       (effects
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Footprint" "Package_TO_SOT_SMD:Infineon_PG-HSOF-8-1"
+    (property "Footprint" "Package_TO_SOT_SMD:TO-263-7_TabPin4"
       (at 137.16 43.18 0)
       (effects
         (font
@@ -7903,6 +7947,14 @@
       (uuid 2b248c39-e315-5039-8fe9-4db836dcfa4d))
     (pin "3"
       (uuid ecc4880f-28c3-5648-8717-3b84c7e8eb3d))
+    (pin "5"
+      (uuid c0629ffe-9433-5592-b6da-d84039c46fd5))
+    (pin "6"
+      (uuid d09ef6ab-5c46-5b35-8115-91d4caa12110))
+    (pin "7"
+      (uuid df4b63fe-2a2f-50ed-b9c5-3f69fed82d13))
+    (pin "4"
+      (uuid f46b9232-3860-508e-87c9-7cf00e9b0371))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/b44bb23f-8639-5860-8dcc-a6dba2c1bc54"
@@ -8059,7 +8111,7 @@
           (reference "R209")
           (unit 1)))))
   (symbol
-    (lib_id "jetcu:IPT067N20NM6")
+    (lib_id "jetcu:IPF067N20NM6")
     (at 137.16 71.12 0)
     (unit 1)
     (in_bom yes)
@@ -8072,13 +8124,13 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "IPT067N20NM6"
+    (property "Value" "IPF067N20NM6"
       (at 142.24 72.39 0)
       (effects
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Footprint" "Package_TO_SOT_SMD:Infineon_PG-HSOF-8-1"
+    (property "Footprint" "Package_TO_SOT_SMD:TO-263-7_TabPin4"
       (at 137.16 71.12 0)
       (effects
         (font
@@ -8094,6 +8146,14 @@
       (uuid 23e1447e-2116-50ef-8138-8bae00ac1606))
     (pin "3"
       (uuid f85ea03b-6721-5944-ad73-764f86f31b56))
+    (pin "5"
+      (uuid faceef77-3e44-5c58-9b28-76ce7cac0de0))
+    (pin "6"
+      (uuid ac226fbf-44e3-5103-b619-b6c8c10bbc8c))
+    (pin "7"
+      (uuid 40ec6efe-18da-5b37-93b4-977bac47b33f))
+    (pin "4"
+      (uuid 811e3863-8afb-5c64-bc86-34f01aa8d311))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/b44bb23f-8639-5860-8dcc-a6dba2c1bc54"
@@ -9286,7 +9346,7 @@
           (reference "C217")
           (unit 1)))))
   (symbol
-    (lib_id "jetcu:IPT067N20NM6")
+    (lib_id "jetcu:IPF067N20NM6")
     (at 337.82 43.18 0)
     (unit 1)
     (in_bom yes)
@@ -9299,13 +9359,13 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "IPT067N20NM6"
+    (property "Value" "IPF067N20NM6"
       (at 342.9 44.45 0)
       (effects
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Footprint" "Package_TO_SOT_SMD:Infineon_PG-HSOF-8-1"
+    (property "Footprint" "Package_TO_SOT_SMD:TO-263-7_TabPin4"
       (at 337.82 43.18 0)
       (effects
         (font
@@ -9321,6 +9381,14 @@
       (uuid 0f8af9f7-5af7-5b66-a1df-ae19b0ba4421))
     (pin "3"
       (uuid 8a93b707-e0a1-5e5f-a66c-b76ad4a6238e))
+    (pin "5"
+      (uuid 815c9c98-3c08-5525-82ca-10f04ff70cb7))
+    (pin "6"
+      (uuid d5dfc6d6-03ea-59d9-96a2-339752476675))
+    (pin "7"
+      (uuid bb01983b-110f-5306-a7b6-17db02799622))
+    (pin "4"
+      (uuid 7bcf362e-ab80-5150-9e49-94361d936075))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/b44bb23f-8639-5860-8dcc-a6dba2c1bc54"
@@ -9477,7 +9545,7 @@
           (reference "R226")
           (unit 1)))))
   (symbol
-    (lib_id "jetcu:IPT067N20NM6")
+    (lib_id "jetcu:IPF067N20NM6")
     (at 337.82 71.12 0)
     (unit 1)
     (in_bom yes)
@@ -9490,13 +9558,13 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "IPT067N20NM6"
+    (property "Value" "IPF067N20NM6"
       (at 342.9 72.39 0)
       (effects
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Footprint" "Package_TO_SOT_SMD:Infineon_PG-HSOF-8-1"
+    (property "Footprint" "Package_TO_SOT_SMD:TO-263-7_TabPin4"
       (at 337.82 71.12 0)
       (effects
         (font
@@ -9512,6 +9580,14 @@
       (uuid a2e1fa9f-a58e-5d46-8425-d9901083ea77))
     (pin "3"
       (uuid 388b9984-f006-5759-a572-595a706474c0))
+    (pin "5"
+      (uuid 02dbdd4a-7572-5f03-bfd0-e6857ebc5263))
+    (pin "6"
+      (uuid 79679cb5-20b6-50dc-b3a6-a030504a7e33))
+    (pin "7"
+      (uuid e42bb6b2-a977-5d55-8d2d-2f140538d331))
+    (pin "4"
+      (uuid 6a0140b2-c0d3-568c-b86d-4f5b79146956))
     (instances
       (project "jetcu_v7"
         (path "/9e197b8f-1adf-5d8f-a9df-71d5ef9097b8/b44bb23f-8639-5860-8dcc-a6dba2c1bc54"

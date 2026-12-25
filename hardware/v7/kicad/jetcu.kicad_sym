@@ -5014,7 +5014,7 @@
           (effects
             (font
               (size 1.27 1.27)))))))
-  (symbol "IPT067N20NM6"
+  (symbol "IPF067N20NM6"
     (pin_names
       (offset 0) hide)
     (in_bom yes)
@@ -5025,13 +5025,13 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "IPT067N20NM6"
+    (property "Value" "IPF067N20NM6"
       (at 5.08 -1.27 0)
       (effects
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Footprint" "Package_TO_SOT_SMD:Infineon_PG-HSOF-8-1"
+    (property "Footprint" "Package_TO_SOT_SMD:TO-263-7_TabPin4"
       (at 5.08 2.54 0)
       (effects
         (font
@@ -5051,7 +5051,7 @@
       (effects
         (font
           (size 1.27 1.27)) hide))
-    (symbol "IPT067N20NM6_0_1"
+    (symbol "IPF067N20NM6_0_1"
       (polyline
         (pts
           (xy 0.254 0)
@@ -5184,7 +5184,7 @@
           (type default))
         (fill
           (type outline))))
-    (symbol "IPT067N20NM6_1_1"
+    (symbol "IPF067N20NM6_1_1"
       (pin input line
         (at -5.08 0 0)
         (length 2.54)
@@ -5208,13 +5208,57 @@
             (font
               (size 1.27 1.27)))))
       (pin passive line
+        (at 2.54 -5.08 90)
+        (length 2.54)
+        (name "S"
+          (effects
+            (font
+              (size 1.27 1.27))))
+        (number "3"
+          (effects
+            (font
+              (size 1.27 1.27)))) hide)
+      (pin passive line
+        (at 2.54 -5.08 90)
+        (length 2.54)
+        (name "S"
+          (effects
+            (font
+              (size 1.27 1.27))))
+        (number "5"
+          (effects
+            (font
+              (size 1.27 1.27)))) hide)
+      (pin passive line
+        (at 2.54 -5.08 90)
+        (length 2.54)
+        (name "S"
+          (effects
+            (font
+              (size 1.27 1.27))))
+        (number "6"
+          (effects
+            (font
+              (size 1.27 1.27)))) hide)
+      (pin passive line
+        (at 2.54 -5.08 90)
+        (length 2.54)
+        (name "S"
+          (effects
+            (font
+              (size 1.27 1.27))))
+        (number "7"
+          (effects
+            (font
+              (size 1.27 1.27)))) hide)
+      (pin passive line
         (at 2.54 5.08 270)
         (length 2.54)
         (name "D"
           (effects
             (font
               (size 1.27 1.27))))
-        (number "3"
+        (number "4"
           (effects
             (font
               (size 1.27 1.27)))))))

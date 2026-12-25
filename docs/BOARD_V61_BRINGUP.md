@@ -12,8 +12,7 @@ Everything here is read from the PCB and netlist files or calculated. **Nothing 
 | TPH1R306PL, 60 V (pumps) | Q6, Q7, now TPHR8504PL, 40 V | **Yes**, same package SOP Advance. Compare the pins with the drawing before soldering |
 | FD6288Q, TCAN1462, ACS37800, ICM-42688-P, EEPROM, TPSM63603, BC846, igniter and valve MOSFETs | the same parts | **Already there** |
 | Overvoltage diode with 30 V stand-off | D3, SMB | Yes, but only the SMB size (SMBJ30A), not SMDJ30A |
-| IPT067N20NM6, 200 V, TOLL | Q1 to Q4, Q8, Q9: D2PAK 7 pin | No. The present IPB044N15N5 (150 V) is good enough as long as no generator turns |
-| IPF067N20NM6, 200 V, D2PAK 7 pin | the same places | **Yes**, same pins as IPB044N15N5 (gate 1, drain 4 and tab, source 2, 3, 5, 6, 7). Electrically the same as the IPT version. Not needed before a generator turns: 6.7 mΩ in place of 4.4 mΩ, so more heat at the starter |
+| IPF067N20NM6, 200 V, D2PAK 7 pin | the same places | **Yes**, same pins as IPB044N15N5 (gate 1, drain 4 and tab, source 2, 3, 5, 6, 7). Not needed before a generator turns: 6.7 mΩ in place of the 4.4 mΩ of the present IPB044N15N5 (150 V), so more heat at the starter |
 | UCC21540 (converter) | IC7, QFN-24 | No |
 | INA241A2, three shunts per motor | IC1, SOT-23-5, one shunt per motor | No. Not needed: see below |
 | Two-phase converter, main switch, precharge | nothing | No. This is why the converter stays off on V6.1 |

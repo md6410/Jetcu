@@ -11,7 +11,7 @@ import os
 from sch import Project, Q, box, dump, prop, renumber, symbol, uid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REV, DATE = "V7 draft 6", "2026-12-23"
+REV, DATE = "V7 draft 7", "2026-12-25"
 
 R8, C8, C6 = "Resistor_SMD:R_0805_2012Metric", "Capacitor_SMD:C_0805_2012Metric", "Capacitor_SMD:C_0603_1608Metric"
 C10, C1206, C2220 = "Capacitor_SMD:C_1210_3225Metric", "Capacitor_SMD:C_1206_3216Metric", "Capacitor_SMD:C_2220_5750Metric"
@@ -46,7 +46,7 @@ def fet(kind, new, footprint, table):
 
 
 SO8 = {"1": ["4"], "2": ["1", "2", "3"], "3": ["5"]}
-fet("Q_NMOS_GSD", "IPT067N20NM6", "Package_TO_SOT_SMD:Infineon_PG-HSOF-8-1", {"1": ["1"], "2": ["2"], "3": ["3"]})
+fet("Q_NMOS_GSD", "IPF067N20NM6", "Package_TO_SOT_SMD:TO-263-7_TabPin4", {"1": ["1"], "2": ["2", "3", "5", "6", "7"], "3": ["4"]})
 fet("Q_NMOS_GSD", "TPH1R306PL", "Package_SO:PowerPAK_SO-8_Single", SO8)
 fet("Q_PMOS_GSD", "SI7469DP", "Package_SO:PowerPAK_SO-8_Single", SO8)
 P.use(symbol("Driver_FET", "UCC21520DW", "UCC21540DW"))
@@ -201,7 +201,7 @@ def esd(s, x, y, a, b):
 def gate(s, x, y, drv, name, ron, roff, sym, label):
     """MOSFET at x, y with gate resistor, faster turn-off path and pull-down. The source is wired down to y + 6."""
     q = s.add(sym, sym, x, y, prefix="Q")
-    g, d, src = {"IPT067N20NM6": ("1", "3", "2")}.get(sym, ("4", "5", "1"))
+    g, d, src = {"IPF067N20NM6": ("1", "4", "23567")}.get(sym, ("4", "5", "123"))
     r1 = s.h(R, ron, x - 14, y, fp=R8)
     di = s.h("MBR0540", "MBR0540", x - 18, y - 7)
     r2 = s.h(R, roff, x - 11, y - 7, fp=R8)
@@ -219,9 +219,7 @@ def gate(s, x, y, drv, name, ron, roff, sym, label):
     s.tag("." + name + "_D", x - 15, y - 7, 0, 1)
     s.join(name, (r1, r1.right), (r2, r2.right), (pd, pd.top), (q, g))
     s.tag(name, x - 6, y)
-    s.join(label, (q, src), (pd, pd.bottom))
-    if sym != "IPT067N20NM6":
-        s.join(label, (q, "2"), (q, "3"))
+    s.join(label, (pd, pd.bottom), *((q, n) for n in src))
     return q, d
 
 
@@ -407,7 +405,7 @@ for i, x in ((1, 14), (2, 172)):
     s.bank(x + 32, 76, [(C, "100n", C8), (C, "1u 25V", C8)], "+3V3", step=11)
     s.bank(x + 6, 94, [(C, "1u 25V", C8), (C, "10u 25V", C1206)], "+12V", step=11)
     bootstrap(s, x + 34, 92, p, p + "_VB", p + "_SW", "10u 25V")
-    half_bridge(s, x + 94, 30, "VBUS", p + "_SW", p, "3.3R", "1R", "IPT067N20NM6", reach=17)
+    half_bridge(s, x + 94, 30, "VBUS", p + "_SW", p, "3.3R", "1R", "IPF067N20NM6", reach=17)
     l = s.h("L", "22u AGP4233-223ME", x + 114, 41, fp="")
     s.join(p + "_SW", (l, l.left))
     r = s.h(R, "1m 3W", x + 130, 41, fp=R25)
@@ -433,7 +431,8 @@ s.text("28 V bus: ceramics at the converter output", 118, 140, 2.5)
 s.bank(124, 152, [(C, "10u 50V", C10)] * 12, "V28", step=13)
 s.bank(124, 170, [(C, "100n", C8)] * 2, "+3V3A", step=13)
 s.text("Generating: current to the 28 V bus is positive at BK_I1 and BK_I2.\nStarting: both high sides stay on, the battery feeds the 100 V bus through the inductors. The bootstrap capacitors then need\n"
-       "short low side pulses (about 2 us each millisecond).\nThe dividers discharge the 100 V bus in about two minutes. Wait and measure before touching it.", 14, 190)
+       "short low side pulses (about 2 us each millisecond).\nThe dividers discharge the 100 V bus in about two minutes. Wait and measure before touching it.\n"
+       "Pin 2 of each MOSFET is only for the return of its gate driver. The load current uses pins 3, 5, 6 and 7.", 14, 190)
 flag(s, 200, 166, "VBUS")
 for i, n in enumerate(("BK1_VB", "BK1_SW", "BK2_VB", "BK2_SW")):
     flag(s, 214 + 10 * i, 166, n)
@@ -475,8 +474,8 @@ def motor(name, title, m, sym, vbus, ron, roff, shunt, boot, notes):
     return s
 
 
-s = motor("starter", "Starter and generator bridge, 100 V bus", "ST", "IPT067N20NM6", "VBUS", "10R", "2.2R", "1m 3W", "2.2u 25V",
-          "Range +-82 A. Hardware trip about 67 A.\nShorting the generator with the three low sides\nalso trips this limit. The firmware has to ignore\nTRIP_ST while it does so.")
+s = motor("starter", "Starter and generator bridge, 100 V bus", "ST", "IPF067N20NM6", "VBUS", "10R", "2.2R", "1m 3W", "2.2u 25V",
+          "Range +-82 A. Hardware trip about 67 A.\nShorting the generator with the three low sides\nalso trips this limit. The firmware has to ignore\nTRIP_ST while it does so.\nPin 2 of the high sides is only for the return\nof the gate driver, the current uses 3, 5, 6, 7.")
 s.bank(90, 142, [(C, "2.2u 250V", C2220)] * 6, "VBUS", step=13)
 s.text("One pair of ceramics at each phase", 88, 154)
 for k, ph in enumerate("UVW"):
@@ -959,7 +958,7 @@ with open(os.path.join(HERE, "intended_nets.csv"), "w", newline="") as f:
 # What to buy. Where only a requirement stands here, every part that meets it is fine.
 GENERIC = {"R_": "1 %, 100 ppm/K, 0805 with 150 V", "C_": "X7R, 50 V if no voltage is given"}
 ORDER = {
-    "IPT067N20NM6": "IPT067N20NM6ATMA1", "SI7469DP": "SI7469DP-T1-GE3", "TPH1R306PL": "TPH1R306PL,L1Q: compare the package outline with the footprint",
+    "IPF067N20NM6": "IPF067N20NM6ATMA1, D2PAK with 7 pins. Not the IPB or IPT type", "SI7469DP": "SI7469DP-T1-GE3", "TPH1R306PL": "TPH1R306PL,L1Q: compare the package outline with the footprint",
     "FD6288Q": "Fortior FD6288Q, QFN-24", "INA241A2": "INA241A2IDR", "LMV339": "LMV339IDR", "LM5060": "LM5060MMX/NOPB", "TPS3823-33": "TPS3823-33QDBVRQ1, 125 C",
     "ESP32-S3-WROOM-1-N16R2": "85 C. ESP32-S3-WROOM-1-N16R8 only if the air at the module stays below 65 C", "AP2112K-3.3": "AP2112K-3.3TRG1",
     "24C256": "Type for 125 C, 3.3 V", "ADC128S102CIMT": "ADC128S102CIMT/NOPB, TSSOP-16, 105 C", "BC846B": "65 V", "MBR0540": "40 V, 0.5 A, SOD-123", "US1D": "200 V, 1 A, fast. Not US1A or US1B", "SS110": "100 V, 1 A",
