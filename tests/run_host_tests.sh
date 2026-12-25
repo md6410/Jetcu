@@ -11,10 +11,12 @@ app="firmware/app/*.c firmware/app/sim/*.c"
 include="-Ifirmware/lib -Ifirmware/core -Ifirmware/app"
 core="firmware/core/jetcu_engine.c firmware/core/jetcu_profile.c firmware/core/profiles/*.c"
 
-echo "== pin assignment of board V7"
+echo "== pin assignment and Keil projects of the boards"
 python3 tests/check_pins.py
-python3 firmware/board/v7/make_pins.py --check
-python3 firmware/board/v7/keil/make_project.py --check
+for board in v7 v61; do
+	python3 firmware/board/common/make_pins.py $board --check
+	python3 firmware/board/common/keil/make_project.py $board --check
+done
 echo "== schematic of board V7"
 python3 tests/check_schematic.py
 echo "== worst-case limits of board V7"

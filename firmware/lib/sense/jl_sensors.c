@@ -224,6 +224,36 @@ bool jl_max31856_read(const jl_reg_bus *b, jl_tc_type type, jl_tc_state *state, 
 	return true;
 }
 
+/* ------------------------------------------------------ thermocouple type K */
+/* Inverse polynomials of NIST for the three ranges of the voltage */
+float jl_tc_k_celsius(float mv)
+{
+	static const float below[] = { 0.0f, 2.5173462e1f, -1.1662878f, -1.0833638f, -8.9773540e-1f, -3.7342377e-1f, -8.6632643e-2f,
+		-1.0450598e-2f, -5.1920577e-4f },
+		middle[] = { 0.0f, 2.508355e1f, 7.860106e-2f, -2.503131e-1f, 8.315270e-2f, -1.228034e-2f, 9.804036e-4f, -4.413030e-5f,
+		1.057734e-6f, -1.052755e-8f },
+		above[] = { -1.318058e2f, 4.830222e1f, -1.646031f, 5.464731e-2f, -9.650715e-4f, 8.802193e-6f, -3.110810e-8f };
+	const float *d;
+	float t = 0.0f;
+	int n;
+
+	mv = mv > -5.8f ? (mv < 54.8f ? mv : 54.8f) : -5.8f;
+	d = mv < 0.0f ? below : (mv < 20.644f ? middle : above);
+	for (n = mv < 0.0f ? 8 : (mv < 20.644f ? 9 : 6); n >= 0; n--)
+		t = t * mv + d[n];
+	return t;
+}
+
+float jl_tc_k_mv(float celsius)
+{
+	float mv = 0.04f * celsius;
+	int k;
+
+	for (k = 0; k < 8; k++)
+		mv += 0.037f * (celsius - jl_tc_k_celsius(mv));
+	return mv;
+}
+
 /* --------------------------------------------------------------- ACS37800 */
 bool jl_acs37800_read(const jl_reg_bus *b, float divider, float range, float *volt, float *amp)
 {

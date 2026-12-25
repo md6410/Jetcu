@@ -1,0 +1,150 @@
+/* Made by make_pins.py from hardware/v61/pins.csv. Do not edit. */
+#ifndef BOARD_PINS_H
+#define BOARD_PINS_H
+
+#include "mcu/rt1064/jl_rt.h"
+
+#define PIN_ST_HU JL_PAD_EMC(29)
+#define PIN_ST_LU JL_PAD_EMC(30)
+#define PIN_ST_HV JL_PAD_EMC(31)
+#define PIN_ST_LV JL_PAD_EMC(32)
+#define PIN_ST_HW JL_PAD_EMC(33)
+#define PIN_ST_LW JL_PAD_EMC(34)
+#define PIN_FP_HU JL_PAD_EMC(6)
+#define PIN_FP_LU JL_PAD_EMC(7)
+#define PIN_FP_HV JL_PAD_EMC(8)
+#define PIN_FP_LV JL_PAD_EMC(9)
+#define PIN_FP_HW JL_PAD_EMC(10)
+#define PIN_FP_LW JL_PAD_EMC(11)
+#define PIN_SP_HU JL_PAD_EMC(23)
+#define PIN_SP_LU JL_PAD_EMC(24)
+#define PIN_SP_HV JL_PAD_EMC(25)
+#define PIN_SP_LV JL_PAD_EMC(26)
+#define PIN_SP_HW JL_PAD_EMC(27)
+#define PIN_SP_LW JL_PAD_EMC(28)
+#define PIN_BK_H JL_PAD_EMC(0)
+#define PIN_BK_L JL_PAD_EMC(1)
+#define PIN_FP_IDC JL_PAD_AD_B1(14)
+#define PIN_SP_IDC JL_PAD_AD_B1(5)
+#define PIN_FP_VU JL_PAD_AD_B0(0)
+#define PIN_FP_VV JL_PAD_AD_B1(7)
+#define PIN_FP_VW JL_PAD_AD_B1(2)
+#define PIN_FP_STAR JL_PAD_AD_B1(6)
+#define PIN_SP_VU JL_PAD_AD_B1(12)
+#define PIN_SP_VV JL_PAD_AD_B1(8)
+#define PIN_SP_VW JL_PAD_AD_B0(1)
+#define PIN_SP_STAR JL_PAD_AD_B0(14)
+#define PIN_ST_VU JL_PAD_AD_B1(10)
+#define PIN_ST_VV JL_PAD_AD_B0(3)
+#define PIN_ST_VW JL_PAD_AD_B1(0)
+#define PIN_ST_STAR JL_PAD_AD_B1(1)
+#define PIN_V_28 JL_PAD_AD_B1(3)
+#define PIN_V_BUS JL_PAD_AD_B1(11)
+#define PIN_EGT JL_PAD_AD_B1(9)
+#define PIN_CIT JL_PAD_AD_B1(4)
+#define PIN_THROTTLE JL_PAD_AD_B0(15)
+#define PIN_CAN_TX JL_PAD_SD_B1(2)
+#define PIN_CAN_RX JL_PAD_SD_B1(3)
+#define PIN_CAN_STB JL_PAD_SD_B1(1)
+#define PIN_ESP_RX JL_PAD_AD_B0(12)
+#define PIN_ESP_TX JL_PAD_AD_B0(13)
+#define PIN_SWDIO JL_PAD_AD_B0(6)
+#define PIN_SWDCLK JL_PAD_AD_B0(7)
+#define PIN_FUEL_VALVE JL_PAD_EMC(41)
+#define PIN_IGNITION JL_PAD_EMC(40)
+#define PIN_GATE_10V_EN JL_PAD_B1(7)
+#define PIN_RPM_OUT JL_PAD_B1(3)
+#define PIN_WDOG_B JL_PAD_B1(13)
+#define PIN_SW_IN JL_PAD_SD_B1(0)
+#define PIN_FUSE_FP JL_PAD_B1(15)
+#define PIN_FUSE_SP JL_PAD_B1(10)
+#define PIN_FUSE_VALVE JL_PAD_B1(9)
+#define PIN_FUSE_IGN JL_PAD_EMC(22)
+#define PIN_PG_3V3 JL_PAD_EMC(12)
+#define PIN_PG_5V JL_PAD_EMC(15)
+#define PIN_PG_10V JL_PAD_B1(14)
+#define PIN_ICM_SCK JL_PAD_SD_B0(0)
+#define PIN_ICM_CS JL_PAD_SD_B0(1)
+#define PIN_ICM_MOSI JL_PAD_SD_B0(2)
+#define PIN_ICM_MISO JL_PAD_SD_B0(3)
+#define PIN_ICM_INT JL_PAD_EMC(2)
+#define PIN_I2C2_SDA JL_PAD_SD_B1(10)
+#define PIN_I2C2_SCL JL_PAD_SD_B1(11)
+#define PIN_EE_SDA JL_PAD_SD_B1(5)
+#define PIN_EE_SCL JL_PAD_SD_B1(4)
+#define PIN_LED JL_PAD_EMC(16)
+
+#ifdef BOARD_PIN_TABLE
+/* pad, function, input selection register and value, level (-1: no output), electrical settings */
+static const jl_rt_pin board_pins[] = {
+	{ PIN_ST_HU, JL_PIN_GPIO, 0, 0, 0, JL_PIN_OUT },
+	{ PIN_ST_LU, JL_PIN_GPIO, 0, 0, 0, JL_PIN_OUT },
+	{ PIN_ST_HV, JL_PIN_GPIO, 0, 0, 0, JL_PIN_OUT },
+	{ PIN_ST_LV, JL_PIN_GPIO, 0, 0, 0, JL_PIN_OUT },
+	{ PIN_ST_HW, JL_PIN_GPIO, 0, 0, 0, JL_PIN_OUT },
+	{ PIN_ST_LW, JL_PIN_GPIO, 0, 0, 0, JL_PIN_OUT },
+	{ PIN_FP_HU, 1, 0x478, 0, -1, JL_PIN_OUT },
+	{ PIN_FP_LU, 1, 0x488, 0, -1, JL_PIN_OUT },
+	{ PIN_FP_HV, 1, 0x47C, 0, -1, JL_PIN_OUT },
+	{ PIN_FP_LV, 1, 0x48C, 0, -1, JL_PIN_OUT },
+	{ PIN_FP_HW, 1, 0x480, 0, -1, JL_PIN_OUT },
+	{ PIN_FP_LW, 1, 0x490, 0, -1, JL_PIN_OUT },
+	{ PIN_SP_HU, 1, 0x458, 0, -1, JL_PIN_OUT },
+	{ PIN_SP_LU, 1, 0x468, 0, -1, JL_PIN_OUT },
+	{ PIN_SP_HV, 1, 0x45C, 0, -1, JL_PIN_OUT },
+	{ PIN_SP_LV, 1, 0x46C, 0, -1, JL_PIN_OUT },
+	{ PIN_SP_HW, 1, 0x460, 0, -1, JL_PIN_OUT },
+	{ PIN_SP_LW, 1, 0x470, 0, -1, JL_PIN_OUT },
+	{ PIN_BK_H, JL_PIN_GPIO, 0, 0, 0, JL_PIN_OUT },
+	{ PIN_BK_L, JL_PIN_GPIO, 0, 0, 0, JL_PIN_OUT },
+	{ PIN_FP_IDC, JL_PIN_GPIO, 0, 0, -1, JL_PIN_ANALOG },
+	{ PIN_SP_IDC, JL_PIN_GPIO, 0, 0, -1, JL_PIN_ANALOG },
+	{ PIN_FP_VU, JL_PIN_GPIO, 0, 0, -1, JL_PIN_ANALOG },
+	{ PIN_FP_VV, JL_PIN_GPIO, 0, 0, -1, JL_PIN_ANALOG },
+	{ PIN_FP_VW, JL_PIN_GPIO, 0, 0, -1, JL_PIN_ANALOG },
+	{ PIN_FP_STAR, JL_PIN_GPIO, 0, 0, -1, JL_PIN_ANALOG },
+	{ PIN_SP_VU, JL_PIN_GPIO, 0, 0, -1, JL_PIN_ANALOG },
+	{ PIN_SP_VV, JL_PIN_GPIO, 0, 0, -1, JL_PIN_ANALOG },
+	{ PIN_SP_VW, JL_PIN_GPIO, 0, 0, -1, JL_PIN_ANALOG },
+	{ PIN_SP_STAR, JL_PIN_GPIO, 0, 0, -1, JL_PIN_ANALOG },
+	{ PIN_ST_VU, JL_PIN_GPIO, 0, 0, -1, JL_PIN_ANALOG },
+	{ PIN_ST_VV, JL_PIN_GPIO, 0, 0, -1, JL_PIN_ANALOG },
+	{ PIN_ST_VW, JL_PIN_GPIO, 0, 0, -1, JL_PIN_ANALOG },
+	{ PIN_ST_STAR, JL_PIN_GPIO, 0, 0, -1, JL_PIN_ANALOG },
+	{ PIN_V_28, JL_PIN_GPIO, 0, 0, -1, JL_PIN_ANALOG },
+	{ PIN_V_BUS, JL_PIN_GPIO, 0, 0, -1, JL_PIN_ANALOG },
+	{ PIN_EGT, JL_PIN_GPIO, 0, 0, -1, JL_PIN_ANALOG },
+	{ PIN_CIT, JL_PIN_GPIO, 0, 0, -1, JL_PIN_ANALOG },
+	{ PIN_THROTTLE, JL_PIN_GPIO, 0, 0, -1, JL_PIN_ANALOG },
+	{ PIN_CAN_TX, 4, 0, 0, -1, JL_PIN_OUT },
+	{ PIN_CAN_RX, 4, 0x44C, 0, -1, JL_PIN_IN_UP },
+	{ PIN_CAN_STB, JL_PIN_GPIO, 0, 0, 1, JL_PIN_OUT },
+	{ PIN_ESP_RX, 2, 0, 0, -1, JL_PIN_OUT },
+	{ PIN_ESP_TX, 2, 0, 0, -1, JL_PIN_IN_UP },
+	{ PIN_FUEL_VALVE, JL_PIN_GPIO, 0, 0, 0, JL_PIN_OUT },
+	{ PIN_IGNITION, JL_PIN_GPIO, 0, 0, 0, JL_PIN_OUT },
+	{ PIN_GATE_10V_EN, JL_PIN_GPIO, 0, 0, 0, JL_PIN_OUT },
+	{ PIN_RPM_OUT, JL_PIN_GPIO, 0, 0, 0, JL_PIN_OUT },
+	{ PIN_WDOG_B, 0, 0, 0, -1, JL_PIN_OUT },
+	{ PIN_SW_IN, JL_PIN_GPIO, 0, 0, -1, JL_PIN_IN },
+	{ PIN_FUSE_FP, JL_PIN_GPIO, 0, 0, -1, JL_PIN_IN },
+	{ PIN_FUSE_SP, JL_PIN_GPIO, 0, 0, -1, JL_PIN_IN },
+	{ PIN_FUSE_VALVE, JL_PIN_GPIO, 0, 0, -1, JL_PIN_IN },
+	{ PIN_FUSE_IGN, JL_PIN_GPIO, 0, 0, -1, JL_PIN_IN },
+	{ PIN_PG_3V3, JL_PIN_GPIO, 0, 0, -1, JL_PIN_IN },
+	{ PIN_PG_5V, JL_PIN_GPIO, 0, 0, -1, JL_PIN_IN },
+	{ PIN_PG_10V, JL_PIN_GPIO, 0, 0, -1, JL_PIN_IN },
+	{ PIN_ICM_SCK, 4, 0x4F0, 1, -1, JL_PIN_OUT },
+	{ PIN_ICM_CS, JL_PIN_GPIO, 0, 0, 1, JL_PIN_OUT },
+	{ PIN_ICM_MOSI, 4, 0x4F8, 1, -1, JL_PIN_OUT },
+	{ PIN_ICM_MISO, 4, 0x4F4, 1, -1, JL_PIN_IN_DOWN },
+	{ PIN_ICM_INT, JL_PIN_GPIO, 0, 0, -1, JL_PIN_IN },
+	{ PIN_I2C2_SDA, 3 | JL_PIN_SION, 0x4D8, 0, -1, JL_PIN_OPEN_DRAIN },
+	{ PIN_I2C2_SCL, 3 | JL_PIN_SION, 0x4D4, 0, -1, JL_PIN_OPEN_DRAIN },
+	{ PIN_EE_SDA, 2 | JL_PIN_SION, 0x4D0, 0, -1, JL_PIN_OPEN_DRAIN },
+	{ PIN_EE_SCL, 2 | JL_PIN_SION, 0x4CC, 0, -1, JL_PIN_OPEN_DRAIN },
+	{ PIN_LED, JL_PIN_GPIO, 0, 0, 0, JL_PIN_OUT },
+};
+#endif
+
+#endif

@@ -215,6 +215,7 @@ static const char *locked;
 static const char *lock(void *c) { (void)c; return locked; }
 static const char *wrong;
 static const char *check_all(void *c, const ecu_settings *q) { (void)c; (void)q; return wrong; }
+static const char *no_test(void *c, int test) { (void)c; return test == ECU_TEST_CONVERTER ? "not here" : 0; }
 static bool board(void *c, int motor, const ecu_settings *q, jl_motor_board *b)
 {
 	(void)c;
@@ -230,6 +231,7 @@ static void test_board(void)
 	CHECK(!a.pending_error);
 	CHECK(ecu_set(&a, "pump.rpm_max", 15000) == JL_PARAM_OK && ecu_set(&a, "pump.mode", 1) == JL_PARAM_OK);
 	CHECK(a.pending_error && strstr(a.pending_error, "phase voltages") && a.active.motor[1].mode == (float)JL_MODE_FOC);
+	CHECK(strstr(ecu_test_error(&a, ECU_TEST_PUMP), "settings"));       /* it would run with the old ones */
 	CHECK(ecu_set(&a, "pump.mode", 0) == JL_PARAM_OK && !a.pending_error);
 	CHECK(ecu_set(&a, "pump.pwm_khz", 75) == JL_PARAM_OK && a.pending_error && strstr(a.pending_error, "hardware"));
 	CHECK(ecu_set(&a, "pump.pwm_khz", 40) == JL_PARAM_OK && !a.pending_error);
@@ -239,7 +241,16 @@ static void test_board(void)
 	CHECK(ecu_set(&a, "power.out_v", 26) == JL_PARAM_OK && a.pending_error == wrong && a.active.out_v == 28);
 	wrong = 0;
 	CHECK(ecu_set(&a, "power.out_v", 27) == JL_PARAM_OK && !a.pending_error && a.active.out_v == 27);
-	io.check = 0; fresh();
+	io.check = 0;
+	{                                            /* standards and tests of another board */
+		static const ecu_standard own[] = { { "pump.pwm_khz", 25 }, { "pump.i_max", 12 }, { 0, 0 } };
+		io.standards = own; io.test_lock = no_test; fresh();
+		CHECK(a.active.motor_pwm_khz[1] == 25 && a.active.motor[1].i_max == 12 && a.active.motor_pwm_khz[2] == 40);
+		CHECK(!strcmp(ecu_test_error(&a, ECU_TEST_CONVERTER), "not here") && !ecu_test_error(&a, ECU_TEST_PUMP));
+		io.standards = 0; io.test_lock = 0;
+	}
+	fresh();
+	CHECK(a.active.motor_pwm_khz[1] == 40 && a.active.motor[1].i_max == 15);
 
 	locked = "start refused: test";
 	control(JC_CMD_START); run(1);

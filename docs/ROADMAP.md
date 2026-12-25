@@ -5,6 +5,7 @@ power at full voltage.
 
 **Order decided by the owner: first the present board V6.1** with FOC on pump and separator, communication and the starter, then board V7. See
 [`BOARD_V61_BRINGUP.md`](BOARD_V61_BRINGUP.md).
+The program for it is written and runs on a simulated board: [`firmware/board/v61/`](../firmware/board/v61/README.md). Next: the board on the bench.
 
 ## 1. Engine logic that runs on a PC
 

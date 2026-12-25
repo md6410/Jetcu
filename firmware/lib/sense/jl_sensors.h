@@ -58,6 +58,11 @@ bool jl_max31856_start(const jl_reg_bus *bus, jl_tc_type type);
 /* False after NO_ANSWER: the chip is not there or was reset, start it again */
 bool jl_max31856_read(const jl_reg_bus *bus, jl_tc_type type, jl_tc_state *state, float *celsius, float *cold);
 
+/* Thermocouple type K at an amplifier and an ADC, -200 to 1372 C within 0.1 C:
+ * T = jl_tc_k_celsius(mv + jl_tc_k_mv(temperature where the wires end)) */
+float jl_tc_k_celsius(float mv);
+float jl_tc_k_mv(float celsius);
+
 /* --------------------------------------------------------------- ACS37800 */
 /* Momentary voltage and current. divider: input voltage / voltage at the chip.
  * range: 30 or 90 A, by the version of the chip. I2C, address 0x60 to 0x63. */

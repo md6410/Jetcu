@@ -1,7 +1,5 @@
 #include "ecu_app.h"
 
-const char *const ecu_name = "Jetcu V7";
-
 /* Places in the EEPROM. Two of each, see jl_param.h */
 static const jl_store_place AT_SETTINGS = { 0, 4096 }, AT_BASELINE = { 8192, 1024 }, AT_PROTOCOL = { 10240, 4096 },
 	AT_TOTALS = { 18432, 64 };
@@ -609,12 +607,16 @@ const char *ecu_test_error(const ecu_app *a, int test)
 
 	if (test < ECU_TEST_IGNITER || test > ECU_TEST_LAST)
 		return "unknown";
+	if (a->io.test_lock && a->io.test_lock(a->io.ctx, test))
+		return a->io.test_lock(a->io.ctx, test);
 	if (a->engine.mode != JC_OFF)
 		return "only with the engine off and standing still";
 	if (test == ECU_TEST_CONVERTER)
 		return 0;
 	if (!a->engine.rpm_ok || a->engine.rpm > 0.005f * p->max_rpm)
 		return "only with the engine off and standing still";
+	if ((test == ECU_TEST_PUMP || test == ECU_TEST_SEPARATOR) && a->pending_error)
+		return "the settings contain an error";      /* what is on the screen is not what would run */
 	/* Fuel and sparks need a cold engine, the board alone needs no sensor */
 	if (test <= ECU_TEST_SEPARATOR && !(a->engine.egt_ok && a->engine.egt < p->cool_done_egt))
 		return "only with a cold engine and a good exhaust temperature sensor";

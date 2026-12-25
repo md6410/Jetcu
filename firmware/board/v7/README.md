@@ -9,7 +9,7 @@ for this board. No vendor files, no operating system.
 
 ```sh
 make                                   # needs gcc-arm-none-eabi and python3
-RENODE=/path/renode ../../../tests/run_board_tests.sh
+RENODE=/path/renode ../../../tests/run_board_tests.sh v7
 ```
 
 Or with Keil, see [below](#with-keil).
@@ -23,13 +23,13 @@ The file name does not say what is inside. The page shows the version: date and 
 
 | File | What it does |
 |---|---|
-| `main.c` | Order of everything: every 10 ms the ECU step, in between messages, vibration, saving |
-| `power.c` | Capacitors through resistors, main switch, 12 V of the gate drivers. Three tries, then it stays off |
+| `../common/main.c` | Order of everything: every 10 ms the ECU step, in between messages, vibration, saving |
+| `power.c`, `supply.c` | Capacitors through resistors, main switch, 12 V of the gate drivers. Three tries, then it stays off |
 | `motors.c` | Starter, pump and separator on the PWM units; FOC or ESC as fitted |
 | `converter.c` | The converter: battery to starter, generator to battery, shorted generator |
 | `sensors.c` | All sensors. One that is missing is told to the station, the rest works on |
-| `update.c`, `image.c` | A new program from the station, and the trial after it. Name and version of this one |
-| `board_pins.h` | Made by `make_pins.py` out of [`pins.csv`](../../../hardware/v7/pins.csv) |
+| `../common/update.c`, `image.c` | A new program from the station, and the trial after it. Name and version of this one |
+| `board_pins.h` | Made by `../common/make_pins.py v7` out of [`pins.csv`](../../../hardware/v7/pins.csv) |
 
 ## What works and what does not
 
@@ -60,14 +60,14 @@ No other packs, no C library. It has the same source files as the Makefile and t
 1. Options for Target, Debug: choose the programmer (J-Link: SW, 4 MHz to begin with). In both targets.
 2. Target `Loader`: Build, Download. 3. Target `Jetcu V7`: Build, Download.
 
-After every build `finish.ps1` runs by itself. It looks at the finished program (vector table, places in the memory, boot header) and writes the check value
+After every build `../common/keil/finish.ps1` runs by itself. It looks at the finished program (vector table, places in the memory, boot header) and writes the check value
 into it, because the loader starts nothing without one. If it says "Do NOT load this program", then do not. It also makes `keil/Objects/jetcu_v7.ecu` for the
 Station page.
 
 **In the debugger:** at a breakpoint the PWM of motors and converter goes off, but the fuel valve, the igniter and the main switch stay as they are, nobody watches the
 engine, and the generator is no longer shorted when its voltage is too high. So never with an engine that runs.
 
-A new source file: put it into its folder, then `python3 keil/make_project.py`. It changes only the file lists in the project.
+A new source file: put it into its folder, then `python3 ../common/keil/make_project.py v7`. It changes only the file lists in the project.
 
 > **Never opened in Keil yet.** `tests/run_keil_tests.sh` builds the project with clang, which Arm Compiler 6 is made from, and runs the result on the simulated
 > board. The linker file and the options are compared with the manuals of Arm and Keil. What that cannot show: whether µVision and the linker of Arm accept every line. If the first build says anything, the text of the window

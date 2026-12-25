@@ -76,8 +76,13 @@ for (const f of Object.keys(FAULTS)) assert.ok(FAULTS[f].length === 5);
 }
 
 /* every sentence of the firmware has a translation */
-const src = ['firmware/core/jetcu_profile.c', 'firmware/lib/motor/jl_motor.c', 'firmware/lib/comm/jl_proto.c', 'firmware/app/ecu_app.c', 'firmware/app/ecu_tune.c', 'firmware/app/ecu_link.c', 'firmware/lib/update/jl_update.c', 'firmware/board/v7/update.c', 'firmware/board/v7/main.c'].map(f => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8')).join('\n');
+const src = ['firmware/core/jetcu_profile.c', 'firmware/lib/motor/jl_motor.c', 'firmware/lib/comm/jl_proto.c', 'firmware/app/ecu_app.c', 'firmware/app/ecu_tune.c', 'firmware/app/ecu_link.c', 'firmware/lib/update/jl_update.c'].map(f => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8')).join('\n');
 for (const m of src.matchAll(/(?:return|error =|ecu_text\(a, \d,|finish\(a, ECU_TS_\w+,|text = )\s*"([^"]{3,})"/g)) assert.ok(SENTENCES[m[1]] || ['no profile', 'unknown'].includes(m[1]), 'no translation: ' + m[1]);
+
+/* and those of the boards: whatever looks like a sentence there */
+const board = fs.globSync(new URL('../../firmware/board/*/*.c', import.meta.url).pathname).map(f => fs.readFileSync(f, 'utf8').replace(/\/\*[^]*?\*\//g, '')).join('\n');
+const spoken = [...board.matchAll(/"([a-z][^"\\%]{12,})"/g)].map(m => m[1]).filter(s => / \S+ /.test(s) && !s.endsWith(': '));
+assert.ok(spoken.length > 30); for (const s of spoken) assert.ok(SENTENCES[s], 'no translation: ' + s);
 
 /* and those of the ESP32 */
 const esp = ['bridge.c', 'web.c', 'update.c'].map(f => fs.readFileSync(new URL('../esp32/main/' + f, import.meta.url), 'utf8')).join('\n');

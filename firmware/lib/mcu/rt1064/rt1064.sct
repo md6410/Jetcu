@@ -7,7 +7,7 @@
  *   --entry=Reset_Handler --no_scanlib --datacompressor=off --predefine="-DJL_SLOT"
  *   --keep=*(.vectors), and for each of the other parts that nothing in the program names
  *
- * and of the compiler: -nostdlib -nostdlibinc -fno-builtin. See firmware/board/v7/keil/.
+ * and of the compiler: -nostdlib -nostdlibinc -fno-builtin. See firmware/board/*/keil/.
  * jl_rt_start.c does the copying, with the names of the regions. All addresses are fixed: if
  * something does not fit, the linker says so.
  */

@@ -3,7 +3,7 @@
 Everything the ECU does, without hardware access: settings, engine logic ([`core/`](../core/README.md)), vibration, automatic
 tuning, protocols and the messages to the web station. The same files run in the tests, in the browser demo and on the ECU.
 
-> **Not tried on a real board yet.** For board V7 there is a complete program, see [`board/v7/`](../board/v7/README.md). It runs
+> **Not tried on a real board yet.** For boards V6.1 and V7 there are complete programs, see [`board/v61/`](../board/v61/README.md) and [`board/v7/`](../board/v7/README.md). It runs
 > on a simulated board. The simulated engine is not fitted to a real one.
 
 | File | What it is |

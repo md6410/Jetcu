@@ -110,6 +110,8 @@ typedef struct {
 	const char *(*install)(void *ctx, const uint8_t *file, uint32_t len);
 } ecu_update;
 
+typedef struct { const char *key; float value; } ecu_standard;
+
 typedef struct {
 	void *ctx;
 	/* If the station uses the CAN bus, whole messages of up to 66 frames come at once. */
@@ -124,8 +126,12 @@ typedef struct {
 	const char *(*check)(void *ctx, const ecu_settings *s);
 	/* A text if the hardware forbids a start of the engine. May be 0 */
 	const char *(*start_lock)(void *ctx);
+	/* A text if the hardware cannot do this test (ECU_TEST_...). May be 0 */
+	const char *(*test_lock)(void *ctx, int test);
 	jl_store_io store;                       /* 32 KB; read and write may be 0 */
 	ecu_update *update;                      /* 0: the board cannot take a new program from the station */
+	const char *name;                        /* of the board, for the station */
+	const ecu_standard *standards;           /* settings that need another standard value on this board; the last has key 0. May be 0 */
 } ecu_io;
 
 /* ------------------------------------------------------------------ tuning */
@@ -227,8 +233,6 @@ typedef struct {
 } ecu_app;
 
 /* ----------------------------------------------------------------- program */
-
-extern const char *const ecu_name;
 
 void ecu_init(ecu_app *a, const ecu_io *io);
 void ecu_step(ecu_app *a, const ecu_measure *m, uint32_t now_ms, ecu_drive *d);

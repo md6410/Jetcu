@@ -6,8 +6,8 @@ Listings/
 JLinkLog*.txt
 *.base@*
 *.update@*
-firmware/board/v7/keil/RTE/
-firmware/board/v7/keil/*.uvoptx
+firmware/board/*/keil/RTE/
+firmware/board/*/keil/*.uvoptx
 
 # Altium working files
 History/
@@ -19,4 +19,4 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
-firmware/board/v7/build/
+firmware/board/*/build/

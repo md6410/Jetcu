@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Builds the Keil project without Keil: build.py <folder> [renode]
+"""Builds the Keil project of a board without Keil: build.py <v7|v61> <folder> [renode]
 
-Reads files and options from jetcu_v7.uvprojx, compiles with clang, which Arm Compiler 6 is made
+Reads files and options from it, compiles with clang, which Arm Compiler 6 is made
 from, and turns rt1064.sct into a script for the GNU linker. This proves that the code works
 with that compiler and that every address, region and name fits together. It does not prove
 that armlink understands the scatter file.
@@ -15,9 +15,9 @@ import xml.etree.ElementTree as xml
 from concurrent.futures import ThreadPoolExecutor
 
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
-keil = os.path.join(root, "firmware/board/v7/keil")
-out = os.path.abspath(sys.argv[1])
-CPU = f"--target=arm-none-eabi -mcpu=cortex-m7 -mfpu={'vfpv4-d16' if 'renode' in sys.argv[2:] else 'fpv5-d16'} -mfloat-abi=hard".split()
+keil = os.path.join(root, "firmware/board", sys.argv[1], "keil")
+out = os.path.abspath(sys.argv[2])
+CPU = f"--target=arm-none-eabi -mcpu=cortex-m7 -mfpu={'vfpv4-d16' if 'renode' in sys.argv[3:] else 'fpv5-d16'} -mfloat-abi=hard".split()
 # What µVision adds by itself for the settings of the project; the version is only looked at with #ifdef
 KEIL = "-std=c99 -funsigned-char -fshort-enums -fshort-wchar -ffunction-sections -gdwarf-4 -D__ARMCC_VERSION=6220000 -Werror".split()
 KINDS = {"+RO": ".text .text.* .rodata .rodata.* .ARM.exidx*", "+RW": ".data .data.*", "+ZI": ".bss .bss.* COMMON"}
@@ -59,7 +59,7 @@ def linker_script(sct, defines, copies):
     return "MEMORY {\n" + memory + "}\nENTRY(Reset_Handler)\nSECTIONS {\n" + body + "\t/DISCARD/ : { *(.boot_*) *(.image_head) *(.comment) *(.ARM.attributes) }\n}\n"
 
 
-for t in xml.parse(os.path.join(keil, "jetcu_v7.uvprojx")).getroot().iter("Target"):
+for t in xml.parse(os.path.join(keil, f"jetcu_{sys.argv[1]}.uvprojx")).getroot().iter("Target"):
     name = t.findtext(".//OutputName")
     folder = os.path.join(out, name + ".o")
     os.makedirs(folder, exist_ok=True)

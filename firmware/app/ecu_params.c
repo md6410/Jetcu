@@ -193,9 +193,11 @@ const jl_param *ecu_params(ecu_app *a)
 {
 	static jl_param list[COUNT];
 	static ecu_app *owner;
+	static const ecu_standard *board;
+	const ecu_standard *own;
 	int i;
 
-	if (owner != a) {
+	if (owner != a || board != a->io.standards) {
 		for (i = 0; i < COUNT; i++) {
 			const entry *t = &table[i];
 			jl_param *p = &list[i];
@@ -209,7 +211,11 @@ const jl_param *ecu_params(ecu_app *a)
 			p->type = t->type;
 			p->flags = t->flags;
 		}
+		for (own = a->io.standards; own && own->key; own++)
+			if ((i = jl_param_find(list, COUNT, own->key)) >= 0)
+				list[i].standard = own->value;
 		owner = a;
+		board = a->io.standards;
 	}
 	return list;
 }

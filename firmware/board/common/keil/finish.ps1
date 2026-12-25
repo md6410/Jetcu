@@ -1,7 +1,7 @@
 <#
 Runs after every build in Keil: finish.ps1 <the .axf>
 
-Looks at the program before it can reach the board. For the target "Jetcu V7" it also does the
+Looks at the program before it can reach the board. For the program of the ECU it also does the
 work of firmware/lib/update/image.py: it writes size, check value and version into the head,
 in the .axf itself, because the loader starts nothing without them, and makes the .ecu for the
 Station page. Works with the PowerShell that every Windows 10 has.

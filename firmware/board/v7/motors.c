@@ -84,6 +84,8 @@ const char *motors_check(void *ctx, const ecu_settings *s)
 	return e ? e : converter_check(s, t);
 }
 
+const char *motors_test(void *ctx, int test) { (void)ctx; (void)test; return 0; }
+
 /* --------------------------------------------------------------- settings */
 
 /* Trip pins, all active low. Too much current stops its own bridge, the rest is for all */

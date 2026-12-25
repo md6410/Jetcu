@@ -1,4 +1,4 @@
-// Processor and memories of the RT1064 as after a reset, and the units of v7.cs
+// Processor and memories of the RT1064 as after a reset, and the units of board.cs
 nvic: IRQControllers.NVIC @ sysbus 0xE000E000
     systickFrequency: 528000000
     priorityMask: 0xF0

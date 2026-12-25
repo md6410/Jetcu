@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""Writes the lists of source files in jetcu_v7.uvprojx, the same files as in the Makefile.
+"""Writes the lists of source files in the Keil project of a board, the same files as in its Makefile:
+make_project.py <v7|v61> [--check]
+
 Everything else in it stays as µVision has saved it. With --check: only compares."""
 import os
 import re
 import subprocess
 import sys
 
-here = os.path.dirname(os.path.abspath(__file__))
-project = os.path.join(here, "jetcu_v7.uvprojx")
+board = sys.argv[1]
+boards = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
+here = os.path.abspath(os.path.join(boards, board, "keil"))
+project = os.path.join(here, f"jetcu_{board}.uvprojx")
 GROUPS = (("lib/mcu/", "Library: RT1064"), ("lib/update/", "Library: update"), ("lib/motor/", "Library: motor"),
-          ("lib/power/", "Library: power"), ("lib/", "Library"), ("core/", "Engine"), ("app/", "ECU"), ("board/v7/", "Board V7"))
+          ("lib/power/", "Library: power"), ("lib/", "Library"), ("core/", "Engine"), ("app/", "ECU"),
+          ("board/common/", "Boards"), ("board/" + board + "/", "Board " + {"v7": "V7", "v61": "V6.1"}[board]))
 
 
 def groups(files):
@@ -42,6 +47,6 @@ if n != 2:
     raise SystemExit("the project does not have two targets")
 if "--check" in sys.argv:
     if new.split() != old.split():
-        raise SystemExit("the file lists in jetcu_v7.uvprojx are old: run keil/make_project.py")
+        raise SystemExit(f"the file lists in jetcu_{board}.uvprojx are old: run make_project.py {board}")
 elif new != old:
     open(project, "w", encoding="utf-8", newline="").write(new)

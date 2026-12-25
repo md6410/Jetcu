@@ -114,6 +114,7 @@ EXPORT(boot) void boot(int clean)
 	}
 	now += 1000;
 	io.update = &update;
+	io.name = "Jetcu V7";
 	ecu_init(&app, &io);
 	if (clean) {                             /* the demo can start at once */
 		(void)ecu_set(&app, "engine.confirmed", 1.0f);

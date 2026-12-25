@@ -1,5 +1,5 @@
 /*
- * Board V7 for the simulator Renode: the units of the RT1064 that Renode does not have, the
+ * Boards V7 and V6.1 for the simulator Renode: the units of the RT1064 that Renode does not have, the
  * chips around it, power supply and motors. Written from the reference manual and the data
  * sheets, not from the firmware. Everything goes through one class, so that the units know
  * each other. Timing on the buses is not simulated: a transfer takes no time.
@@ -29,6 +29,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
         public static HashSet<string> Low = new HashSet<string>();                       // inputs held low by the test
         public static List<string> Errors = new List<string>();
         public static uint Reset = 1;
+        public static bool V61;                              // one shunt per pump, no main switch, no converter
 
         public static void Error(string s) { if (Errors.Count < 20 && !Errors.Contains(s)) Errors.Add(s); }
         public static bool Driven(string name)
@@ -44,10 +45,18 @@ namespace Antmicro.Renode.Peripherals.Jetcu
         public static double VBus, Load;                     // 100 V side; current taken from the 28 V side
         public static double LabVolts, LabAmps;              // a laboratory supply at the 100 V side
         static bool closed;
-        public static double Terminal { get { return Driven("MAIN_SW_EN") ? V28 : Battery; } }
+        public static double Terminal { get { return V61 || Driven("MAIN_SW_EN") ? V28 : Battery; } }
         public static void Supply()
         {
             double dt = Now - last;
+            if (V61) {
+                last = Now;
+                V28 = Short ? 0.5 : BatteryLost ? V28 * Math.Exp(-dt / 0.01) : Battery;
+                VBus = Math.Max(VBus * Math.Exp(-dt / 0.1), V28 - 0.8);          // through the diode of the converter
+                if (!Driven("GATE_10V_EN")) GateSince = -1;
+                else if (GateSince < 0) GateSince = Now;
+                return;
+            }
             bool main = Driven("MAIN_SW_EN");
             last = Now;
             if (main && !closed && V28 < Battery - 2.5) Error("main switch closed onto " + V28.ToString("F1") + " V");
@@ -60,7 +69,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             if (!Driven("GATE_12V_EN")) GateSince = -1;
             else if (GateSince < 0) GateSince = Now;
         }
-        public static double Gate { get { return GateSince >= 0 && Now - GateSince > 0.01 && V28 > 14 ? 12.0 : 0.0; } }
+        public static double Gate { get { return V61 ? (GateSince >= 0 && Now - GateSince > 0.01 ? Math.Min(10.0, V28 - 0.5) : 0.0) : GateSince >= 0 && Now - GateSince > 0.01 && V28 > 14 ? 12.0 : 0.0; } }
 
         public static bool Input(string name)
         {
@@ -77,6 +86,12 @@ namespace Antmicro.Renode.Peripherals.Jetcu
         // ---- engine and motors
         public static double GeneratorPerRpm = 0.65e-3;      // 78 V at 120000 RPM without load
         public static double EngineRpm, Egt = 21.0, Ohm = 107.79, Pascal, Throttle = 3.0;
+        // V6.1: thermocouple type K at an amplifier. Its wires end on the board, which has the temperature that the ICM tells
+        public const double BoardCelsius = 10 / 2.07 + 25;
+        public static double CitGain = 285;                  // as drawn
+        static readonly double[] typeK = { 0, 4.096, 8.138, 12.209, 16.397, 20.644, 24.905, 29.129, 33.275, 37.326, 41.276, 45.119, 48.838 };
+        static double TypeK(double t) { int k = Math.Max(0, Math.Min(11, (int)(t / 100))); return typeK[k] + (typeK[k + 1] - typeK[k]) * (t / 100 - k); }
+        static double Clip(double v) { return Math.Max(0, Math.Min(3.3, v)); }
         public static Motor[] Motors = { new Motor(2, "SP", 0.05, 30e-6, 0.001, 2e-6, 4), new Motor(1, "FP", 0.05, 30e-6, 0.001, 1e-6, 4),
             new Motor(0, "ST", 0.05, 30e-6, 0.002, 2e-5, 1) };
 
@@ -86,6 +101,17 @@ namespace Antmicro.Renode.Peripherals.Jetcu
                 if (signal.StartsWith(m.Name + "_"))
                     return m.Voltage(signal.Substring(3));
             Supply();
+            if (V61) {
+                double r = Ohm * 1000 / (Ohm + 1000);
+                switch (signal) {
+                case "V_28": return V28 * 6.8 / 106.8;
+                case "V_BUS": return VBus * 3 / 103;
+                case "EGT": return Max31856.Open ? 3.3 : Clip(83 * (TypeK(Egt) - TypeK(BoardCelsius) + 0.1) / 1000);
+                case "CIT": return Clip(3.3 * CitGain * r / (r + 3322));
+                case "THROTTLE": return Throttle * 2.2 / 12.2;
+                default: Error(signal + " is not connected"); return 0;
+                }
+            }
             switch (signal) {
             case "V_BUS": return Math.Max(VBus, 0) * 2.2 / 102;
             case "BK_I1": return 1.65 + 20 * 0.001 * Unit.Coil[0];       // + of the amplifier at the inductor
@@ -241,8 +267,50 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             }
             BusAmps = taken / n;
         }
+        // One shunt: from one moment of a PWM period to another, both as parts of it. At its end are the samples
+        public double Dc;                                    // from the supply through the bridge to ground, now
+        public void Advance(double from, double to, double period, double vb, double[] up, double[] down, double dead, Func<double, int> mask)
+        {
+            // During the dead time (part of the period) the current flows through a diode: out of the bridge
+            // through the low one, so the pulse begins later, into it through the high one, so it ends later
+            bool rests = mask(to * period) == 7 && i[0] == 0 && i[1] == 0 && i[2] == 0;
+            int n = rests ? 1 : Math.Max(1, (int)Math.Ceiling((to - from) * 200));
+            var high = new double[3];
+            var off = new bool[3];
+            double[] rise = new double[3], fall = new double[3];
+            for (int t = 0; t < n; t++) {
+                double p0 = from + (to - from) * t / n, p1 = from + (to - from) * (t + 1) / n;
+                int m = mask(p1 * period);
+                Dc = 0;
+                for (int k = 0; k < 3; k++) {
+                    off[k] = (m >> k & 1) != 0;
+                    rise[k] = i[k] > 0 ? up[k] + dead : up[k];
+                    fall[k] = i[k] > 0 ? down[k] : down[k] + dead;
+                    high[k] = Math.Max(Math.Min(p1, fall[k]) - Math.Max(p0, rise[k]), 0) / (p1 - p0);
+                }
+                Tick((p1 - p0) * period, vb, high, off);
+                for (int k = 0; k < 3; k++) Dc += off[k] ? Math.Min(i[k], 0) : p1 > rise[k] && p1 <= fall[k] ? i[k] : 0;
+            }
+        }
+        readonly double[] dc = new double[2];
+        public void Take(int which) { dc[which] = Dc; if (which == 1) for (int k = 0; k < 3; k++) volt[k] = v[k]; which61 = which; }
+        int which61;
+        double Voltage61(string s)
+        {
+            if (Name == "ST") {                              // only looked at, not driven
+                if (World.EngineRpm <= 0) return 0;
+                double size = World.GeneratorPerRpm * World.EngineRpm / Math.Sqrt(3), low = 1e9;
+                for (int k = 0; k < 3; k++) { v[k] = -size * Math.Sin(2 * Math.PI * World.EngineRpm / 60 * World.Now - k * 2.0943951); low = Math.Min(low, v[k]); }
+                for (int k = 0; k < 3; k++) volt[k] = v[k] - low - 0.7;
+            }
+            // Gain 10 at 10 mOhm, turned round. 10 k from the phase, 1 k to ground, 10 k to the star point
+            if (s == "IDC") return Math.Max(0, Math.Min(3.3, 1.65 - 0.1 * dc[which61]));
+            double star = (volt[0] + volt[1] + volt[2]) / 33;
+            return Math.Max(0, Math.Min(3.3, s == "STAR" ? star : (volt["UVW".IndexOf(s[1])] + star) / 12));
+        }
         public double Voltage(string s)
         {
+            if (World.V61) return Voltage61(s);
             double ohm = Name == "ST" ? 0.001 : 0.002;
             int k = "UVW".IndexOf(s[s.Length - 1]);
             // + of the amplifier at the bridge: current into the motor lowers the output
@@ -384,6 +452,10 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             if (kind == "pwm") {
                 pwm = new LimitTimer(machine.ClockSource, 132000000, this, "pwm", 1000, eventEnabled: true);
                 pwm.LimitReached += Period;
+                first = new LimitTimer(machine.ClockSource, 132000000, this, "first", 1000, workMode: WorkMode.OneShot, eventEnabled: true);
+                second = new LimitTimer(machine.ClockSource, 132000000, this, "second", 1000, workMode: WorkMode.OneShot, eventEnabled: true);
+                first.LimitReached += delegate { Sample(0); };
+                second.LimitReached += delegate { Sample(1); };
                 Pwm[number - 1] = this;
             }
             if (kind == "etc") Etc = this;
@@ -401,7 +473,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             IRQ.Unset();
             if (dog != null) dog.Enabled = false;
             if (pit != null) pit.Enabled = false;
-            if (pwm != null) pwm.Enabled = false;
+            if (pwm != null) pwm.Enabled = first.Enabled = second.Enabled = false;
             legs = 7; forceAt = -1; loaded = false; Array.Clear(side, 0, 6);
             masked = 0xFF0; source = 0;
             for (int k = 0; k < 4; k++) held[k] = 0;
@@ -440,7 +512,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             if (kind == "timer") WriteTimer(a, v);
         }
         void Feed() { dog.Enabled = false; dog.Limit = ((ulong)(R16(0) >> 8) + 1) * 500; dog.ResetValue(); dog.Enabled = true; }    // a new time counts from here
-        ushort Read16(long a) { return kind == "pwm" && a == 0x18E ? (ushort)(R16(a) & 0xFF | Faults() << 8) : R16(a); }
+        ushort Read16(long a) { return kind == "pwm" && a == 0x120 ? (ushort)(R16(0x0E) + 1 - (int)pwm.Value) : kind == "pwm" && a == 0x18E ? (ushort)(R16(a) & 0xFF | Faults() << 8) : R16(a); }
         public byte ReadByte(long a) { return (byte)(ReadDoubleWord(a & ~3) >> (int)(a % 4 * 8)); }
         public void WriteByte(long a, byte v) { World.Error("byte written to " + kind); }
 
@@ -501,6 +573,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             if (a == 0x88) World.Out[number] &= ~v;
             uint fell = before & ~World.Out[number];
             foreach (string s in new[] { "ICM_CS", "TC_CS", "RTD_CS", "ADC_CS" }) {
+                if (!World.Pin.ContainsKey(s)) continue;
                 int[] p = World.Pin[s];
                 if (p[0] == number && (fell >> p[1] & 1) != 0) Selected[s] = 0;
             }
@@ -619,7 +692,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             if (slave == 0x50) return Eeprom[pointer++ & 32767];
             if (slave == 0x76) return air[pointer++ & 127];
             World.Supply();
-            int v = (int)(World.Terminal * 6.2 / 1006.2 / 0.25 * 27500), i = (int)(2.5 / 90 * 27500);
+            int v = (int)(World.Terminal * (World.V61 ? 8.2 / 1008.2 : 6.2 / 1006.2) / 0.25 * 27500), i = (int)(2.5 / 90 * 27500);
             uint w = pointer == 0x2A ? (uint)(ushort)v | (uint)(ushort)i << 16 : 0;
             return (byte)(w >> 8 * count++);
         }
@@ -755,7 +828,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
         }
 
         // ---- timers
-        LimitTimer dog, pit, pwm;
+        LimitTimer dog, pit, pwm, first, second;
         public static long Edges;
         void Pit() { IRQ.Set((mem[0x10C / 4] & 1) != 0 && (mem[0x108 / 4] & 2) != 0); }
         void WritePit(long a, uint v)
@@ -781,14 +854,22 @@ namespace Antmicro.Renode.Peripherals.Jetcu
                 }
                 for (int k = 0; k < 3; k++)
                     for (int j = 0; j < 4; j++) next4[4 * k + j] = ((short)R16(0x60 * k + 0x12 + 4 * j) + half) / (2.0 * half);
+                for (int k = 0; k < 2; k++) nextAt[k] = (short)R16(0x60 * (2 + k) + 0x1A) + half;
                 loaded = true;
             }
             W16(0x188, v & 0xF00u);                          // load is finished at once
             if (on) {
                 ulong period = 2u * ((uint)R16(0x0E) + 1);
-                if (pwm.Limit != period) pwm.Limit = period;
+                if (World.V61 && !pwm.Enabled) {             // the first period begins somewhere, that keeps the motors apart
+                    int begin = (short)R16(2) + R16(0x0E) + 1;
+                    pwm.Limit = period - (ulong)begin;
+                    pwm.ResetValue();
+                    past = begin / (double)period;
+                    Take(true);
+                } else if (!World.V61 && pwm.Limit != period) pwm.Limit = period;
             }
             if (pwm.Enabled != on) pwm.Enabled = on;
+            if (!on) first.Enabled = second.Enabled = false;
         }
 
         // Trip pins reach the fault inputs through the crossbar. One that is not connected there reads
@@ -982,10 +1063,57 @@ namespace Antmicro.Renode.Peripherals.Jetcu
                 Pwm[k].PlanForce(runs ? R16(0x20 * c) * (double)(1 << (int)(v >> 9 & 7)) / 132e6 : -1);
             }
         }
+        // ---- one shunt: in the pwm unit submodule 2 starts the first sample and 3 the second
+        readonly int[] at = new int[2], nextAt = new int[2];     // counts from the beginning of the period
+        double past;                                         // up to here the period is calculated
+        void Take(bool fresh)                                // at the beginning of a period
+        {
+            if (loaded) {
+                nextUp.CopyTo(up, 0); nextDown.CopyTo(down, 0); nextAt.CopyTo(at, 0);
+                loaded = false;
+            }
+            int now = (int)(past * 2 * (R16(0x0E) + 1) + 0.5);
+            var t = new[] { first, second };
+            for (int k = 0; k < 2; k++) {
+                t[k].Enabled = false;
+                if (at[k] <= now) { if (!fresh) World.Error("a sample at the beginning of the period"); continue; }
+                t[k].Limit = (ulong)(at[k] - now);
+                t[k].ResetValue();
+                t[k].Enabled = true;
+            }
+        }
+        void Catch(double to)
+        {
+            double length = 2.0 * (R16(0x0E) + 1) / 132e6, start = World.Now - to * length;
+            bool external = (R16(0x04) >> 3 & 7) == 6;
+            World.Supply();
+            if (legs != 7 && World.Gate < 9) World.Error("PWM without gate supply");
+            World.Motors[number - 1].Advance(past, to, length, World.V28, up, down, (R16(0x30) / 132e6 + 200e-9) / length, delegate(double t) {
+                if (external && forceAt >= 0 && start + t >= forceAt) { legs = planned; forceAt = -1; }
+                return World.Gate < 8 ? 7 : legs;
+            });
+            past = to;
+        }
+        void Sample(int which)
+        {
+            Catch(at[which] / (2.0 * (R16(0x0E) + 1)));
+            World.Motors[number - 1].Take(which);
+            if ((R16(0x60 * (2 + which) + 0x2A) & 0x10) != 0) Trigger(2 + which);
+        }
+        void PeriodOne()
+        {
+            Catch(1);
+            past = 0;
+            ulong full = 2u * ((uint)R16(0x0E) + 1);
+            if (pwm.Limit != full) { pwm.Limit = full; pwm.ResetValue(); }
+            Take(false);
+        }
+
         bool Drives() { return pwm.Enabled && legs != 7 && !Tripped(); }
         void Period()
         {
             if (number == 4) { Stage(); return; }
+            if (World.V61) { PeriodOne(); return; }
             Motor m = World.Motors[number - 1];
             int half = R16(0x0E) + 1;
             World.Supply();
@@ -1015,6 +1143,7 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             }
             Trigger(3);
         }
+        readonly double[] busyAdc = new double[2];
         void Convert(int t)
         {
             if ((mem[0] >> t & 1) == 0) return;
@@ -1024,14 +1153,23 @@ namespace Antmicro.Renode.Peripherals.Jetcu
             for (int adc = both ? 0 : one; adc < (both ? 2 : one + 1); adc++) {
                 int at = (0x10 + 0x28 * (t + 4 * adc)) / 4;
                 uint n = (mem[at] >> 8 & 7) + 1;
+                bool last = false;
+                if (World.V61) {                             // a conversion takes 38 clocks of 33 MHz
+                    if (World.Now < busyAdc[adc]) World.Error("ADC" + (adc + 1) + ": trigger " + (t + 4 * adc) + " while it works");
+                    busyAdc[adc] = World.Now + n * 38 / 33e6;
+                }
                 for (int k = 0; k < n; k++) {
                     uint chain = mem[at + 2 + k / 2] >> 16 * (k % 2);
                     string key = (adc + 1) + "." + (chain & 15), name;
                     if (!World.Adc.TryGetValue(key, out name)) { World.Error("ADC" + key + " is not connected"); continue; }
                     uint v = (uint)Math.Max(0, Math.Min(4095, World.Voltage(name) / 3.3 * 4096));
                     mem[at + 6 + k / 2] = k % 2 == 0 ? mem[at + 6 + k / 2] & 0xFFFF0000 | v : mem[at + 6 + k / 2] & 0xFFFF | v << 16;
-                    if ((chain >> 13 & 3) == 1) mem[1] |= 1u << t + 4 * adc;
+                    if ((chain >> 13 & 3) == 1) last = true;
                 }
+                if (!last) continue;
+                uint flag = 1u << t + 4 * adc;
+                if (World.V61) machine.ScheduleAction(TimeInterval.FromMicroseconds((ulong)(n * 1.152 + 0.5)), delegate { mem[1] |= flag; IRQ.Set(true); });
+                else mem[1] |= flag;
             }
             IRQ.Set(mem[1] != 0);
         }
@@ -1042,6 +1180,8 @@ namespace Antmicro.Renode.Peripherals.Jetcu
         public void Set(string name, double v)
         {
             switch (name) {
+            case "v61": World.V61 = v > 0; break;
+            case "cit_gain": World.CitGain = v; break;
             case "battery": World.Battery = v; break;
             case "rpm": World.EngineRpm = v; World.Motors[2].W = v * 2 * Math.PI / 60; break;
             case "egt": World.Egt = v; break;
@@ -1075,7 +1215,8 @@ namespace Antmicro.Renode.Peripherals.Jetcu
         {
             World.Supply();
             var s = new StringBuilder();
-            foreach (string p in new[] { "PRECHARGE", "MAIN_SW_EN", "GATE_12V_EN", "FUEL_VALVE", "IGNITION", "ESP_EN", "ESP_BOOT", "CAN_STB" })
+            foreach (string p in World.V61 ? new[] { "GATE_10V_EN", "FUEL_VALVE", "IGNITION", "CAN_STB" } :
+                new[] { "PRECHARGE", "MAIN_SW_EN", "GATE_12V_EN", "FUEL_VALVE", "IGNITION", "ESP_EN", "ESP_BOOT", "CAN_STB" })
                 s.Append(p + "=" + (World.IsOutput(p) ? (World.Driven(p) ? "1" : "0") : "z") + " ");
             s.Append(string.Format(CultureInfo.InvariantCulture, "V28={0:F1} starter={1:F0} pump={2:F0} separator={3:F0} ", World.V28, World.Motors[2].Rpm, World.Motors[1].Rpm, World.Motors[0].Rpm));
             s.Append("bridges=" + (Pwm[2].Drives() ? "1" : "0") + (Pwm[1].Drives() ? "1" : "0") + (Pwm[0].Drives() ? "1" : "0") + " ");

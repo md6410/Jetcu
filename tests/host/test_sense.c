@@ -10,8 +10,8 @@
 
 static int checks, failures;
 #define CHECK(x) do { checks++; if (!(x)) { failures++; printf("%s:%d: %s\n", __FILE__, __LINE__, #x); } } while (0)
-#define NEAR(a, b, tol) do { double a_ = (a), b_ = (b); checks++; if (!(fabs(a_ - b_) <= (tol))) { failures++; \
-	printf("%s:%d: %s = %g, expected %g\n", __FILE__, __LINE__, #a, a_, b_); } } while (0)
+#define NEAR(a, b, tol) do { double got_ = (a), want_ = (b); checks++; if (!(fabs(got_ - want_) <= (tol))) { failures++; \
+	printf("%s:%d: %s = %g, expected %g\n", __FILE__, __LINE__, #a, got_, want_); } } while (0)
 
 #define FS 8000.0
 static jl_vibe_config cfg(void)
@@ -434,9 +434,27 @@ static void test_param(void)
 	CHECK(!jl_store_write(&io, &at, d, 285));
 }
 
+/* Table of the standard (NIST, IEC 60584), mV */
+static void test_type_k(void)
+{
+	static const struct { double t, mv; } table[] = { { -40, -1.527 }, { 0, 0 }, { 25, 1.000 }, { 100, 4.096 }, { 200, 8.138 }, { 300, 12.209 },
+		{ 400, 16.397 }, { 500, 20.644 }, { 600, 24.905 }, { 700, 29.129 }, { 800, 33.275 }, { 900, 37.326 }, { 1000, 41.276 },
+		{ 1100, 45.119 }, { 1200, 48.838 } };
+	int i;
+
+	for (i = 0; i < 15; i++) {
+		NEAR(jl_tc_k_celsius((float)table[i].mv), table[i].t, 0.1);
+		NEAR(jl_tc_k_mv((float)table[i].t), table[i].mv, 0.004);
+	}
+	for (i = -50; i < 1300; i += 13)
+		NEAR(jl_tc_k_celsius(jl_tc_k_mv((float)i)), (double)i, 0.05);
+	CHECK(jl_tc_k_celsius(500) < 1380 && jl_tc_k_celsius(-500) > -210);
+}
+
 int main(void)
 {
 	test_vibe();
+	test_type_k();
 	test_sensors();
 	test_rtd();
 	test_param();

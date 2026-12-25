@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Writes board_pins.h from hardware/v7/pins.csv. With --check: only compares."""
+"""Writes board_pins.h of a board from its pins.csv: make_pins.py <v7 or v61> [--check]. --check only compares."""
 import csv, os, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
-source = os.path.join(here, "../../../hardware/v7/pins.csv")
-target = os.path.join(here, "board_pins.h")
+board = sys.argv[1]
+source = os.path.join(here, "../../../hardware", board, "pins.csv")
+target = os.path.join(here, "..", board, "board_pins.h")
 
 # Function: (number of the function, input selection register, its value). Reference manual, chapter 11
 FUNCTIONS = {
@@ -24,9 +25,12 @@ for f, r in SIDE.items():
 FUNCTIONS.update({"FLEXPWM4_PWMA00": (1, 0x494, 0), "FLEXPWM4_PWMB00": (1, 0, 0), "FLEXPWM4_PWMA01": (1, 0x498, 0), "FLEXPWM4_PWMB01": (1, 0, 0)})
 
 # Outputs at power-up. The chip selects are GPIOs, because each chip has its own clock and mode
-OUTPUTS = {"FUEL_VALVE": 0, "IGNITION": 0, "MAIN_SW_EN": 0, "GATE_12V_EN": 0, "PRECHARGE": 0, "RPM_OUT": 0, "LED": 0,
+OUTPUTS = {"FUEL_VALVE": 0, "IGNITION": 0, "MAIN_SW_EN": 0, "GATE_12V_EN": 0, "GATE_10V_EN": 0, "PRECHARGE": 0, "RPM_OUT": 0, "LED": 0,
+           "BK_H": 0, "BK_L": 0,             # V6.1: its converter stays off
            "ESP_EN": 1,                      # the station goes on while this processor restarts
            "CAN_STB": 1, "ADC_CS": 1, "TC_CS": 1, "RTD_CS": 1, "SPI2_CS": 1, "ICM_CS": 1}
+if board == "v61":
+    OUTPUTS.update({f"ST_{side}{phase}": 0 for side in "HL" for phase in "UVW"})      # until the program drives the starter
 PULLS = {"ESP_TX": "JL_PIN_IN_UP", "ESP_BOOT": "JL_PIN_IN_UP", "DBG_RX": "JL_PIN_IN_UP", "CAN_RX": "JL_PIN_IN_UP", "SPI2_MISO": "JL_PIN_IN_DOWN",
          "ICM_MISO": "JL_PIN_IN_DOWN"}
 
@@ -43,7 +47,7 @@ def lines():
             continue                         # stay as they are
         if name in OUTPUTS:
             level, config = OUTPUTS[name], "JL_PIN_OUT"
-        elif function.startswith("ADC"):
+        elif function.startswith("ADC") or r["group"] == "Motor voltage":     # some have no ADC
             config = "JL_PIN_ANALOG"
         elif function == "GPIO":
             config = "JL_PIN_IN"
@@ -62,7 +66,7 @@ def lines():
 def text():
     pads, table = lines()
     return "\n".join([
-        "/* Made by make_pins.py from hardware/v7/pins.csv. Do not edit. */",
+        f"/* Made by make_pins.py from hardware/{board}/pins.csv. Do not edit. */",
         "#ifndef BOARD_PINS_H", "#define BOARD_PINS_H", "", '#include "mcu/rt1064/jl_rt.h"', "",
         *pads, "", "#ifdef BOARD_PIN_TABLE", "/* pad, function, input selection register and value, level (-1: no output), electrical settings */",
         "static const jl_rt_pin board_pins[] = {", *table, "};", "#endif", "", "#endif", ""])
@@ -70,7 +74,7 @@ def text():
 
 if "--check" in sys.argv:
     if open(target).read() != text():
-        sys.exit("board_pins.h is out of date: run firmware/board/v7/make_pins.py")
-    print("board_pins.h agrees with pins.csv")
+        sys.exit(f"board_pins.h is out of date: run firmware/board/common/make_pins.py {board}")
+    print(f"{board}: board_pins.h agrees with pins.csv")
 else:
     open(target, "w").write(text())

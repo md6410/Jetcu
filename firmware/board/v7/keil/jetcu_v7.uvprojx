@@ -83,7 +83,7 @@
           <AfterMake>
             <RunUserProg1>1</RunUserProg1>
             <RunUserProg2>0</RunUserProg2>
-            <UserProg1Name>powershell -NoProfile -ExecutionPolicy Bypass -File .\finish.ps1 "#L"</UserProg1Name>
+            <UserProg1Name>powershell -NoProfile -ExecutionPolicy Bypass -File ..\..\common\keil\finish.ps1 "#L"</UserProg1Name>
             <UserProg2Name></UserProg2Name>
             <UserProg1Dos16Mode>0</UserProg1Dos16Mode>
             <UserProg2Dos16Mode>0</UserProg2Dos16Mode>
@@ -341,7 +341,7 @@
               <MiscControls>-O2 -nostdlib -nostdlibinc -fno-builtin -Wall -Wextra</MiscControls>
               <Define></Define>
               <Undefine></Undefine>
-              <IncludePath>..;..\..\..\app;..\..\..\core;..\..\..\lib</IncludePath>
+              <IncludePath>..;..\..\common;..\..\..\app;..\..\..\core;..\..\..\lib</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -391,16 +391,6 @@
               <FilePath>..\converter.c</FilePath>
             </File>
             <File>
-              <FileName>image.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\image.c</FilePath>
-            </File>
-            <File>
-              <FileName>main.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\main.c</FilePath>
-            </File>
-            <File>
               <FileName>motors.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\motors.c</FilePath>
@@ -416,9 +406,29 @@
               <FilePath>..\sensors.c</FilePath>
             </File>
             <File>
+              <FileName>supply.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\supply.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>Boards</GroupName>
+          <Files>
+            <File>
+              <FileName>image.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\common\image.c</FilePath>
+            </File>
+            <File>
+              <FileName>main.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\common\main.c</FilePath>
+            </File>
+            <File>
               <FileName>update.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\update.c</FilePath>
+              <FilePath>..\..\common\update.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -696,7 +706,7 @@
           <AfterMake>
             <RunUserProg1>1</RunUserProg1>
             <RunUserProg2>0</RunUserProg2>
-            <UserProg1Name>powershell -NoProfile -ExecutionPolicy Bypass -File .\finish.ps1 "#L"</UserProg1Name>
+            <UserProg1Name>powershell -NoProfile -ExecutionPolicy Bypass -File ..\..\common\keil\finish.ps1 "#L"</UserProg1Name>
             <UserProg2Name></UserProg2Name>
             <UserProg1Dos16Mode>0</UserProg1Dos16Mode>
             <UserProg2Dos16Mode>0</UserProg2Dos16Mode>
@@ -954,7 +964,7 @@
               <MiscControls>-O2 -nostdlib -nostdlibinc -fno-builtin -Wall -Wextra</MiscControls>
               <Define></Define>
               <Undefine></Undefine>
-              <IncludePath>..;..\..\..\app;..\..\..\core;..\..\..\lib</IncludePath>
+              <IncludePath>..;..\..\common;..\..\..\app;..\..\..\core;..\..\..\lib</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>

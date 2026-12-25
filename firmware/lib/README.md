@@ -178,7 +178,7 @@ jl_update_confirm(&f);
 - A file is refused if it is damaged, for another board, or linked for another place. **It is not signed:** who can send files can load a program.
 - On the RT1064 (`mcu/rt1064/jl_rt_flash.c`) nothing else happens while the flash is written, not even an interrupt: up to 2 s per 64 KB by the data sheet, normally 0.15 s.
   So never while a machine runs.
-- Your own project: put `JL_UPDATE_RT1064_HEAD("name", "version");` into one file, link with `rt1064_slot.ld`, and take the steps from the Makefile of `board/v7/`.
-  The check value counts gaps between the parts of the program as 0xFF, like erased flash. For Keil: `board/v7/keil/`.
+- Your own project: put `JL_UPDATE_RT1064_HEAD("name", "version");` into one file, link with `rt1064_slot.ld`, and take the steps from `board/common/board.mk`.
+  The check value counts gaps between the parts of the program as 0xFF, like erased flash. For Keil: `board/v7/keil/` and `board/common/keil/`.
 
 The whole way is tried in the simulator Renode: transfer, copying, start, going back. **Not on a real processor.**

@@ -49,6 +49,7 @@ For pump and separator, before the first motor:
 | 3 | Remove the 2 nF at the gates: **C71, C72** (12 pieces) | They slow down switching off (H18). The program adds about 700 ns of dead time as well |
 | 4 | **C24, C106** (4 pieces) from 150 pF to 15 pF | The current signal needs about 7 µs now, FOC with one shunt needs about 1 µs |
 | 5 | Q6, Q7 to TPH1R306PL | Needed for 28 V. Up to 20 V the present ones can stay |
+| 6 | **R144** from 284 kΩ to 20 kΩ | Without it the inlet temperature cannot be read. Not needed for the motors |
 
 Range of the current: ±16.5 A. If the pump needs more: R18 and R163 from 10 kΩ to 4.7 kΩ give ±35 A.
 
@@ -59,19 +60,34 @@ on for it, because the battery reaches the starter only through them (H9). Witho
 
 - **Serial:** `UART3_TX` and `UART3_RX` of the schematic end at the processor, there is no track. But pads 5 and 6 of the programming port go to `K14` and
   `L14`, which are also LPUART1 TX and RX, the same as on V7. The ESP32-S3 is connected there, with 3.3 V levels.
+  Wires: pad 5 of `ProgramPort1` (TX of the ECU) to `RXD0` (`GPIO44`) of the ESP32-S3, pad 6 (RX) to `TXD0` (`GPIO43`), and ground.
 - **CAN:** at `P4`, pins 5 and 6, with 120 Ω on the board.
 
 ## Order
 
 | Step | What | Passed when |
 |---|---|---|
-| 1 | New program `firmware/board/v61/`, with the libraries of V7. The old Keil project is not touched. Converter outputs always off | Runs on the simulated board |
+| 1 | New program [`firmware/board/v61/`](../firmware/board/v61/README.md), with the libraries of V7. The old Keil project is not touched. Converter and starter always off | **Done:** runs on the simulated board |
 | 2 | FOC with one shunt in `firmware/lib/motor/` | **Done:** simulated motor, all the tests of three shunts |
 | 3 | Board without motor, 18 V, limit 0.5 A: supplies, LED, serial, CAN, EEPROM | Station page shows the ECU |
 | 4 | Gates of one bridge with the oscilloscope, then all six pairs | No overlap, dead time as calculated |
-| 5 | Small motor at the pump output, limit 2 A: current signal, measuring the motor, FOC | Turns without jerks, warm at most |
+| 5 | Thermocouple input bridged with a short wire, see below. Small motor at the pump output, limit 2 A: current signal, measuring the motor, FOC | Turns without jerks, warm at most |
 | 6 | The real pump, then the separator, then both at 28 V | One hour with cool MOSFETs |
 | 7 | CAN and ESP32-S3 with everything running | No lost messages |
 | 8 | Starter: sensors, converter switched through, FOC, then ESC | Cranks the engine without fuel |
 
 Then the converter and board V7.
+
+## On the bench
+
+Steps 3 to 5 in detail. Laboratory supply at 28 V terminal, 18 V at first.
+
+1. **Load** the target `Loader` once, then `Jetcu V6.1` (Keil), or `jetcu_v61.hex` with any SWD programmer. Limit 0.5 A.
+2. **Wire bridge at the thermocouple input.** Without a cold exhaust temperature the program refuses to turn the pump. With the bridge it reads
+   the temperature of the board. Remove it before a real sensor is connected.
+3. **Page:** voltage as on the meter, current of the board, board temperature. Write down every text that the page shows.
+4. **Gates:** on the page "Set up an engine", near the end under "A new board on the bench": Gates, "Pump", then "Separator". Half high, half low, nothing turns. With two probes: never both gates of a
+   pair above 1 V.
+5. **Valve and igniter** with a meter at the outputs, no fuel, no igniter connected: the button "Fuel valve" has to switch the output of the valve.
+6. **Motor:** set the number of pole pairs, limit 2 A, then "Identify the motors", accept, save. Then "Pump" under "Test every part", with the lowest speed.
+7. Only if it runs smoothly: 24 V, then 28 V with D21 removed and D3 replaced, and more current.

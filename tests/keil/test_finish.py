@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests keil/finish.ps1: test_finish.py <PowerShell> <folder of build.py>. The same file as
+"""Tests common/keil/finish.ps1: test_finish.py <PowerShell> <folder of build.py> <jetcu_v7 or another one>. The same file as
 from image.py for a good program, and an error for every kind of broken one."""
 import os
 import struct
@@ -9,8 +9,8 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
-script = os.path.join(root, "firmware/board/v7/keil/finish.ps1")
-shell, built = sys.argv[1:3]
+script = os.path.join(root, "firmware/board/common/keil/finish.ps1")
+shell, built, program = sys.argv[1:4]
 work = tempfile.TemporaryDirectory()
 env = {**os.environ, "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "1", "POWERSHELL_TELEMETRY_OPTOUT": "1"}
 
@@ -63,7 +63,7 @@ def rename(d, e, a):
     d[a] = ord("X")
 
 
-P, L = (lambda: Elf("jetcu_v7.axf")), (lambda: Elf("loader.axf"))
+P, L = (lambda: Elf(program + ".axf")), (lambda: Elf("loader.axf"))
 FLASH = 0x70020000
 
 

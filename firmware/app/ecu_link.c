@@ -264,7 +264,7 @@ void ecu_link_step(ecu_app *a)
 		return;
 	if (a->send_hello) {
 		p.n = 0;
-		u8(&p, ECU_VERSION); u16(&p, (uint32_t)ecu_param_count()); u16(&p, JL_S_COUNT); str(&p, ecu_name);
+		u8(&p, ECU_VERSION); u16(&p, (uint32_t)ecu_param_count()); u16(&p, JL_S_COUNT); str(&p, a->io.name ? a->io.name : "Jetcu");
 		if (!post(a, M_HELLO, &p))
 			return;
 		a->send_hello = false;

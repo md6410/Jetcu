@@ -1,4 +1,4 @@
-"""Runs the program for board V7 in the simulator Renode and talks to it like the web station."""
+"""Runs the program for a board in the simulator Renode and talks to it like the web station."""
 import atexit, csv, os, re, socket, struct, subprocess, tempfile, time
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -46,9 +46,9 @@ def port_of(pad):
     return {"AD_B0": (1, n), "AD_B1": (1, n + 16), "B0": (2, n), "B1": (2, n + 16), "SD_B0": (3, n + 12), "SD_B1": (3, n)}[bank]
 
 
-def tables():
+def tables(kind):
     pins, adc = [], []
-    for r in csv.DictReader(open(os.path.join(root, "hardware/v7/pins.csv"))):
+    for r in csv.DictReader(open(os.path.join(root, "hardware", kind, "pins.csv"))):
         port, bit = port_of(r["pad"])
         pins.append(f"{r['signal']}={port}.{bit}")
         m = re.match(r"ADC(\d+)_IN(\d+)", r["function"])
@@ -72,6 +72,8 @@ class Board:
             except OSError:
                 time.sleep(0.1)
         self.marks = 0
+        self.kind = "v61" if "v61" in os.path.basename(elf) else "v7"
+        self.station = 1 if self.kind == "v61" else 3      # its serial port
         self.at = {1: 0, 3: 0}
         self.link.settimeout(1)
         greeting = b""
@@ -88,7 +90,7 @@ class Board:
             pass
         self.link.settimeout(100)
         atexit.register(self.close)
-        pins, adc = tables()
+        pins, adc = tables(self.kind)
         loader = os.path.join(os.path.dirname(os.path.abspath(elf)), "loader" + os.path.splitext(elf)[1])      # both are on the board
         header = subprocess.run(["arm-none-eabi-readelf", "-x", ".boot", "-x", "BOOT_TABLE", loader], capture_output=True, text=True).stdout
         line = re.search(r"0x70001000 (\w{8}) (\w{8})", header)
@@ -100,8 +102,8 @@ class Board:
         open(erased, "wb").write(b"\xff" * 0x400000)
         hexfile = os.path.splitext(elf)[0] + ".hex"
         load = [f"sysbus LoadHEX @{os.path.abspath(hexfile)}"] if elf.endswith(".elf") else [f"sysbus LoadELF @{os.path.abspath(elf)}", f"sysbus LoadELF @{loader}"]
-        for c in ("logLevel 3", "emulation SetGlobalQuantum \"0.0001\"", f"include @{here}/v7.cs", "mach create \"v7\"", "using sysbus",
-                  f"machine LoadPlatformDescription @{here}/v7.repl", f"gpio1 Pins \"{pins}\"", f"gpio1 Channels \"{adc}\"",
+        for c in ("logLevel 3", "emulation SetGlobalQuantum \"0.0001\"", f"include @{here}/board.cs", f"mach create \"{self.kind}\"", "using sysbus",
+                  f"machine LoadPlatformDescription @{here}/rt1064.repl", f"gpio1 Pins \"{pins}\"", f"gpio1 Channels \"{adc}\"", f"gpio1 Set \"v61\" {int(self.kind == 'v61')}",
                   f"sysbus LoadBinary @{erased} 0x70000000", *load, f"cpu VectorTableOffset {vectors}",
                   f"macro reset \"cpu VectorTableOffset {vectors}\"",
                   f"lpuart3 CreateFileBackend @{self.dir.name}/uart3 true", f"lpuart1 CreateFileBackend @{self.dir.name}/uart1 true"):
@@ -128,14 +130,16 @@ class Board:
     def run(self, seconds):
         self.command(f"emulation RunFor \"{seconds}\"")
 
-    def send(self, data, port=3):
+    def send(self, data, port=0):
+        port = port or self.station
         for i in range(0, len(data), 32):
             for b in data[i:i + 32]:
                 self.command(f"lpuart{port} WriteChar {b}")
             self.run(0.001)
 
-    def bulk(self, data, port=3):
+    def bulk(self, data, port=0):
         """Many bytes at the full speed of the line; time has to pass after it"""
+        port = port or self.station
         path = os.path.join(self.dir.name, "bulk")
         open(path, "wb").write(data)
         self.command(f"gpio1 Serial \"sysbus.lpuart{port}\" \"{path}\"")
@@ -145,7 +149,8 @@ class Board:
         open(path, "wb").write(data)
         self.command(f"sysbus LoadBinary @{path} {address}")
 
-    def received(self, port=3):
+    def received(self, port=0):
+        port = port or self.station
         path = os.path.join(self.dir.name, f"uart{port}")
         raw = open(path, "rb").read()[self.at[port]:] if os.path.exists(path) else b""
         self.at[port] += len(raw)
