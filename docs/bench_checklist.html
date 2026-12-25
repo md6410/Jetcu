@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تست برد Jetcu V7</title>
+<meta name="claude:search" content="Persian bench test checklist for a jet engine control board, from the empty board to the first engine run. Thirteen steps, each with the supply setting shown like the display of a laboratory power supply, what to measure, the expected number, and a field for the measured value that is kept. Also known as board bring-up checklist or first power-up procedure.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&family=Share+Tech+Mono&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16191c);--ink:light-dark(#0f1214,#eef1f3);--mut:light-dark(#4c565d,#a5b0b8);--steel:light-dark(#d5dbe0,#242a2f);--line:light-dark(#b9c2c9,#3a434a);--red:light-dark(#c91d11,#ff6a5c);--redbg:#d9241a;--field:light-dark(#fff,#0f1214)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 Vazirmatn,Tahoma,sans-serif;overflow-x:clip}
+header,main,footer{padding:24px max(16px,calc((100vw - 1120px)/2))}
+header{background:var(--steel)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.3;font-weight:800;margin:0 0 4px}
+h2{font-size:clamp(24px,4vw,34px);line-height:1.35;font-weight:800;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}.mut{color:var(--mut)}
+bdi,.ltr{direction:ltr;unicode-bidi:isolate}
+.psu{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.1fr) minmax(0,1fr);gap:14px;background:#14181b;color:#f1f4f6;border-radius:10px;padding:16px;margin-top:16px;box-shadow:inset 0 2px 0 #3b444b,0 3px 0 #0008}
+.lcd{background:#07090a;border-radius:5px;padding:8px 14px;direction:ltr;text-align:right;box-shadow:inset 0 2px 6px #000}
+.lcd b{font:400 clamp(38px,9vw,84px)/1.05 "Share Tech Mono",monospace;color:#ff5a4a;letter-spacing:.02em}
+.lcd small{display:block;direction:rtl;font-size:13px;color:#aeb8bf;text-align:right}
+.jack{align-self:center;font-size:15px;line-height:1.7}.jack b{display:block;font-size:17px}
+nav{display:flex;gap:6px;overflow-x:auto;margin-top:16px;padding-bottom:4px}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:6px;min-height:44px;padding:4px 14px;cursor:pointer}
+nav button{flex:none;background:var(--bg);display:flex;gap:8px;align-items:center}
+nav button[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+nav small{font-size:13px;direction:ltr}
+button.main{background:var(--redbg);border-color:var(--redbg);color:#fff;font-weight:600}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.item{display:grid;grid-template-columns:44px minmax(0,1.5fr) minmax(0,1.2fr) minmax(0,170px);gap:6px 14px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.item input[type=checkbox]{width:26px;height:26px;margin:0 8px;accent-color:var(--redbg)}
+.item label{font-weight:600}.item .exp{color:var(--mut);font-size:15px}.exp strong{color:var(--red);font-weight:600;display:block}
+.item input[type=text]{font:inherit;width:100%;height:44px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink);padding:0 10px}
+.do{margin:12px 0 18px;padding-inline-start:22px;max-width:75ch}.do li{margin-bottom:4px}
+.go{background:var(--ink);color:var(--bg);padding:14px 18px;border-radius:8px;margin:20px 0;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+footer{background:var(--steel)}footer ul{margin:0 0 14px;padding-inline-start:22px;max-width:75ch}
+#state{font-size:14px}
+@media(max-width:640px){.psu{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.jack{grid-column:1/-1}.item{grid-template-columns:44px minmax(0,1fr)}.item>:nth-child(n+3){grid-column:2}}
+</style></head><body>
+<header><h1>تست برد Jetcu V7، از برد خالی تا موتور</h1>
+<p>هر مرحله فقط یک خطر جدید اضافه می‌کند. عددی که اندازه می‌گیرید را بنویسید؛ اگر نخورد، جلو نروید و دلیلش را پیدا کنید.</p>
+<div class="psu"><div class="lcd"><small>ولتاژ منبع</small><b id="volt">13.0</b></div><div class="lcd"><small>حد جریان، آمپر</small><b id="amp">0.30</b></div><div class="jack"><b id="where"></b><span id="note"></span></div></div>
+<nav id="steps" aria-label="مرحله‌ها"></nav><span id="state" role="status">در حال باز کردن نتیجه‌ها…</span></header>
+<main id="step"></main>
+<footer><h2>قانون‌های همیشگی</h2><ul>
+<li>تا مرحله‌ی ۹ فقط منبع با حد جریان، نه باطری.</li>
+<li>سمت ۱۰۰ ولت: بعد از خاموش کردن ۲ دقیقه صبر کنید و <bdi>TP705</bdi> را اندازه بگیرید، بعد دست بزنید.</li>
+<li>گیت بالا و شنت را فقط با پروب تفاضلی ببینید. گیره‌ی زمین پروب معمولی برد را اتصال کوتاه می‌کند.</li>
+<li>عینک، کپسول آتش‌نشانی و کلید قطع دم دست. از مرحله‌ی ۹ به بعد تنها نباشید.</li>
+<li>اگر برد تعمیر شد، دوباره از مرحله‌ی ۱.</li></ul>
+<p class="mut">هیچ مرحله‌ای هنوز روی برد واقعی انجام نشده است. عددها از شماتیک، دیتاشیت و شبیه‌سازی می‌آیند. متن کامل: <bdi>docs/BENCH_TEST.md</bdi> در مخزن.</p>
+<div class="row"><button id="copy" type="button">کپی همه‌ی نتیجه‌ها</button></div></footer>
+<script>{
+/* step: name, volts, amps, where, note, go, what to do, [id, what, expected, stop if] */
+const L = (n, a) => a.map(x => [n + '-' + x[0], ...x.slice(1)]);
+const STEPS = [
+ ['قطعه‌ها، بدون برد', '1–28', '1.00', 'خود قطعه‌ها', 'همین امروز می‌شود انجام داد.', 'ولتاژ بی‌بار ژنراتور در بالاترین دور باید زیر ۱۶۰ ولت باشد.', ['مقاومت: از دو سیم ۱ آمپر رد کنید و ولتاژ روی خود موتور را بخوانید.', 'ولتاژ دور: موتور را با دریل بچرخانید و دو سیم را با اسیلوسکوپ ببینید.'],
+  L('s0', [['rst', 'مقاومت دو سیم استارتر', 'اهم'], ['rfp', 'مقاومت دو سیم پمپ', 'اهم'], ['rsp', 'مقاومت دو سیم جداکننده', 'اهم'], ['kst', 'استارتر: ولتاژ و فرکانس در دور معلوم', 'برای KV و جفت‌قطب'], ['kfp', 'پمپ: ولتاژ و فرکانس در دور معلوم', 'برای KV و جفت‌قطب'], ['ifp', 'جریان پمپ در فشار کار', 'با درایور قبلی'], ['voc', 'ژنراتور: ولتاژ بی‌بار در بالاترین دور', 'زیر 160 V', 'بالاتر از ۱۶۰'], ['isc', 'ژنراتور: جریان با سه سیم اتصال کوتاه', 'تا جایی که دیگر زیاد نشود'], ['ign', 'جرقه و شیرها: جریان در ۲۸ ولت', 'آمپر'], ['esp', 'برد آماده‌ی ESP32-S3 با فلش ۱۶ مگابایت: وای‌فای، صفحه، تغییر رمز، به‌روزرسانی', 'همه کار کند']])],
+ ['بدون برق', '0.0', '0.00', 'فقط مولتی‌متر', 'سیم مشکی روی TP701. شش فیوز پمپ و جداکننده بیرون.', 'هیچ اتصال کوتاهی نباشد.', ['با ذره‌بین: ماسفت‌ها، درایورها، جهت خازن‌ها و TVS.', 'فیوزهای F401 تا F403 و F501 تا F503 را تا مرحله‌ی ۶ نگذارید.'],
+  L('s1', [['low', 'مقاومت TP706، TP707، TP708، TP709، TP710', 'با پر شدن خازن بالا می‌رود', 'زیر ۲۰ اهم بماند'], ['high', 'مقاومت TP704، TP705، J101، TP703', 'چند کیلواهم', 'زیر ۱ کیلواهم'], ['ph', 'هر سر موتور به زمین و به تغذیه‌اش', 'یک طرف دیود، طرف دیگر کیلواهم', 'اتصال کوتاه'], ['gs', 'گیت به سورس همه‌ی ماسفت‌ها', 'چند کیلواهم', 'زیر ۱ کیلواهم']])],
+ ['تغذیه‌های کوچک', '13.0', '0.30', 'J101 مثبت، J102 منفی', 'با ۱۳ ولت کلید اصلی و ۱۲ ولت گیت خاموش می‌مانند.', 'همه‌ی ولتاژها درست و LED زنده باشد.', ['از بیرون ۳٫۳ ولت به برد ندهید؛ بخش همیشه‌روشن میکرو از ۵ ولت تغذیه می‌شود.', 'برنامه را از J801 بریزید.'],
+  L('s2', [['i', 'جریان، میکرو هنوز خالی', 'زیر 0.1 A', 'به حد جریان برسد'], ['aux', 'TP703', 'حدود 0.5 V کمتر از منبع'], ['v5', 'TP707', '4.83 – 5.21 V', 'بیرون از بازه'], ['v33', 'TP708', '3.21 – 3.44 V', 'بیرون از بازه'], ['snvs', 'TP711', 'حدود 3.3 V'], ['v11', 'TP710', 'حدود 1.1 V'], ['v12', 'TP706', '0 V', 'هر چیز دیگر'], ['swd', 'پروگرامر میکرو را می‌بیند و برنامه ریخته می‌شود', 'بدون خطا'], ['led', 'LED D704', 'هر ثانیه یک چشمک کوتاه', 'خاموش']])],
+ ['میکرو، ESP32 و سنسورها', '13.0', '0.30', 'J101 مثبت، J102 منفی', 'به جای ترموکوپل یک تکه سیم بین پایه‌ی ۱ و ۲ کانکتور J1001.', 'سنسورها درست باشند و فقط پیام‌های کمبود ولتاژ بماند.', ['وای‌فای Jetcu-xxxx، رمز jetcu-setup، نشانی http://192.168.4.1', 'در صفحه‌ی «ایستگاه» رمز را عوض کنید تا دکمه‌ها باز شوند.', 'در همان صفحه، بخش «به‌روزرسانی ECU»، فایل jetcu_v7.ecu را بفرستید. وسط نصب یک بار برق را قطع کنید؛ بعد از وصل برق باید دوباره بالا بیاید.', 'مقاومت ۱۰۰ اهم به جای PT100 باید صفر درجه نشان دهد.'],
+  L('s3', [['web', 'صفحه باز می‌شود و ECU وصل است', 'بله'], ['egt', 'دمای خروجی با تکه سیم', 'دمای خود برد'], ['rtd', 'دمای ورودی با ۱۰۰ اهم', 'حدود 0 °C'], ['baro', 'فشار هوا', 'فشار محل شما'], ['imu', 'حسگر لرزش', 'با تکان دادن برد تغییر کند'], ['open', 'تکه سیم را بردارید', 'خطای سنسور، نه عدد غلط', 'عدد غلط بدهد']])],
+ ['۲۸ ولت، جریان کم', '16.0', '0.30', 'J101 مثبت، J102 منفی', 'بعد از درست بودن همه: ۲۸ ولت با حد ۱ آمپر.', 'همه‌ی چراغ‌های حفاظت سالم باشند.', ['زیر ۱۸ ولت پیام فیوزها الکی می‌آید.', 'با مولتی‌متر خوب، ضریب ولتاژ باطری و ژنراتور را در تنظیمات درست کنید. قبل از آن تا ۶ درصد خطا عادی است.'],
+  L('s4', [['pre', 'TP704 هنگام روشن شدن، با اسیلوسکوپ', 'زیر ۲ ثانیه آرام بالا می‌رود، بعد یک پله‌ی کوچک', 'پله‌ی بزرگ'], ['v12', 'TP706', '11.5 – 12.5 V، فقط بعد از TP704', 'بیرون از بازه یا زودتر'], ['bus', 'TP705', 'حدود 0.5 V کمتر از TP704', 'صفر'], ['i', 'جریان بعد از آرام شدن', 'زیر 0.3 A', 'بیشتر، یا چیزی گرم شود'], ['i28', 'جریان با ۲۸ ولت', 'آمپر'], ['up', 'منبع آرام از ۲۸ تا ۳۰ ولت، نه بالاتر', 'هیچ چیز قطع نشود'], ['down', 'منبع را آرام پایین بیاورید: کلید اصلی کجا قطع می‌کند', '14.4 – 10 V']])],
+ ['همه‌ی حفاظت‌ها', '28.0', '0.30', 'J101 مثبت، J102 منفی', 'مهم‌ترین مرحله. چراغ‌ها در «راه‌اندازی»، بخش «برد نو روی میز».', 'فقط اگر هر ۱۲ مورد کار کرد جلو بروید.', ['TP713 تا TP719 را یک لحظه با مقاومت ۱۰۰ اهم به زمین وصل کنید.', 'در پنج مورد آخر مقاومت را روی قطعه‌ی گفته‌شده نگه دارید؛ حد مقایسه‌گر جابه‌جا می‌شود.', 'برای شروع موتورها حد را پایین نگه دارید: ۲ کیلواهم روی R611 (حدود ۱۰ آمپر) و R609 (حدود ۲۰ آمپر)، ۱۵ کیلواهم روی R613 (حدود ۱۰ آمپر هر فاز).'],
+  L('s5', [['713', 'TP713 به زمین', 'چراغ جریان استارتر'], ['714', 'TP714 به زمین', 'چراغ جریان پمپ'], ['715', 'TP715 به زمین', 'چراغ جریان جداکننده'], ['716', 'TP716 به زمین', 'چراغ جریان مبدل'], ['717', 'TP717 به زمین', 'چراغ جریان برعکس مبدل'], ['718', 'TP718 به زمین', 'چراغ ولتاژ زیاد'], ['719', 'TP719 به زمین', 'چراغ تغذیه‌ی گیت'], ['r609', '100 Ω روی R609', 'چراغ جریان استارتر'], ['r611', '100 Ω روی R611', 'چراغ پمپ و جداکننده با هم'], ['r613', '100 Ω روی R613', 'چراغ جریان مبدل'], ['r614', '1 kΩ روی R614', 'چراغ جریان برعکس مبدل'], ['r617', '10 kΩ روی R617', 'چراغ ولتاژ زیاد: با ۲۸ ولت روشن، با ۲۴ ولت خاموش']])],
+ ['گیت‌ها', '16.0', '0.30', 'J101 مثبت، J102 منفی', 'موتور وصل نباشد. بعد با فیوزها، بعد با ۲۸ ولت و ۱ آمپر.', 'هر ۹ نیم‌پل زمان مرده داشته باشد و هیچ ماسفتی گرم نشود.', ['در ایستگاه دکمه‌ی گیت استارتر، پمپ و جداکننده را یکی‌یکی بزنید.', 'هنگام هر تست، خط حفاظت همان موتور را یک بار به زمین بزنید: گیت باید همان لحظه قطع شود و قطع بماند.', 'نوک زدن ولتاژ زیاد بود: جای میراگر را پر کنید (۴٫۷ اهم و ۱ نانوفاراد).'],
+  L('s6', [['lo', 'گیت پایین', '11 – 12.5 V، نصف زمان', 'زیر ۱۰ ولت'], ['hi', 'گیت بالا نسبت به فاز', '10 – 12 V، نصف زمان', 'زیر ۹ ولت'], ['dst', 'زمان مرده‌ی استارتر', '0.2 – 0.6 µs', 'زیر ۰٫۱ میکروثانیه'], ['dfp', 'زمان مرده‌ی پمپ', '0.2 – 0.6 µs', 'زیر ۰٫۱ میکروثانیه'], ['dsp', 'زمان مرده‌ی جداکننده', '0.2 – 0.6 µs', 'زیر ۰٫۱ میکروثانیه'], ['rst', 'TP712 به زمین (ریست)', 'همه‌ی گیت‌ها صفر', 'یک گیت روشن بماند'], ['trip', 'حفاظت، گیت هر سه موتور را قطع می‌کند', 'همان لحظه'], ['ring', 'بلندترین نوک ولتاژ فاز پمپ با ۲۸ ولت', 'زیر 40 V', 'بیشتر']])],
+ ['یک موتور کوچک', '28.0', '2.00', 'J101 مثبت، J102 منفی', 'موتور کوچک روی خروجی پمپ، بدون چیزی روی محورش.', 'موتور نرم بچرخد و هر خطا موتور را خاموش کند.', ['اول جفت‌قطب، حد جریان ۳ آمپر، جریان استارت ۲ آمپر، جریان ترمز صفر، جریان شناسایی ۲ آمپر و قطع ۸ آمپر را بنویسید.', 'بعد همان موتور روی خروجی جداکننده و استارتر.', 'برای ESC سه مقاومت صفر اهم را جابه‌جا کنید و حالت را در تنظیمات عوض کنید. پمپ: R454، R459، R464 به جای R453، R458، R463.'],
+  L('s7', [['id', 'شناسایی موتور: مقاومت', 'تا ۲۰٪ مثل اندازه‌ی خودتان'], ['run', 'چرخش ۱۰ تا ۱۰۰ درصد', 'صدای نرم، جریان سینوسی', 'صدای زبر'], ['hold', 'محور را با پارچه نگه دارید', 'جریان زیر حد می‌ماند'], ['open', 'یک سیم موتور جدا', '«فاز قطع است»'], ['trip', 'حد جریان ۱۵، قطع ۲۵، منبع ۵ آمپر، یک استارت', 'حفاظت سخت‌افزاری نزدیک ۱۰ آمپر'], ['esc', 'همین‌ها با ESC', 'بچرخد']])],
+ ['پمپ، جداکننده، شیر، جرقه', '28.0', '3.00', 'J101 مثبت، J102 منفی', 'بعد ۵ آمپر. مقاومت ۲ کیلواهم روی R611 را بردارید.', 'پمپ زیر فشار کار هم قطع نکند.', ['سوخت و جرقه هیچ‌وقت با هم. پمپ از ظرف به ظرف، در فضای باز.', 'این دکمه‌ها ترموکوپل یا تکه سیم می‌خواهند.'],
+  L('s8', [['idf', 'شناسایی پمپ', 'مثل مرحله‌ی قطعه‌ها'], ['ids', 'شناسایی جداکننده', 'مثل مرحله‌ی قطعه‌ها'], ['q', 'مقدار پمپ در ۱۰، ۵۰ و ۱۰۰ درصد', 'یکنواخت زیاد شود'], ['p', 'جریان پمپ در فشار کار', 'زیر حد جریان پمپ'], ['valve', 'شیر سوخت', 'تق می‌کند؛ با قطع برق بسته شود', 'باز بماند'], ['ign', 'جرقه ۳ ثانیه', 'وای‌فای و صفحه قطع نشود']])],
+ ['مبدل ۱۰۰ به ۲۸ ولت', '45.0', '2.00', 'منبع دوم روی VBUS', 'از راه یک دیود ۲۰۰ ولت، ۱۰ آمپر. باطری با فیوز ۱۰ آمپر روی J101.', 'هر ۵۰ بار قطع باطری بدون حتی یک خطا.', ['یکسوساز صفر و حد جریان خروجی ۲ آمپر. بعد ۴۵، ۶۰، ۸۰ ولت با همان ۲ آمپر.', 'مقاومت ۱۵ کیلواهم R613 را بردارید، بعد ۵، ۱۰، ۱۵، ۲۰، ۲۵ آمپر، هر کدام ۱۰ دقیقه.', 'قطع باطری همان چیزی است که ماسفت پایین V6.1 را می‌سوزاند. اسیلوسکوپ روی TP704 و TP705، بار مقاومتی موازی باطری.'],
+  L('s9', [['pass', 'فقط باطری یا منبع: دکمه‌ی باطری به سمت ۱۰۰ ولت', 'TP705 تقریباً مثل TP704'], ['i2', 'جریان به باطری با حد ۲ آمپر', '2 A', 'بیشتر از ۳'], ['bal', 'جریان دو سلف', 'یکسان و مثلثی', 'یکی همه را ببرد'], ['ring', 'نوک ولتاژ سوییچ در ۸۰ ولت', 'زیر ۱٫۵ برابر VBUS', 'بیشتر'], ['t15', 'دمای گرم‌ترین قطعه، ۱۵ آمپر', 'زیر 95 °C', 'بالای ۹۵'], ['t25', 'دمای گرم‌ترین قطعه، ۲۵ آمپر', 'زیر 95 °C', 'بالای ۹۵'], ['b1', 'قطع باطری با بار ۱ آمپر، ۱۰ بار', '24 – 33 V بماند', 'بیرون از بازه'], ['b10', 'قطع باطری با بار ۱۰ آمپر، ۱۰ بار', '24 – 33 V بماند', 'بیرون از بازه'], ['b25', 'قطع باطری با بار ۲۵ آمپر، ۱۰ بار', '24 – 33 V بماند', 'بیرون از بازه'], ['b0', 'قطع باطری بدون بار، ۱۰ بار', '24 – 33 V بماند', 'بیرون از بازه'], ['load', 'بدون باطری، برداشتن بار ۲۵ آمپر، ۱۰ بار', 'زیر 36 V و دوباره وصل', 'بالاتر از ۳۶'], ['hour', 'یک ساعت با بیشترین جریان لازم', 'دما ثابت شود']])],
+ ['ژنراتور با دریل', '28.0', '40.0', 'باطری با فیوز ۴۰ آمپر', 'ژنراتور روی J301 تا J303. منبع دوم جدا.', 'با قطع باطری هم چیزی نسوزد.', ['آرام تا ۴۰ ولت، مبدل خاموش؛ بعد دکمه‌ی ۱۰۰ به ۲۸ با ۲ آمپر، بعد بیشتر.', 'برای تست ولتاژ زیاد: ولتاژ دور آرام ۴۲ و ولتاژ قطع ۴۵. بعد مقدار قبلی را برگردانید.'],
+  L('s10', [['v', 'ولتاژ ایستگاه و مولتی‌متر', 'یکی باشند'], ['i', 'بیشترین جریان خروجی', 'اگر ژنراتور کم آورد خودش کم شود', 'پشت هم قطع و وصل'], ['rect', 'یکسوساز ۱، بالای ۶ آمپر', 'پل استارتر خنک‌تر'], ['ov', 'بالای ۴۵ ولت', 'مبدل قطع و پایین‌تر دوباره وصل'], ['bat', 'قطع باطری در هر جریان', 'زیر 33 V', 'بالاتر']])],
+ ['استارتر', '28.0', '40.0', 'باطری با فیوز ۴۰ آمپر', 'بدون سوخت، سوکت شیر جدا. حد جریان استارتر اول ۱۰ آمپر.', 'ده بار چرخش پشت هم بدون خطا.', ['دور چرخش ۲۰۰۰ و زمان ۵ ثانیه؛ شناسایی استارتر، بعد «چرخش بدون سوخت».', 'مقاومت ۲ کیلواهم R609 را بردارید، بعد ۲۰، ۳۰، ۴۰ آمپر. بین هر دو بار یک دقیقه صبر.'],
+  L('s11', [['dir', 'جهت چرخش', 'درست', 'برعکس بود: starter.reverse'], ['rpm', 'دور ایستگاه و دورسنج نوری', 'یکی باشند'], ['v', 'کمترین ولتاژ باطری در ۴۰ آمپر', 'بالای 18 V', 'پایین‌تر'], ['max', 'بیشترین دور', 'دور لازم استارت'], ['stop', 'توقف وسط چرخش', 'همان لحظه'], ['bat', 'قطع باطری وسط چرخش', 'همه چیز بایستد'], ['t', 'دمای ماسفت استارتر بعد از ۱۰ بار', 'زیر 95 °C', 'بالاتر']])],
+ ['موتور جت', '28.0', '40.0', 'باطری با فیوز ۴۰ آمپر', 'روی پایه، فضای باز، شیر دستی سوخت در دست.', 'فقط وقتی همه‌ی مرحله‌های قبل درست بوده‌اند.', ['همه‌ی حدها را از دفترچه‌ی خود موتور بنویسید. عددهای آماده فقط نمونه‌اند.', 'هیچ‌کس در راستای صفحه‌ی توربین نایستد.'],
+  L('s12', [['lim', 'حدهای دور و دما از دفترچه', 'نوشته و تأیید شده'], ['egt', 'موتور سرد: ترموکوپل را جدا کنید', 'توقف'], ['page', 'موتور سرد: صفحه را ببندید', 'توقف'], ['dry', 'استارت با شیر دستی بسته', 'ECU خودش منصرف شود', 'ادامه دهد'], ['first', 'اولین استارت، یک دقیقه دور آرام', 'بیشترین دما را بنویسید'], ['idle', 'پنج دقیقه دور آرام، بعد مبدل', 'همه چیز ثابت'], ['bat', 'یک بار قطع باطری در دور آرام', 'موتور به کار ادامه دهد']])],
+];
+const $ = id => document.getElementById(id), fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const data = {}, busy = {}, waiting = {}; let now = 0, db = null, loaded = false;
+const say = t => { $('state').textContent = t; };
+/* part names and numbers with units stay left to right inside Persian text */
+const mixed = t => { const f = document.createDocumentFragment(); t.split(/((?:https?:\/\/|[A-Za-z0-9~])[A-Za-z0-9.\/:_ –Ωµ°-]*[A-Za-z0-9ΩµC]|\d)/).forEach((x, i) => f.append(i % 2 ? el('bdi', { textContent: x, dir: 'ltr' }) : x)); return f; };
+async function save(id) {
+  if (!db) return;
+  if (busy[id]) { waiting[id] = true; return; }
+  busy[id] = true; say('در حال ذخیره…');
+  try { await db.doc('bench/' + id).set({ v: data[id].v || '', ok: !!data[id].ok, at: Date.now() }); say('ذخیره شد'); }
+  catch (e) { say('ذخیره نشد. اینترنت را ببینید و دوباره امتحان کنید.'); }
+  busy[id] = false; if (waiting[id]) { waiting[id] = false; save(id); }
+}
+const count = i => STEPS[i][7].filter(x => data[x[0]]?.ok).length;
+const nav = STEPS.map((s, i) => { const n = el('small'), b = el('button', { type: 'button', onclick: () => go(i) }, fa(i) + ' ' + s[0], n); $('steps').append(b); return { b, n }; });
+function marks() { nav.forEach((x, i) => { x.n.textContent = `${fa(count(i))}/${fa(STEPS[i][7].length)}`; if (i === now) x.b.setAttribute('aria-current', 'step'); else x.b.removeAttribute('aria-current'); }); }
+function sync() { for (const [id] of STEPS[now][7]) { const c = $('c-' + id), v = $('v-' + id), d = data[id] || {}; if (c) c.checked = !!d.ok; if (v && v !== document.activeElement) v.value = d.v || ''; } marks(); }
+function draw() {
+  const [name, volt, amp, where, note, goText, todo, items] = STEPS[now];
+  $('volt').textContent = volt; $('amp').textContent = amp; $('where').replaceChildren(mixed(where)); $('note').replaceChildren(mixed(note));
+  $('step').replaceChildren(el('h2', { textContent: `مرحله‌ی ${fa(now)}: ${name}` }), el('ul', { className: 'do' }, ...todo.map(t => el('li', {}, mixed(t)))),
+    ...items.map(([id, what, exp, stop]) => {
+      const e = el('div', { className: 'exp' }, mixed(exp)); if (stop) e.append(el('strong', {}, 'بایست اگر: ', mixed(stop)));
+      return el('div', { className: 'item' },
+        el('input', { type: 'checkbox', id: 'c-' + id, ariaLabel: 'درست بود: ' + what, onchange: v => { data[id] = { ...data[id], ok: v.target.checked }; marks(); save(id); } }),
+        el('label', { htmlFor: 'v-' + id }, mixed(what)), e,
+        el('input', { type: 'text', id: 'v-' + id, placeholder: 'مقدار شما', maxLength: 200, oninput: v => { data[id] = { ...data[id], v: v.target.value }; }, onchange: () => save(id) }));
+    }),
+    el('p', { className: 'go' }, 'برو جلو، اگر: ', mixed(goText)),
+    el('div', { className: 'row' }, ...(now < STEPS.length - 1 ? [el('button', { type: 'button', className: 'main', onclick: () => go(now + 1, true), textContent: 'مرحله‌ی بعد' })] : []), ...(now ? [el('button', { type: 'button', onclick: () => go(now - 1, true), textContent: 'مرحله‌ی قبل' })] : [])));
+  sync();
+}
+function go(i, top) { now = i; draw(); try { history.replaceState(null, '', '#step-' + i); } catch (e) {} nav[i].b.scrollIntoView({ block: 'nearest', inline: 'center' }); if (top) scrollTo(0, 0); }
+const fromHash = () => { const m = /^#step-(\d+)$/.exec(location.hash); return m && STEPS[+m[1]] ? +m[1] : null; };
+addEventListener('hashchange', () => { const i = fromHash(); if (i !== null && i !== now) go(i); });
+$('copy').onclick = async () => {
+  const text = STEPS.map((s, i) => `${i} ${s[0]}\n` + s[7].map(x => `  [${data[x[0]]?.ok ? 'x' : ' '}] ${x[1]}: ${data[x[0]]?.v || '-'}`).join('\n')).join('\n');
+  try { await navigator.clipboard.writeText(text); say('کپی شد'); } catch (e) { say('مرورگر اجازه‌ی کپی نداد'); }
+};
+const start = old => { Object.assign(data, old?.data || {}); go(fromHash() ?? (Number.isInteger(old?.now) && STEPS[old.now] ? old.now : 0)); };
+self.claude?.hot?.snapshot?.(() => ({ now, data }));
+if (self.claude?.hot?.ready) self.claude.hot.ready(start); else start(self.claude?.hot?.data);
+/* Opened as a file: the numbers stay in this browser */
+const inBrowser = () => {
+  const key = 'jetcu-bench'; let all;
+  try { all = JSON.parse(localStorage.getItem(key) || '{}'); localStorage.setItem(key, JSON.stringify(all)); } catch (e) { return null; }
+  return {
+    doc: path => ({ set: async v => { all[path.split('/')[1]] = v; localStorage.setItem(key, JSON.stringify(all)); } }),
+    collection: () => ({ onSnapshot: f => f({ docs: Object.keys(all).map(id => ({ id, data: () => all[id] })) }) }),
+  };
+};
+(async () => {
+  const slow = setTimeout(() => { if (!loaded) say('نتیجه‌ها هنوز باز نشده‌اند…'); }, 10000);
+  try { db = self.claude?.use ? await self.claude.use('db') : null; } catch (e) { db = null; }
+  if (!db) db = inBrowser();
+  if (!db) { clearTimeout(slow); say('اینجا ذخیره کار نمی‌کند. نتیجه‌ها را کپی کنید.'); return; }
+  db.collection('bench').onSnapshot(snap => {
+    clearTimeout(slow);
+    for (const d of snap.docs) { const x = d.data(), v = $('v-' + d.id); if (x && !busy[d.id] && !(v && v === document.activeElement)) data[d.id] = { v: String(x.v || ''), ok: !!x.ok }; }
+    if (!loaded) say('آماده. هر عدد خودش ذخیره می‌شود.'); loaded = true; sync();
+  }, () => { clearTimeout(slow); say('نتیجه‌ها باز نشدند. صفحه را دوباره باز کنید.'); });
+})();
+}</script></body></html>

@@ -34,8 +34,10 @@ should also run simpler engines, with the parts they do not have switched off.
 | `firmware/board/v7/` | [Program for board V7](firmware/board/v7/README.md): pins, power, motors, sensors. Makefile, and Keil project `keil/jetcu_v7.uvprojx` |
 | `station/` | [Web station](station/README.md) for the ESP32-S3 |
 | `tests/` | `run_host_tests.sh`, `run_station_tests.sh`, `run_target_tests.sh`, `run_board_tests.sh`: the finished program on a simulated board, `run_esp32_tests.sh`: the station program in an emulator, and `run_keil_tests.sh`: the Keil project without Keil |
+| `hardware/v61/`, `hardware/v7/` | Pins used by the programs; for V7 also the KiCad schematic, PDF and parts list |
 | `hardware/JetcuV6.1/` | Altium project: schematics and PCB |
 | `hardware/netlist/` | Parts and nets as text, made by `tools/altium_extract.py`, readable without Altium |
+| `docs/DECISIONS.md` | **What was decided and why, and the open questions** |
 | `docs/REVIEW.md` | Review of the firmware and hardware, by severity |
 | `docs/MOSFET_FAILURES.md` | Why the MOSFETs fail, and the order of repair |
 | `docs/BOARD_V61_BRINGUP.md` | **Next: the present board first.** Which V7 parts fit, what to change on it, order of the tests |
@@ -45,6 +47,7 @@ should also run simpler engines, with the parts they do not have switched off.
 | `docs/BOARD_V7_REVIEW.md` | Review of that schematic: voltages, faults, noise, temperature |
 | `docs/BOARD_V7_LAYOUT.md` | Rules for drawing its PCB |
 | `docs/BENCH_TEST.md` | **Bench test: from the empty board to the engine, step by step** |
+| `docs/bench_checklist.html` | The same for V7 as a page in Persian with fields for the measured values. Download it and open it in a browser |
 | `docs/STATION_LINK.md` | Messages between ECU and web station |
 | `docs/ROADMAP.md` | The proposed order of work |
 | `Frameware.rar`, `JetcuV6.1.rar` | The original archives, unchanged |
