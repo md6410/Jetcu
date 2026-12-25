@@ -551,6 +551,11 @@
               <FilePath>..\..\..\lib\motor\jl_motor.c</FilePath>
             </File>
             <File>
+              <FileName>jl_oneshunt.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\lib\motor\jl_oneshunt.c</FilePath>
+            </File>
+            <File>
               <FileName>jl_sixstep.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\lib\motor\jl_sixstep.c</FilePath>

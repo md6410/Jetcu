@@ -72,6 +72,11 @@ Six-step can follow up to 80000 / pole pairs RPM at 40 kHz control; above that t
 
 **Six-step:** needs the three phase voltages. An output that only does six-step can do with one current for all three phases (`JL_ADC_ISUM`). Commutation is timed by hardware, start from the back-EMF of the first turn.
 
+**One shunt:** FOC, six-step and the measurement of the motor also work with a single shunt in the ground line of the bridge (`board.one_shunt`).
+It is sampled twice per period. Where the pulses begin too close together they are moved apart, and the calculated ripple is taken away. A state of the
+bridge has to last `board.window`, at most 0.12 of the PWM period. In the simulation all tests of three shunts pass, with 0.2 to 0.3 A error
+at 40 to 25 kHz. It cannot find a ground fault, and costs 60 % more calculation.
+
 **Speed without current:** with the phase voltages, `m.rpm` is also right while the bridge is off and something else turns the
 motor. It needs about 1 V per phase.
 
@@ -94,8 +99,8 @@ processor restarts and `jl_rt_last_crash()` says what happened. Tried in the sim
 | Motors shifted against each other | start values of the FlexPWM counters |
 
 The CPU gets one interrupt per motor and control period. The calculation itself (Clarke, Park, observer, controllers) has no
-hardware unit on this chip. Counted in QEMU (`tests/run_target_tests.sh`): about 850 instructions for a step of FOC, 500 for
-six-step. At 600 MHz that is roughly 1.5 to 2.5 µs, so three motors with 20 kHz control need about a tenth of the CPU, four
+hardware unit on this chip. Counted in QEMU (`tests/run_target_tests.sh`): about 900 instructions for a step of FOC, 550 for
+six-step, 1400 and 650 with one shunt. At 600 MHz that is roughly 1.5 to 2.5 µs, so three motors with 20 kHz control need about a tenth of the CPU, four
 with 40 kHz about a third. **An estimate: the time is not measured on the chip.** Place the functions marked `JL_FAST` in ITCM.
 
 DMA for the ADC results was left out on purpose: they are four register reads, and a DMA transfer would only add delay.

@@ -81,7 +81,9 @@ with_compiler() {
 		echo "$b/rectifier_safe rules"
 		for f in config steady "battery 1" "battery 2" "battery 3" load weak pass faults commands; do echo "$b/buck $f"; done
 		for f in config load weak faults; do echo "$b/buck_safe $f"; done
-		for f in math config servo foc angle salient weak catch limits faults ident wrong sixstep auto coast; do echo "$b/motor $f"; done
+		for f in math config servo foc angle salient weak catch limits faults ident wrong sixstep auto coast oneshunt; do echo "$b/motor $f"; done
+		for f in config foc angle salient weak catch limits faults ident wrong sixstep auto coast; do echo "$b/motor one $f"; done
+		for f in catch faults coast oneshunt; do echo "$b/motor_safe one $f"; done
 		for f in math config servo faults wrong catch coast; do echo "$b/motor_safe $f"; done
 	} | together "$b/out"
 	echo "== $cc: all passed"

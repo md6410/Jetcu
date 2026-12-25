@@ -1,13 +1,14 @@
 /*
  * A motor and its inverter, simulated edge by edge: three legs with dead time and
  * body diodes, a permanent magnet motor with saliency, a load, and current
- * sensors with offset, noise and 12 bits. The time step is half a
+ * sensors with offset, noise and 12 bits: three shunts or one in the ground line. The time step is half a
  * microsecond, so current ripple and dead time look as they do on the bench.
  */
 #ifndef MOTOR_SIM_H
 #define MOTOR_SIM_H
 
 #include <math.h>
+#include <string.h>
 #include "motor/jl_motor.h"
 
 typedef struct {
@@ -22,11 +23,14 @@ typedef struct {
 	/* state */
 	double i[3], theta, w;          /* electrical angle, mechanical rad/s */
 	jl_leg leg[3];
-	double duty[3], commutate_in;
+	double duty[3], shift[3], commutate_in;
 	jl_leg next[3], next2[3];
 	double v_sample[3], i_sample[3], i_high[3], vf[3];
 	double e_in, e_out, e_switch;   /* energy from the supply and to the shaft */
 	long switches;
+	double pos[2], dc[2], hv_pos[3];/* one shunt: when it is sampled (0 to 1), and what it shows */
+	double mean[3];                 /* phase currents, mean of the last control period */
+	long bad_samples;               /* taken while a leg was switching or had just done it */
 	unsigned seed;
 } motor_sim;
 
@@ -64,7 +68,7 @@ static inline void ms_tick(motor_sim *s, double dt, double p0, double p1)
 
 	for (k = 0; k < 3; k++) {
 		double phi = s->theta - k * 2.0943951, d = s->leg[k] == JL_LEG_PWM ? s->duty[k] : 0.0;
-		double up = 0.5 - 0.5 * d, down = 0.5 + 0.5 * d, high = 0.0, none = 0.0;
+		double up = 0.5 - 0.5 * d + s->shift[k], down = 0.5 + 0.5 * d + s->shift[k], high = 0.0, none = 0.0;
 		e[k] = -we * s->flux * sin(phi);
 		if (d > 0.0 && d < 1.0) {
 			high = ms_over(p0, p1, up + dead, down) / (p1 - p0);
@@ -102,6 +106,8 @@ static inline void ms_tick(motor_sim *s, double dt, double p0, double p1)
 			v[fl] = e[fl] + vn;
 			if (!s->open_phase[fl] && (v[fl] > vb + 0.7 || v[fl] < -0.7))   /* its diode conducts */
 				s->i[fl] = v[fl] > vb ? -2e-3 : 2e-3;
+			if ((state[a] == -1 || state[b] == -1) && s->i[a] * (s->i[a] + di) < 0.0)
+				di = -s->i[a];           /* a diode does not conduct backward */
 			s->i[a] += di;
 			s->i[b] = -s->i[a] - s->i[fl];
 		} else {
@@ -170,24 +176,73 @@ static inline void ms_tick(motor_sim *s, double dt, double p0, double p1)
 	}
 }
 
+/* Current in the shunt at the time p of the period. The current turns into the new path at the edge
+ * if the diode gives way, else after the dead time. The amplifier needs until `settle` after that. */
+static inline double ms_dc(motor_sim *s, double p, double settle, double hold)
+{
+	double sum = 0.0, dead = s->dead / s->pwm_dt;
+	int k;
+
+	for (k = 0; k < 3; k++) {
+		double d = s->leg[k] == JL_LEG_PWM ? s->duty[k] : 0.0;
+		double up = 0.5 - 0.5 * d + s->shift[k], down = 0.5 + 0.5 * d + s->shift[k];
+		bool high = s->i[k] < 0.0 ? p > up && p < down + dead : p > up + dead && p < down;
+		if (s->leg[k] == JL_LEG_OFF || s->open_phase[k]) {
+			sum += s->i[k] < -0.01 ? s->i[k] : 0.0;
+			continue;
+		}
+		if (d > 0.0 && ((p + hold > up && p - settle < up + dead) || (p + hold > down && p - settle < down + dead)))
+			s->bad_samples++;
+		sum += d > 0.0 && high ? s->i[k] : 0.0;
+	}
+	return sum;
+}
+
 /* One control period (n PWM periods), then the sample for the next one. The new
  * output takes effect one period after it was calculated, like in the hardware. */
 static inline void ms_period(motor_sim *s, const jl_motor_output *o, const jl_motor_board *b, jl_motor_sample *in)
 {
 	int k, n = (int)(b->dt / b->pwm_dt + 0.5), p, t, ticks = 2 * (int)(b->pwm_dt / 1.0e-6 + 0.5) + 1;
-	double dt = b->pwm_dt / ticks, high[3] = { 0, 0, 0 }, hv[3] = { 0, 0, 0 };
+	double high[3] = { 0, 0, 0 }, hv[3] = { 0, 0, 0 };
 
 	s->dead = b->dead_time * 0.5;    /* each edge */
+	s->mean[0] = s->mean[1] = s->mean[2] = 0.0;
 	s->pwm_dt = b->pwm_dt;
 	for (k = 0; k < 3; k++) {
-		if (o->commutate_in < 0.0f || s->leg[k] == JL_LEG_OFF || o->leg[k] == JL_LEG_OFF)
+		if (o->commutate_in < 0.0f || s->leg[k] != o->leg[k])
 			s->leg[k] = o->leg[k];
 		s->next[k] = o->next[k];
 	}
 	s->commutate_in = o->commutate_in;
+	/* One shunt: sampled and calculated inside of a period, used from the next one on, which is this one */
+	for (k = 0; k < 3 && b->one_shunt; k++) {
+		s->duty[k] = o->duty[k];
+		s->shift[k] = (double)o->shift[k];
+		if (k < 2)
+			s->pos[k] = 0.5 + (double)o->sample[k];
+	}
 	for (p = 0; p < n; p++)
 		for (t = 0; t < ticks; t++) {
-			ms_tick(s, dt, (double)t / ticks, (t + 1.0) / ticks);
+			double from = (double)t / ticks, end = (t + 1.0) / ticks;
+			for (k = 0; k < 2 && b->one_shunt && p == n - 1; k++) {
+				/* triggered at pos, held sample_time later: stop exactly there */
+				double at = s->pos[k] + (double)(b->sample_time / b->pwm_dt);
+				if (at >= from && at < end) {
+					if (at > from)
+						ms_tick(s, (at - from) * b->pwm_dt, from, at);
+					from = at;
+					s->dc[k] = ms_dc(s, at, ((double)b->window - s->dead) / s->pwm_dt - 0.0025, 0.0015);
+				}
+			}
+			ms_tick(s, (end - from) * b->pwm_dt, from, end);
+			for (k = 0; k < 3; k++)
+				s->mean[k] += s->i[k] / (n * ticks);
+			if (b->one_shunt && p == n - 1) {
+				/* vf is the mean of a step: take the one that ends before the edge that may follow */
+				double at = s->pos[1] + (double)((b->sample_time + b->scan_time) / b->pwm_dt) - 1.0 / ticks;
+				if (at >= (double)t / ticks && at < end)
+					memcpy(s->hv_pos, s->vf, sizeof s->hv_pos);
+			}
 			if (t == ticks / 2)
 				for (k = 0; k < 3; k++) {
 					high[k] = s->i[k];
@@ -202,7 +257,15 @@ static inline void ms_period(motor_sim *s, const jl_motor_output *o, const jl_mo
 		a = floor(a / (2.0 * s->sense_max) * 4096.0 + 0.5) / 4096.0 * 2.0 * s->sense_max;
 		in->i[k] = (float)(a > s->sense_max ? s->sense_max : (a < -s->sense_max ? -s->sense_max : a));
 		in->v[k] = (float)(o->sample_high ? hv[k] : s->vf[k]);
+		if (b->one_shunt)
+			in->v[k] = (float)(o->sample_high ? s->hv_pos[k] : s->vf[k]);
 		s->duty[k] = o->duty[k];     /* loaded now, used in the coming period */
+	}
+	for (k = 0; k < 2 && b->one_shunt; k++) {
+		double a = s->dc[k] + s->offset[0] + s->noise * ms_noise(s);
+		a = floor(a / (2.0 * s->sense_max) * 4096.0 + 0.5) / 4096.0 * 2.0 * s->sense_max;
+		in->dc[k] = (float)(a > s->sense_max ? s->sense_max : (a < -s->sense_max ? -s->sense_max : a));
+		s->dc[k] = 0.0;
 	}
 	in->vbus = (float)s->vbus;
 	in->hw_trip = false;

@@ -48,8 +48,11 @@ void jl_ident_step(jl_motor *m, float ia, float ib, float *va, float *vb)
 {
 	jl_motor_config *c = &m->cfg;
 	float dt = m->board.dt, *a = m->id_a, target = c->ident_i, vmax = 0.5f * m->vbus;
+	float most = m->board.one_shunt ? 0.15f * m->vbus : 0.46f * m->vbus;
 
 	*va = *vb = 0.0f;
+	/* One shunt: as long as the rotor stands, the ripple at the samples is always the same */
+	m->os_still = m->id_step < ID_SPIN;
 	switch (m->id_step) {
 	case ID_RISE1:                    /* voltage up until the current is there */
 	case ID_RISE2:
@@ -114,8 +117,8 @@ void jl_ident_step(jl_motor *m, float ia, float ib, float *va, float *vb)
 		if (m->t > 0.04f && a[4] > 60.0f && a[6] == 0.0f) {
 			float size = a[3] / a[4] * 4.0f;
 			/* Wanted: a peak to peak current of a third of the holding current */
-			if (size < 0.25f * c->ident_i && a[2] < 0.45f * m->vbus) {
-				a[2] = jl_min(a[2] * jl_clamp(0.33f * c->ident_i / jl_max(size, 1.0e-3f), 1.1f, 4.0f), 0.46f * m->vbus);
+			if (size < 0.25f * c->ident_i && a[2] < 0.97f * most) {
+				a[2] = jl_min(a[2] * jl_clamp(0.33f * c->ident_i / jl_max(size, 1.0e-3f), 1.1f, 4.0f), most);
 				next(m, m->id_step);
 				a[5] = x;
 				break;

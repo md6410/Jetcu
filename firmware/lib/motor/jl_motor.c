@@ -17,6 +17,8 @@ const char *jl_motor_config_error(const jl_motor_config *c, const jl_motor_board
 			return "a value is not a number";
 	if (!(b->dt > 0.0f && b->pwm_dt > 0.0f && b->pwm_dt <= 1.01f * b->dt))
 		return "board timing";
+	if (b->one_shunt && (b->only_sum_i || !in_range(b->window, 0.2e-6f, 0.12f * b->pwm_dt) || !in_range(b->sample_time, 0.0f, b->window)))
+		return "one shunt needs a lower PWM frequency or a faster current signal";
 	if (!in_range(c->pole_pairs, 1.0f, 40.0f))
 		return "pole_pairs";
 	if (!in_range(c->i_max, 0.1f, 1000.0f) || !(c->i_max < c->i_trip))
@@ -104,7 +106,9 @@ void jl_motor_init(jl_motor *m, const jl_motor_config *c, const jl_motor_board *
 	static const jl_motor empty;
 	*m = empty;
 	m->board = *b;
+	m->window = b->one_shunt ? b->window / b->pwm_dt : 0.0f;
 	m->i_limit_scale = 1.0f;
+	m->os_lo = 1;
 	(void)jl_motor_configure(m, c);
 }
 
@@ -143,7 +147,11 @@ static void reset_control(jl_motor *m)
 	m->va1 = m->vb1 = m->va2 = m->vb2 = 0.0f;
 	m->theta = m->omega = m->open_theta = m->open_omega = m->open_lag = 0.0f;
 	m->speed_ref = m->speed_i = m->slow_time = m->sum_lp = m->ground_time = 0.0f;
-	m->clamped = m->tracking = false;
+	m->clamped = m->tracking = m->os_split = m->os_still = false;
+	m->os_ia = m->os_ib = m->os_t[0] = m->os_t[1] = 0.0f;
+	m->os_width[0] = m->os_width[1] = m->os_width[2] = 0.0f;     /* no pattern yet */
+	m->os_hi = 0;
+	m->os_lo = 1;
 	m->flux_mag = m->id = m->iq = m->vd = m->vq = m->rpm = m->slow_rpm = m->modulation = 0.0f;
 	m->n = 0;
 	for (i = 0; i < 6; i++)
@@ -385,7 +393,7 @@ JL_FAST static void observe(jl_motor *m, float ia, float ib)
 /* Voltage vector (stationary frame) to three duty cycles. */
 JL_FAST static void modulate(jl_motor *m, float va, float vb, const float i[3], bool compensate, jl_motor_output *o)
 {
-	float inv = m->vbus > 1.0f ? 1.0f / m->vbus : 0.0f, d[3], hi, lo, offset, span;
+	float inv = m->vbus > 1.0f ? 1.0f / m->vbus : 0.0f, d[3], hi, lo, offset, span, top = m->cfg.duty_max;
 	int k;
 
 	d[0] = va * inv;
@@ -408,15 +416,21 @@ JL_FAST static void modulate(jl_motor *m, float va, float vb, const float i[3], 
 		m->clamped = span > (m->clamped ? 0.35f : 0.45f);
 	/* Clamping to the low side keeps the shunts conducting, so the measurement stays good */
 	offset = m->clamped ? -lo : 0.5f - 0.5f * (hi + lo);
+	if (m->board.one_shunt) {
+		top = jl_oneshunt_duty_max(m);
+		offset = jl_oneshunt_offset(m, d, hi, lo, offset);
+	}
 	for (k = 0; k < 3; k++) {
-		o->duty[k] = jl_clamp(d[k] + offset, 0.0f, m->cfg.duty_max);
+		o->duty[k] = jl_clamp(d[k] + offset, 0.0f, top);
 		o->leg[k] = JL_LEG_PWM;
 	}
+	if (m->board.one_shunt)
+		jl_oneshunt_pattern(m, o);
 }
 
 static float voltage_limit(const jl_motor *m)
 {
-	float d = m->cfg.duty_max;
+	float d = m->board.one_shunt ? jl_oneshunt_duty_max(m) : m->cfg.duty_max;
 	if (m->cfg.pwm_mode == (float)JL_PWM_CONTINUOUS)
 		d = 2.0f * d - 1.0f;
 	return d * m->vbus * JL_1_SQRT3;
@@ -531,7 +545,9 @@ static void bridge_off(jl_motor_output *o)
 	for (k = 0; k < 3; k++) {
 		o->duty[k] = 0.0f;
 		o->leg[k] = o->next[k] = JL_LEG_OFF;
+		o->shift[k] = 0.0f;
 	}
+	o->sample[0] = o->sample[1] = 0.0f;
 	o->commutate_in = -1.0f;
 	o->sample_high = false;
 }
@@ -572,6 +588,11 @@ JL_FAST void jl_motor_step(jl_motor *m, const jl_motor_sample *in, jl_motor_outp
 		last[k] = m->state == JL_MOTOR_OFF || m->state == JL_MOTOR_OFFSET ? 0.0f : jl_max(m->acc[k], m->acc[k + 3]);
 	bridge_off(o);
 
+	if (m->board.one_shunt) {
+		s.i[0] = s.dc[0];
+		s.i[1] = s.dc[1];
+		s.i[2] = 0.0f;
+	}
 	if (!jl_finite(s.i[0] + s.i[1] + s.i[2] + s.vbus)) {
 		if (jl_motor_running(m))
 			jl_motor_trip(m, JL_MF_SIGNAL);
@@ -656,6 +677,7 @@ JL_FAST void jl_motor_step(jl_motor *m, const jl_motor_sample *in, jl_motor_outp
 		if (reverse) {
 			jl_leg l = o->leg[1];
 			swap_bc(o->duty);
+			swap_bc(o->shift);
 			o->leg[1] = o->leg[2];
 			o->leg[2] = l;
 			l = o->next[1];
@@ -665,7 +687,13 @@ JL_FAST void jl_motor_step(jl_motor *m, const jl_motor_sample *in, jl_motor_outp
 		return;
 	}
 
-	current_ok = read_currents(m, &s, last, i);
+	if (m->board.one_shunt) {
+		jl_oneshunt_read(m, &s, m->state == JL_MOTOR_RUN || m->state == JL_MOTOR_CATCH ? m->omega : m->open_omega, i);
+		m->i_peak = jl_max(jl_max(jl_abs(i[0]), jl_abs(i[1])), jl_abs(i[2]));
+		current_ok = m->i_peak <= c->i_trip && (s.late || jl_max(jl_abs(s.dc[0] - m->offset[0]), jl_abs(s.dc[1] - m->offset[1])) <= c->i_trip);
+	} else {
+		current_ok = read_currents(m, &s, last, i);
+	}
 	if (!current_ok) {
 		jl_motor_trip(m, JL_MF_OVERCURRENT);
 		return;
@@ -798,8 +826,10 @@ JL_FAST void jl_motor_step(jl_motor *m, const jl_motor_sample *in, jl_motor_outp
 		m->acc[k + 3] = m->acc[k];
 		m->acc[k] = o->duty[k];
 	}
-	if (reverse)
+	if (reverse) {
 		swap_bc(o->duty);
+		swap_bc(o->shift);
+	}
 	m->n++;
 }
 

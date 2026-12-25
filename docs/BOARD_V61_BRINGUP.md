@@ -32,7 +32,7 @@ So V6.1 can prove pump, separator, CAN, serial and starter. It cannot prove the 
 
 - **One shunt is enough for FOC.** The DC current is sampled twice per PWM period, each time while another pair of phases carries it, and the
   three phase currents follow from that. When two duties are nearly equal, their pulses are moved apart a little. The price: more current ripple
-  at low speed and slightly less voltage at the top. The library reads three shunts today, so this part has to be written and simulated first.
+  at low speed and slightly less voltage at the top. Written and simulated: [library](../firmware/lib/README.md#motor).
 - **The third voltage is calculated:** the star point is the mean of the three phases, so third phase = 3 x star point - the other two.
   So on V6.1 pump and separator can do **both FOC and ESC, by a setting, without moving any resistor**.
 - **Nothing switches off in hardware** when the current is too high. Only the program does it, within one PWM period. So for every first try: laboratory
@@ -66,7 +66,7 @@ on for it, because the battery reaches the starter only through them (H9). Witho
 | Step | What | Passed when |
 |---|---|---|
 | 1 | New program `firmware/board/v61/`, with the libraries of V7. The old Keil project is not touched. Converter outputs always off | Runs on the simulated board |
-| 2 | FOC with one shunt in `firmware/lib/motor/` | Simulated motor, all the tests of three shunts |
+| 2 | FOC with one shunt in `firmware/lib/motor/` | **Done:** simulated motor, all the tests of three shunts |
 | 3 | Board without motor, 18 V, limit 0.5 A: supplies, LED, serial, CAN, EEPROM | Station page shows the ECU |
 | 4 | Gates of one bridge with the oscilloscope, then all six pairs | No overlap, dead time as calculated |
 | 5 | Small motor at the pump output, limit 2 A: current signal, measuring the motor, FOC | Turns without jerks, warm at most |

@@ -68,7 +68,8 @@ int main(void)
 	*(volatile uint32_t *)0xE000E014 = 0xFFFFFF;
 	*(volatile uint32_t *)0xE000E018 = 0;
 	*(volatile uint32_t *)0xE000E010 = 5;
-	for (int mode = 0; mode < 2; mode++) {
+	for (int run = 0; run < 4; run++) {              /* three shunts, then one */
+		int mode = run & 1;
 		jl_motor_config c;
 		memset(&c, 0, sizeof c);
 		c.mode = (float)mode;
@@ -95,7 +96,7 @@ int main(void)
 		c.observer_gain = 1;
 		c.advance_deg = 5;
 		c.start_duty = 0.1f;
-		jl_motor_board b = {25e-6f, 25e-6f, 0.3e-6f, 1.5e-6f, 41.0f, true, false};
+		jl_motor_board b = {25e-6f, 25e-6f, 0.3e-6f, 1.5e-6f, 41.0f, true, false, run > 1, 2.2e-6f, 0.4e-6f, 1.5e-6f};
 		jl_motor_init(&m, &c, &b);
 		puts_(m.config_error ? "config bad\n" : "");
 		jl_motor_speed(&m, 8000);
@@ -119,6 +120,8 @@ int main(void)
 			in.i[0] = 5 * c_;
 			in.i[1] = 5 * (-0.5f * c_ + 0.866f * s_);
 			in.i[2] = -in.i[0] - in.i[1];
+			in.dc[0] = 5;
+			in.dc[1] = -4;
 			in.v[0] = 14 + 8 * c_;
 			in.v[1] = 14 + 8 * (-0.5f * c_ + 0.866f * s_);
 			in.v[2] = 14 + 8 * (-0.5f * c_ - 0.866f * s_);
@@ -132,6 +135,7 @@ int main(void)
 					worst = d;
 			}
 		}
+		puts_(run > 1 ? "one shunt " : "");
 		puts_(mode ? "sixstep " : "foc ");
 		puts_("average ");
 		num(sum * 40 / n);

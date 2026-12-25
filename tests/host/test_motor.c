@@ -4,7 +4,7 @@
 #include "motor_sim.h"
 
 static int checks, failures;
-static bool verbose, trace;
+static bool verbose, trace, one;      /* one: one shunt in place of three */
 
 #define CHECK(x) do { checks++; if (!(x)) { failures++; printf("%s:%d: %s\n", __FILE__, __LINE__, #x); } } while (0)
 #define NEAR(a, b, tol) do { double a_ = (a), b_ = (b); checks++; if (!(fabs(a_ - b_) <= (tol))) { failures++; \
@@ -49,6 +49,7 @@ static void rig_init(rig *r, const jl_motor_config *c)
 	r->s.theta = 2.0;
 	r->b.dt = 25e-6f; r->b.pwm_dt = 25e-6f; r->b.dead_time = 0.3e-6f; r->b.min_low = 1.5e-6f;
 	r->b.sense_i_max = 41.25f; r->b.has_phase_v = true;
+	r->b.one_shunt = one; r->b.window = 2.2e-6f; r->b.sample_time = 0.4e-6f; r->b.scan_time = 1.5e-6f;
 	jl_motor_init(&r->m, c, &r->b);
 	r->in.vbus = 28;
 	r->out.commutate_in = -1;
@@ -123,8 +124,8 @@ static void test_foc_runs(void)
 	NEAR(ms_rpm(&r.s), 30000, 150);
 	NEAR(r.m.rpm, ms_rpm(&r.s), 100);
 	NEAR(r.m.id, 0, 0.7);
-	/* The simulation is one period ahead of the last estimate */
-	angle = remainder((double)(r.m.theta + r.m.omega * r.b.dt) - r.s.theta, 6.283185307) * 57.3;
+	/* The simulation is one period ahead of the last estimate, with one shunt two */
+	angle = remainder((double)(r.m.theta + r.m.omega * r.b.dt * (one ? 2.0f : 1.0f)) - r.s.theta, 6.283185307) * 57.3;
 	if (verbose)
 		printf("angle error %.1f degrees\n", angle);
 	NEAR(angle, 0, 3);
@@ -136,7 +137,7 @@ static void test_foc_runs(void)
 	if (verbose)
 		printf("efficiency %.3f (reported %.3f), switching %.2f of continuous\n", eta, (double)r.m.efficiency, rate);
 	CHECK(eta > 0.93);
-	CHECK(rate < 0.70);              /* one leg rests at this modulation */
+	CHECK(rate < (one ? 0.72 : 0.70));              /* one leg rests at this modulation */
 	NEAR(r.m.efficiency, eta, 0.04);
 	NEAR(r.m.power, r.s.e_in / 0.2, 0.06 * r.s.e_in / 0.2);
 	/* Sudden load */
@@ -175,6 +176,7 @@ static void test_foc_any_angle(void)
 				jl_motor_step(&r.m, &in, &o);
 				r.out = o;
 				r.out.duty[1] = o.duty[2]; r.out.duty[2] = o.duty[1];
+				r.out.shift[1] = o.shift[2]; r.out.shift[2] = o.shift[1];
 				r.out.leg[1] = o.leg[2]; r.out.leg[2] = o.leg[1];
 				ms_period(&r.s, &r.out, &r.b, &r.in);
 				r.t += r.b.dt;
@@ -205,7 +207,7 @@ static void starter_rig(rig *r, const jl_motor_config *c)
 	rig_init(r, c);
 	r->s.load0 = 0.03; r->s.load2 = 0.25 / (1000.0 * 1000.0);
 	r->s.sense_max = 82.5; r->s.noise = 0.1;
-	r->b.dt = r->b.pwm_dt = 50e-6f; r->b.sense_i_max = 82.5f; r->b.dead_time = 0.4e-6f;
+	r->b.dt = r->b.pwm_dt = 50e-6f; r->b.window = 3e-6f; r->b.sense_i_max = 82.5f; r->b.dead_time = 0.4e-6f;
 	jl_motor_init(&r->m, c, &r->b);
 }
 
@@ -379,9 +381,11 @@ static void test_faults(void)
 	run(&r, 1.5);
 	NEAR(ms_rpm(&r.s), 6000, 80);
 
-	r.s.ground_leak = true;
-	run(&r, 0.02);
-	CHECK(r.m.fault == JL_MF_GROUND);
+	if (!one) {                       /* one shunt cannot tell */
+		r.s.ground_leak = true;
+		run(&r, 0.02);
+		CHECK(r.m.fault == JL_MF_GROUND);
+	}
 
 	rig_init(&r, &c);
 	jl_motor_speed(&r.m, 6000);
@@ -405,11 +409,11 @@ static void test_faults(void)
 	rig_init(&r, &c);
 	jl_motor_speed(&r.m, 6000);
 	run(&r, 1.2);
-	r.in.i[1] = (float)NAN;
+	r.in.i[1] = r.in.dc[1] = (float)NAN;
 	jl_motor_step(&r.m, &r.in, &r.out);
 	CHECK(r.m.fault == JL_MF_SIGNAL && r.out.leg[0] == JL_LEG_OFF);
 	rig_init(&r, &c);
-	r.s.offset[2] = 9;
+	r.s.offset[one ? 0 : 2] = 9;
 	jl_motor_speed(&r.m, 6000);
 	run(&r, 0.05);
 	CHECK(r.m.fault == JL_MF_OFFSET);
@@ -515,10 +519,10 @@ static void test_sixstep(void)
 	run(&r, 0.2);
 	if (verbose)
 		printf("six-step efficiency %.3f\n", r.s.e_out / r.s.e_in);
-	jl_motor_duty(&r.m, 0.5f);
+	jl_motor_duty(&r.m, 0.45f);     /* 0.5 would be at the highest speed */
 	run(&r, 1.0);
 	CHECK(r.m.state == JL_MOTOR_RUN);
-	NEAR(r.m.duty, 0.5, 0.01);
+	NEAR(r.m.duty, 0.45, 0.01);
 	r.s.locked = true;
 	run(&r, 5);
 	CHECK(r.m.state == JL_MOTOR_FAULT || r.m.state == JL_MOTOR_WAIT);
@@ -532,7 +536,7 @@ static void test_sixstep(void)
 		jl_motor_speed(&r.m, 5000);
 		CHECK(r.m.state == JL_MOTOR_FAULT);
 		rig_init(&r, &c);
-		r.b.only_sum_i = true;
+		r.b.only_sum_i = true; r.b.one_shunt = false;
 		jl_motor_init(&r.m, &c, &r.b); CHECK(!r.m.config_error);
 		CHECK(!jl_motor_identify(&r.m));
 		c.mode = JL_MODE_FOC; CHECK(jl_motor_config_error(&c, &r.b) != 0);
@@ -555,7 +559,7 @@ static void test_sixstep(void)
 		for (k = 0; k < 1000; k++) jl_motor_step(&r.m, &in, &o);
 		CHECK(r.m.fault == JL_MF_NONE);
 		c.mode = JL_MODE_FOC;
-		in.i[0] = in.i[1] = in.i[2] = -41.25f; in.v[0] = in.v[1] = in.v[2] = 0;
+		in.i[0] = in.i[1] = in.i[2] = in.dc[0] = in.dc[1] = -41.25f; in.v[0] = in.v[1] = in.v[2] = 0;
 		c.i_trip = 41;
 		rig_init(&r, &c);
 		jl_motor_speed(&r.m, 5000);
@@ -572,7 +576,7 @@ static void test_auto(void)
 	for (k = 0; k < 6; k++) {
 		jl_motor_config c = pump_config();
 		c.mode = JL_MODE_AUTO;
-		CHECK(!jl_motor_config_error(&c, &(jl_motor_board){ 25e-6f, 25e-6f, 0.3e-6f, 1.5e-6f, 41.25f, true, false }));
+		CHECK(!jl_motor_config_error(&c, &(jl_motor_board){ 25e-6f, 25e-6f, 0.3e-6f, 1.5e-6f, 41.25f, true, false, false, 0, 0, 0 }));
 		rig_init(&r, &c);
 		r.s.theta = k;
 		jl_motor_speed(&r.m, 6000); run(&r, 1.5);
@@ -610,10 +614,75 @@ static void test_auto(void)
 	}
 }
 
+/* What the calculation makes of the two samples, against the mean current in the simulated motor */
+static void current_error(double rpm, double hz, double window, double wrong_l, int late, double limit)
+{
+	static rig r;
+	jl_motor_config c = pump_config();
+	double sum = 0, pa = 0, pb = 0, size = 0;
+	int n, steps = 4000;
+	unsigned seed = 1;
+
+	c.rpm_max = 34000; c.duty_max = 0.9f;
+	rig_init(&r, &c);
+	r.b.dt = r.b.pwm_dt = (float)(1 / hz);
+	r.b.one_shunt = true; r.b.window = (float)window;
+	r.b.dead_time = (float)(window * 0.5); /* 0.25 of the window at each edge */
+	jl_motor_init(&r.m, &c, &r.b);
+	r.s.ld *= wrong_l; r.s.lq *= wrong_l;
+	CHECK(!r.m.config_error);
+	jl_motor_speed(&r.m, (float)rpm);
+	run(&r, 1.5);
+	r.s.bad_samples = 0;
+	for (n = 0; n < steps; n++) {
+		double a, b, th;
+		r.in.late = late && ((seed = seed * 1103515245u + 12345u) >> 16) % (unsigned)late == 0;
+		if (r.in.late)
+			r.in.dc[0] = r.in.dc[1] = 9;
+		jl_motor_step(&r.m, &r.in, &r.out);
+		ms_period(&r.s, &r.out, &r.b, &r.in);
+		if (n)
+			sum += (r.m.os_ia - pa) * (r.m.os_ia - pa) + (r.m.os_ib - pb) * (r.m.os_ib - pb);
+		/* the mean belongs to the middle of the period, the result to its beginning */
+		th = -r.s.w * r.s.pp * 0.5 / hz;
+		a = r.s.mean[0];
+		b = (r.s.mean[1] - r.s.mean[2]) / 1.7320508;
+		pa = a * cos(th) - b * sin(th);
+		pb = a * sin(th) + b * cos(th);
+		size += a * a + b * b;
+	}
+	if (verbose)
+		printf("%5.0f rpm %2.0f kHz: %.2f A, error %.3f A\n", ms_rpm(&r.s), hz / 1000, sqrt(size / steps), sqrt(sum / steps));
+	CHECK(r.m.state == JL_MOTOR_RUN && r.m.trips == 0 && r.s.bad_samples == 0);
+	NEAR(ms_rpm(&r.s), rpm, 80 + 0.01 * rpm);
+	CHECK(sqrt(sum / steps) < limit);
+}
+
+static void test_oneshunt(void)
+{
+	jl_motor_config c = pump_config();
+	jl_motor_board b = { .dt = 25e-6f, .pwm_dt = 25e-6f, .dead_time = 1e-6f, .sense_i_max = 41, .one_shunt = true, .window = 2.5e-6f, .sample_time = 0.4e-6f };
+	double rpm;
+
+	c.duty_max = 0.9f;
+	CHECK(!jl_motor_config_error(&c, &b));
+	b.window = 3.2e-6f; CHECK(jl_motor_config_error(&c, &b) != 0);       /* too long for 40 kHz */
+	b.window = 0.3e-6f; CHECK(jl_motor_config_error(&c, &b) != 0);       /* shorter than the sampling */
+	b.window = 2.5e-6f; b.only_sum_i = true; CHECK(jl_motor_config_error(&c, &b) != 0);
+
+	for (rpm = 3000; rpm < 34000; rpm += 5000)
+		current_error(rpm, 40000, 2.2e-6, 1, 0, 0.3);
+	for (rpm = 4000; rpm < 30000; rpm += 8000)
+		current_error(rpm, 25000, 2.8e-6, 1, 0, 0.45);
+	current_error(12000, 40000, 2.2e-6, 1.3, 0, 0.5);    /* the inductance in the settings is wrong */
+	current_error(12000, 40000, 2.2e-6, 0.75, 0, 0.8);
+	current_error(20000, 40000, 2.2e-6, 1, 50, 1.0);     /* the calculation is late now and then */
+}
+
 static void test_config(void)
 {
 	jl_motor_config ok = pump_config(), c;
-	jl_motor_board b = { 25e-6f, 25e-6f, 0.3e-6f, 1.5e-6f, 41.25f, true, false };
+	jl_motor_board b = { 25e-6f, 25e-6f, 0.3e-6f, 1.5e-6f, 41.25f, true, false, false, 0, 0, 0 };
 	static jl_motor m;
 	CHECK(jl_motor_config_error(&ok, &b) == 0);
 #define BAD(x) do { c = ok; x; CHECK(jl_motor_config_error(&c, &b) != 0); } while (0)
@@ -716,9 +785,15 @@ int main(int argc, char **argv)
 		{ "math", test_math }, { "config", test_config }, { "servo", test_servo }, { "foc", test_foc_runs },
 		{ "angle", test_foc_any_angle }, { "salient", test_foc_salient }, { "weak", test_field_weakening },
 		{ "catch", test_catch }, { "limits", test_limits }, { "faults", test_faults }, { "ident", test_ident },
-		{ "wrong", test_wrong_data }, { "sixstep", test_sixstep }, { "auto", test_auto }, { "coast", test_coast }
+		{ "wrong", test_wrong_data }, { "sixstep", test_sixstep }, { "auto", test_auto }, { "coast", test_coast },
+		{ "oneshunt", test_oneshunt }
 	};
 	unsigned k;
+	if (argc > 1 && !strcmp(argv[1], "one")) {
+		one = true;
+		argc--;
+		argv++;
+	}
 	verbose = argc > 1;
 	trace = argc > 2;
 	for (k = 0; k < sizeof t / sizeof *t; k++)

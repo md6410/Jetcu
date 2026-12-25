@@ -88,12 +88,21 @@ typedef struct {
 	float sense_i_max;      /* end of the current measuring range */
 	bool has_phase_v;
 	bool only_sum_i;        /* one current for all three phases: only six-step, no identification */
+	/* One shunt in the ground line of the whole bridge, sampled twice per period. Does everything that
+	 * three shunts can do, except to find a ground fault */
+	bool one_shunt;
+	float window;           /* a state of the bridge must last this long for a valid sample: dead time,
+	                           delay of the driver, settling and sampling, s */
+	float sample_time;      /* from the trigger to the end of sampling, s */
+	float scan_time;        /* the phase voltages come this much later, s */
 } jl_motor_board;
 
 /* ------------------------------------------------------------- interface */
 
 typedef struct {
 	float i[3];             /* sampled in the middle of the low side on-time */
+	float dc[2];            /* one shunt: the samples at sample[0] and sample[1] of the output */
+	bool late;              /* one shunt: the last output came too late, so these samples mean nothing */
 	float vbus;
 	float v[3];             /* only used if the board has phase voltages */
 	bool hw_trip;           /* the hardware has switched the bridge off */
@@ -105,6 +114,9 @@ typedef struct {
 	float duty[3];
 	jl_leg leg[3];
 	bool sample_high;       /* sample while the high sides conduct */
+	/* One shunt, in parts of the period: the middle of each pulse, and when to sample. 0 is the
+	 * middle of the period, -0.5 its beginning */
+	float shift[3], sample[2];
 	/* Six-step: switch to next[] after this time, by a hardware timer. < 0: nothing planned */
 	float commutate_in;
 	jl_leg next[3];
@@ -174,6 +186,10 @@ typedef struct {
 	float flux_mag;                 /* observer: size of the rotor flux */
 	float sum_lp, heat, ground_time;
 	bool clamped, tracking;
+	/* One shunt: the pattern of the running period, and the current at its beginning */
+	float window, os_rise[3], os_width[3], os_t[2], os_ia, os_ib;
+	int os_hi, os_lo;
+	bool os_split, os_still;        /* os_still: edges at fixed times, for the identification */
 	float coast_a, coast_w;         /* turning without current: angle, speed */
 	float speed_ref, speed_i, slow_time, slow_rpm;
 
@@ -233,6 +249,12 @@ void jl_sixstep_start(jl_motor *m);
 void jl_ident_step(jl_motor *m, float ia, float ib, float *va, float *vb);
 void jl_ident_run(jl_motor *m, float dt);
 void jl_motor_derive(jl_motor *m);
+float jl_oneshunt_duty_max(const jl_motor *m);
+float jl_oneshunt_offset(const jl_motor *m, const float d[3], float hi, float lo, float offset);
+void jl_oneshunt_pattern(jl_motor *m, jl_motor_output *o);
+void jl_oneshunt_read(jl_motor *m, const jl_motor_sample *s, float w, float i[3]);
+float jl_oneshunt_sixstep_read(const jl_motor *m, const jl_motor_sample *s);
+void jl_oneshunt_sixstep(jl_motor *m, int hi, int lo, int next, jl_motor_output *o);
 void jl_motor_slow(jl_motor *m, float dt);
 
 #endif

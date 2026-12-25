@@ -109,7 +109,7 @@ static float start_duty(const jl_motor *m, float i, float dt)
 void jl_sixstep_step(jl_motor *m, const jl_motor_sample *s, jl_motor_output *o)
 {
 	const jl_motor_config *c = &m->cfg;
-	float dt = m->board.dt, i, back, delay;
+	float dt = m->board.dt, i, back, delay, cut = 1.0f, limit = c->i_max * m->i_limit_scale;
 	int k;
 
 	m->zc_t += dt;
@@ -118,12 +118,15 @@ void jl_sixstep_step(jl_motor *m, const jl_motor_sample *s, jl_motor_output *o)
 		if (m->commutate_t <= 0.0f)
 			advance(m, -m->commutate_t);  /* the timer has done this in the meantime */
 	}
-	for (k = 0; k < 3; k++)
+	for (k = 0; k < (m->board.one_shunt ? 2 : 3); k++)
 		if (jl_abs(s->i[k] - m->offset[k]) > c->i_trip) {
 			jl_motor_trip(m, JL_MF_OVERCURRENT);
 			return;
 		}
-	i = m->offset[LO[m->sector]] - s->i[LO[m->sector]];
+	if (m->board.one_shunt)
+		i = jl_oneshunt_sixstep_read(m, s);
+	else
+		i = m->offset[LO[m->sector]] - s->i[LO[m->sector]];
 	jl_lp(&m->iq, i, m->k_filter);
 	m->i_peak = jl_abs(i);
 
@@ -195,6 +198,10 @@ void jl_sixstep_step(jl_motor *m, const jl_motor_sample *s, jl_motor_output *o)
 		m->slow_rpm = m->rpm;
 		m->omega = m->rpm / m->pp_rpm;
 		m->duty = want_duty(m, i, dt);
+		/* The current rises within every step, faster than the controller follows. Close to the
+		 * limit take the top off, or a heavy start ends in an overcurrent trip */
+		if (i > limit)
+			cut = jl_max(1.0f - 2.0f * (i - limit) / c->i_max, 0.0f);
 		if (m->rpm < 0.15f * c->open_rpm) {
 			jl_motor_trip(m, JL_MF_STALL);
 			return;
@@ -206,7 +213,7 @@ void jl_sixstep_step(jl_motor *m, const jl_motor_sample *s, jl_motor_output *o)
 		}
 	}
 
-	m->modulation = m->duty;
+	m->modulation = m->duty * cut;
 	m->power = m->duty * m->vbus * m->iq;
 	m->ibus = m->duty * m->iq;
 	m->efficiency = m->power > 0.01f ? jl_clamp(1.0f - 2.0f * c->r * m->iq * m->iq / m->power, 0.0f, 1.0f) : 0.0f;
@@ -214,7 +221,9 @@ void jl_sixstep_step(jl_motor *m, const jl_motor_sample *s, jl_motor_output *o)
 	legs(o->leg, m->sector);
 	legs(o->next, (m->sector + 1) % 6);
 	for (k = 0; k < 3; k++)          /* a phase that comes on next is ready already */
-		o->duty[k] = o->leg[k] == JL_LEG_PWM || o->next[k] == JL_LEG_PWM ? m->duty : 0.0f;
+		o->duty[k] = o->leg[k] == JL_LEG_PWM || o->next[k] == JL_LEG_PWM ? m->modulation : 0.0f;
 	o->sample_high = true;
 	o->commutate_in = m->commutate_t;
+	if (m->board.one_shunt)
+		jl_oneshunt_sixstep(m, HI[m->sector], LO[m->sector], LO[(m->sector + 1) % 6], o);
 }
