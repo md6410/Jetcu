@@ -97,11 +97,16 @@ processor restarts and `jl_rt_last_crash()` says what happened. Tried in the sim
 | Outputs off after a trip, also with a stopped clock or a hanging program | FlexPWM fault inputs |
 | Six-step switch-over at the calculated time | QTimer3, crossbar, FORCE |
 | Motors shifted against each other | start values of the FlexPWM counters |
+| Both samples of a single shunt, each at its own time | FlexPWM submodules 2 and 3, crossbar, two triggers of ADC_ETC |
 
 The CPU gets one interrupt per motor and control period. The calculation itself (Clarke, Park, observer, controllers) has no
 hardware unit on this chip. Counted in QEMU (`tests/run_target_tests.sh`): about 900 instructions for a step of FOC, 550 for
 six-step, 1400 and 650 with one shunt. At 600 MHz that is roughly 1.5 to 2.5 µs, so three motors with 20 kHz control need about a tenth of the CPU, four
 with 40 kHz about a third. **An estimate: the time is not measured on the chip.** Place the functions marked `JL_FAST` in ITCM.
+
+**One shunt on the RT1064:** `JL_ADC_IDC` in the first slot, and `first_trigger`. One such motor uses ADC1 and the other ADC2, half a period apart, so they
+never wait for each other. A phase without an ADC pin is calculated from the star point (`JL_ADC_STAR`). If the calculation is not ready before the period is over,
+the next sample does not count and `jl_rt1064_late()` goes up. Slow signals can take turns in one slot (`aux_list`).
 
 DMA for the ADC results was left out on purpose: they are four register reads, and a DMA transfer would only add delay.
 

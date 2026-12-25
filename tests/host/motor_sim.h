@@ -111,9 +111,11 @@ static inline void ms_tick(motor_sim *s, double dt, double p0, double p1)
 			s->i[a] += di;
 			s->i[b] = -s->i[a] - s->i[fl];
 		} else {
+			/* The lowest phase cannot go below ground by more than its diode: that lifts all three */
+			double low = fmin(e[0], fmin(e[1], e[2])), lift = low < -0.7 ? -0.7 - low : 0.0;
 			for (k = 0; k < 3; k++) {
 				s->i[k] = 0.0;
-				v[k] = e[k];
+				v[k] = e[k] + lift;
 			}
 		}
 		for (k = 0; k < 3; k++)

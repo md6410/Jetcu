@@ -249,6 +249,7 @@ void jl_sixstep_start(jl_motor *m);
 void jl_ident_step(jl_motor *m, float ia, float ib, float *va, float *vb);
 void jl_ident_run(jl_motor *m, float dt);
 void jl_motor_derive(jl_motor *m);
+#define JL_ONESHUNT_IDLE (-0.3f)    /* the first sample while it means nothing: out of the way of the second */
 float jl_oneshunt_duty_max(const jl_motor *m);
 float jl_oneshunt_offset(const jl_motor *m, const float d[3], float hi, float lo, float offset);
 void jl_oneshunt_pattern(jl_motor *m, jl_motor_output *o);

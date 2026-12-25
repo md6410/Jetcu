@@ -33,17 +33,17 @@ static jl_rt1064_motor table(int m, const ecu_settings *s)
 		3, 0, 0, 1, 0, 100, 1500, 120, TRIPS, 0, 0, 4,
 		{ { 13, JL_ADC_IU }, { 5, JL_ADC_IV }, { 10, JL_ADC_VU }, { 12, JL_ADC_VW } },
 		{ { 1, JL_ADC_IW }, { 8, JL_ADC_VBUS }, { 11, JL_ADC_VV }, { 9, JL_ADC_AUX } },
-		AMPS(0.001f), 2048.0f, V_BUS_SCALE, V_BUS_SCALE, 0
+		AMPS(0.001f), 2048.0f, V_BUS_SCALE, V_BUS_SCALE, 0, 0, 0.0f, 0, 0, false
 	}, pump = {
 		2, 1, 0, 1, 0, 100, 1500, 120, TRIPS, 0, 1, 2,
 		{ { 14, JL_ADC_IU }, { 6, JL_ADC_IV }, { 0, JL_ADC_NONE }, { 0, JL_ADC_NONE } },
 		{ { 2, JL_ADC_IW }, { 9, JL_ADC_VBUS }, { 0, JL_ADC_NONE }, { 0, JL_ADC_NONE } },
-		AMPS(0.002f), 2048.0f, V_28_SCALE, V_PHASE_SCALE, 0
+		AMPS(0.002f), 2048.0f, V_28_SCALE, V_PHASE_SCALE, 0, 0, 0.0f, 0, 0, false
 	}, separator = {
 		1, 2, 0, 1, 0, 100, 1500, 120, TRIPS, 0, 2, 2,
 		{ { 3, JL_ADC_IU }, { 7, JL_ADC_IV }, { 0, JL_ADC_NONE }, { 0, JL_ADC_NONE } },
 		{ { 3, JL_ADC_IW }, { 9, JL_ADC_VBUS }, { 0, JL_ADC_NONE }, { 0, JL_ADC_NONE } },
-		AMPS(0.002f), 2048.0f, V_28_SCALE, V_PHASE_SCALE, 0
+		AMPS(0.002f), 2048.0f, V_28_SCALE, V_PHASE_SCALE, 0, 0, 0.0f, 0, 0, false
 	};
 	jl_rt1064_motor h = m == STARTER ? starter : (m == PUMP ? pump : separator);
 

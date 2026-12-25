@@ -547,7 +547,8 @@ static void bridge_off(jl_motor_output *o)
 		o->leg[k] = o->next[k] = JL_LEG_OFF;
 		o->shift[k] = 0.0f;
 	}
-	o->sample[0] = o->sample[1] = 0.0f;
+	o->sample[0] = JL_ONESHUNT_IDLE;
+	o->sample[1] = 0.0f;
 	o->commutate_in = -1.0f;
 	o->sample_high = false;
 }

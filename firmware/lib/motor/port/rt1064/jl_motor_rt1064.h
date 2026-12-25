@@ -10,6 +10,7 @@
  *   - a trip input switches the outputs off through a path that needs no clock
  *   - in six-step mode a QTimer3 channel switches the bridge over at the planned
  *     time, through the crossbar and the FORCE input of the PWM unit
+ *   - one shunt per motor: submodule 2 gives the instant of the first sample, submodule 3 of the second
  *   - the motors are shifted against each other, so that their ADC sequences and
  *     interrupts do not meet and the supply ripple partly cancels
  *
@@ -26,7 +27,7 @@
 #include "../../jl_motor.h"
 
 #define JL_RT_MOTORS 4
-#define JL_RT_SEGMENTS 4
+#define JL_RT_SEGMENTS 8
 
 typedef enum {
 	JL_ADC_NONE = 0, JL_ADC_IU, JL_ADC_IV, JL_ADC_IW, JL_ADC_VBUS, JL_ADC_VU, JL_ADC_VV, JL_ADC_VW,
@@ -35,7 +36,13 @@ typedef enum {
 	 * three amplifier outputs (three equal resistors to one input). In six-step only one shunt
 	 * carries current at the time of the sample, so this is a third of the motor current.
 	 * amps_per_count stays that of one amplifier. */
-	JL_ADC_ISUM
+	JL_ADC_ISUM,
+	/* One shunt in the ground line of the bridge. Goes into the first slot of adc1 or adc2. That converter
+	 * measures everything of this motor, the other one only what it cannot reach, and only while the
+	 * motor is not driven with FOC. See jl_rt1064_motor.first_trigger */
+	JL_ADC_IDC,
+	/* The star point of three equal dividers. Takes the place of one phase voltage */
+	JL_ADC_STAR
 } jl_adc_role;
 
 typedef struct { uint8_t channel; uint8_t role; } jl_adc_slot;
@@ -58,6 +65,17 @@ typedef struct {
 	float amps_per_count, zero_count;
 	float volts_per_count_bus, volts_per_count_phase;
 	const float *shared_vbus;    /* used if no slot has JL_ADC_VBUS */
+	/* One shunt, else 0. ADC_ETC trigger for the first of the two samples: 0..3 for ADC1, 4..7 for ADC2, one that
+	 * no motor has. Then sample_lead_ns is the time from the trigger to the end of sampling, and
+	 * sense_settle_ns the time that driver, amplifier and sampling need. Two such motors, one per converter,
+	 * never disturb each other. */
+	uint8_t first_trigger;
+	/* A divider that is also connected to the star point pulls its input a little towards that:
+	 * phase voltage = volts_per_count_phase * (count - star_share * count of the star point) */
+	float star_share;
+	const uint8_t *aux_list;     /* channels that take turns in the slot JL_ADC_AUX, or 0 */
+	uint8_t aux_count;           /* up to 8 */
+	bool no_trip;                /* the board has no trip inputs: only the program stops too much current */
 } jl_rt1064_motor;
 
 /* The timing part of a jl_motor_config check: fill the board description. */
@@ -93,6 +111,9 @@ typedef struct {
 } jl_rt1064_partner;
 void jl_rt1064_with(const jl_rt1064_partner *p);      /* before jl_rt1064_start(). 0: nobody */
 
+/* The same for a slot that several channels share: the last value of entry k of aux_list. */
+uint16_t jl_rt1064_aux_of(int motor, int k);
+
 /* PWM counts by which motor n is ahead of motor 0. */
 int32_t jl_rt1064_shift(const jl_rt1064_motor *hw, int count, int n, uint32_t ipg_hz);
 
@@ -116,6 +137,9 @@ bool jl_rt1064_gates_on(int motor);
 
 /* Last value of the JL_ADC_AUX slot of a motor, in counts. */
 uint16_t jl_rt1064_aux(int motor);
+
+/* One shunt: how often the calculation was not ready before the period was over. Should stay at 0 */
+uint32_t jl_rt1064_late(int motor);
 
 /* Number of control steps so far. If it stands still, the control is dead. */
 uint32_t jl_rt1064_count(int motor);

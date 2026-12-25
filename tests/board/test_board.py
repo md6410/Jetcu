@@ -341,9 +341,13 @@ def test_crank():
     e.wait(1.4)
     s = e.state()
     check("the starter turns", float(s["starter"]) > 8000, s)
-    check("the converter connects the battery", s["converter"] == "1" and float(s["VBUS"]) > float(s["V28"]) - 0.6, s)
     near("engine speed", e.signals.get("rpm"), float(s["starter"]), 0.1 * float(s["starter"]))
     near("the station sees what flows back", e.signals.get("i_converter"), -3.0, 5.0)
+    volts = []                                  # the starter pulls 1.5 V up and down: the mean counts
+    for _ in range(12):
+        e.run(0.00037)
+        volts.append(float(e.state()["VBUS"]))
+    check("the converter connects the battery", s["converter"] == "1" and sum(volts) / 12 > float(s["V28"]) - 0.4, volts)
     check("nothing else", s["FUEL_VALVE"] + s["IGNITION"] == "00")
     e.quiet("crank")
     e.low("TRIP_12V", True)

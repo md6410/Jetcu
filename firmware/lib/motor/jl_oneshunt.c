@@ -147,12 +147,14 @@ JL_FAST float jl_oneshunt_sixstep_read(const jl_motor *m, const jl_motor_sample 
 	return i;
 }
 
-/* Six-step at a duty that is too short to measure: the low leg switches too, a little later.
- * The motor gets the difference, and the window in between is as long as it has to be. */
+/* Six-step: current and voltages are sampled around the middle of the period, at every duty. So a second
+ * motor that is shifted by half a period can use the other converter meanwhile.
+ * At a duty that is too short to measure the low leg switches too, a little later. The motor gets the
+ * difference, and the window in between is as long as it has to be. */
 JL_FAST void jl_oneshunt_sixstep(jl_motor *m, int hi, int lo, int next, jl_motor_output *o)
 {
-	float lead = m->board.sample_time / m->board.pwm_dt, window = m->window + m->board.scan_time / m->board.pwm_dt;
-	float d = m->modulation, begin = -0.5f * d;
+	float lead = m->board.sample_time / m->board.pwm_dt, scan = m->board.scan_time / m->board.pwm_dt, window = m->window + scan;
+	float d = m->modulation, begin = -0.5f * d, end = 0.5f * d;
 	int k;
 
 	m->os_width[0] = d;
@@ -160,22 +162,24 @@ JL_FAST void jl_oneshunt_sixstep(jl_motor *m, int hi, int lo, int next, jl_motor
 	m->os_split = d < (m->os_split ? 1.15f : 1.0f) * window;
 	if (m->os_split) {
 		float w_hi = 0.5f + 0.5f * d, w_lo = 0.5f - 0.5f * d;
-		begin = -0.5f * w_lo - window;
+		end = jl_min(0.5f * scan, 0.5f - EDGE - w_lo);
+		begin = end - window;
 		m->os_width[0] = w_hi;
 		m->os_width[1] = w_lo;
-		m->os_rise[1] = -0.5f * w_lo;
+		m->os_rise[1] = end;
 		o->leg[lo] = JL_LEG_PWM;
 		for (k = 0; k < 3; k++) {
 			/* a phase keeps its part, or comes from being free */
 			bool low = k == lo || (k != hi && o->next[k] == JL_LEG_LOW);
 			bool high = k == hi || (k != lo && o->next[k] == JL_LEG_PWM);
 			o->duty[k] = low ? w_lo : (high ? w_hi : 0.0f);
-			o->shift[k] = high ? begin + 0.5f * w_hi : 0.0f;
+			o->shift[k] = high ? begin + 0.5f * w_hi : (low ? end + 0.5f * w_lo : 0.0f);
 		}
 		if (next >= 0)
 			o->next[next] = JL_LEG_PWM;
 	}
 	m->os_rise[0] = begin;
-	m->os_t[0] = m->os_t[1] = begin + m->window - EDGE;
-	o->sample[0] = o->sample[1] = m->os_t[1] - lead;
+	m->os_t[0] = m->os_t[1] = jl_min(jl_max(begin + m->window, -0.5f * scan), end - scan) - EDGE;
+	o->sample[0] = JL_ONESHUNT_IDLE;
+	o->sample[1] = m->os_t[1] - lead;
 }
