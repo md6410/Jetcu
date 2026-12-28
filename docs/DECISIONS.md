@@ -21,7 +21,7 @@ The old V6.1 firmware in `firmware/Keil/` stays as it is unless the owner approv
 | Generator | 80 V at most in normal use, the input must stand 100 V | Owner |
 | 28 V side | All consumers are on the 28 V bus. The battery is lead acid and stays connected, but losing it must not burn anything | Owner |
 | Output, starter | 30 A at 28 V plus the pumps. The starter never needs more than 40 A | Owner |
-| MOSFETs of starter and converter, V7 | IPF067N20NM6, 200 V, ten of them. [Why](BOARD_V7_POWER.md#mosfets) | Owner, after comparing |
+| MOSFETs of starter and converter, V7 | IPT067N20NM6, 200 V, TOLL, ten of them. [Why](BOARD_V7_POWER.md#mosfets) | Owner, because the IPF067N20NM6 was hard to buy |
 | The same places on V6.1 | Keep IPB044N15N5 until a generator turns | Calculated |
 | MOSFETs of pump and separator | TPH1R306PL, 60 V | Owner |
 | Current measurement, V7 | Three shunts per motor | Owner |

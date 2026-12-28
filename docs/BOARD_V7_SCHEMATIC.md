@@ -3,7 +3,7 @@
 KiCad 7 project: [`hardware/v7/kicad/jetcu_v7.kicad_pro`](../hardware/v7/kicad). To read without KiCad: [`hardware/v7/jetcu_v7.pdf`](../hardware/v7/jetcu_v7.pdf).
 Parts list: [`hardware/v7/bom.csv`](../hardware/v7/bom.csv).
 
-**Draft 6, reviewed for all conditions: [`BOARD_V7_REVIEW.md`](BOARD_V7_REVIEW.md). Nothing of it was simulated, built or measured.** Rules for the PCB: [`BOARD_V7_LAYOUT.md`](BOARD_V7_LAYOUT.md).
+**Draft 8, reviewed for all conditions: [`BOARD_V7_REVIEW.md`](BOARD_V7_REVIEW.md). Nothing of it was simulated, built or measured.** Rules for the PCB: [`BOARD_V7_LAYOUT.md`](BOARD_V7_LAYOUT.md).
 Close the open points below before ordering a board.
 
 | Sheet | Content |
@@ -25,7 +25,7 @@ Altium or is continued by hand in KiCad, the script is retired.
 
 | Check | Result |
 |---|---|
-| `python3 tests/check_schematic.py`: netlist read by KiCad against the intended connections and `pins.csv` | 863 parts, 2430 pins, no difference |
+| `python3 tests/check_schematic.py`: netlist read by KiCad against the intended connections and `pins.csv` | 863 parts, 2390 pins, no difference |
 | Electrical rules check of KiCad 7.0.11, run in the program | 0 errors, 0 warnings |
 | The same check on damaged copies of the drawing (wires removed, signals exchanged) | 24 of 24 found |
 | `python3 tests/check_margins.py`: limits recalculated from the values in the schematic, worst case | 0 problems |
