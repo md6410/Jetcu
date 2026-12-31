@@ -2,15 +2,15 @@
 
 Second look at the power stages of V7 and V6.1. **Calculated and simulated in ngspice, nothing measured.** `python3 tools/ringing_sim.py` repeats the simulation.
 
-The MOSFET models are fitted by hand to a few typical values, not models of the manufacturers. Capacitance curves, internal gate resistance and the wiring inductance are
-estimates. Each result has a lowest value (no recovery charge in the body diode) and a highest one. Avalanche is left out, so a value above the rating means "would go into avalanche".
+The MOSFET models are fitted by hand, they are not models of the manufacturers. IPF067N20NM6 and UCC21540 use values of their datasheets (gate resistance 2.8 Ω, transconductance 65 S,
+recovery charge 364 nC at 1000 A/µs). The Toshiba parts are product page values and estimates, and the wiring inductance is assumed (10 nH at the converter). Each result has a lowest value (no recovery charge in the body diode) and a highest one. Avalanche is left out, so a value above the rating means "would go into avalanche".
 Use it to compare, and decide with an oscilloscope.
 
 ## To change
 
 | # | Board | Finding | Proposal |
 |---|---|---|---|
-| 1 | V7 | **Converter: 3.3 Ω switches on too fast.** The low side MOSFET (200 V) sees 210 to 244 V at 80 V, and 258 to 297 V at 100 V. The table in [`BOARD_V7_POWER.md`](BOARD_V7_POWER.md) only counts the high side switching off, which is harmless here (87 V) | `R207`, `R210`, `R224`, `R227`: start with 15 Ω. Fit the damping at both phases with 4.7 Ω and 2.2 nF 250 V C0G. Then 121 to 135 V at 80 V, 133 to 148 V at 100 V. Costs about 4 W at 80 V. Lower the 15 Ω only by measurement |
+| 1 | V7 | **Converter: 3.3 Ω switches on too fast.** The low side MOSFET (200 V) sees 183 to 300 V at 80 V, and 208 to 334 V at 100 V. The table in [`BOARD_V7_POWER.md`](BOARD_V7_POWER.md) only counts the high side switching off, which is harmless here (92 V) | `R207`, `R210`, `R224`, `R227`: start with 10 Ω. Fit the damping at both phases with 4.7 Ω and 2.2 nF 250 V C0G. Then 97 to 147 V at 80 V, 106 to 154 V at 100 V. Costs about 4 W at 80 V. Lower the 10 Ω only by measurement. If the peak is still high: 15 Ω, 80 to 114 V at 80 V |
 | 2 | V7 | Damping resistor, 1 W: 2.2 nF make 1.1 W at 80 V and 1.8 W at 100 V, at 80 kHz | 3 W part, or two in parallel |
 | 3 | V7 | **Pump and separator:** 62 V on 60 V MOSFETs at 20 A | On-resistors (5.1 Ω) to 33 Ω and damping 2.2 Ω with 4.7 nF: 46 V. Damping loss only 0.15 W |
 | 4 | V7 | Converter trip: 29 A nominal, 26.5 A at worst. At 40 A output the peak is 25.7 A at 100 V, and 27.2 A with an inductor 20 % below its value: it can trip without a fault | Limit `power.out_i_max` to 36 A, or a higher limit after checking the inductor. `converter.c` calls 29 A "its lowest", it is the nominal value |
@@ -23,7 +23,7 @@ Use it to compare, and decide with an oscilloscope.
 
 | Stage | Frequency | Judgement |
 |---|---|---|
-| V7 converter | 80 kHz, two phases | Good. Ripple 10.3 A at 80 V, 11.5 A at 100 V per phase. With 15 Ω at the gates 60 kHz saves heat but raises the ripple by a third, and then the trip limit is too low |
+| V7 converter | 80 kHz, two phases | Good. Ripple 10.3 A at 80 V, 11.5 A at 100 V per phase. With 10 Ω at the gates 60 kHz saves heat but raises the ripple by a third, and then the trip limit is too low |
 | V7 pump, separator | 40 kHz | Good: 17 PWM periods per electrical turn at 20000 RPM and 7 pole pairs |
 | V7 starter | 20 kHz while starting, one switch per turn as generator | Good |
 | V6.1 pump, separator, new program | 25 kHz | Right for one shunt |
@@ -48,7 +48,7 @@ The output filter of the V7 converter (11 µH, about 2.4 mF) resonates near 1 kH
 
 | Bridge | High side off after | Dead time | Judgement |
 |---|---|---|---|
-| V7 converter | about 40 ns | 200 ns | Safe. Could become 100 to 120 ns after measuring, less diode heat |
+| V7 converter | about 25 ns | 200 ns | Safe. Could become 100 to 120 ns after measuring, less diode heat |
 | V7 pump | about 220 ns | 200 ns + 100 to 300 ns in the driver | Safe, at least 80 ns left |
 | V6.1, new program | 480 to 720 ns | 700 ns + 100 to 300 ns | Safe, little reserve while the 2 nF are fitted |
 | V6.1, old program | 700 ns | 15 ns + 100 to 300 ns | **Both MOSFETs conduct together** |

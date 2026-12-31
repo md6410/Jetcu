@@ -4,6 +4,8 @@
 One high side pulse into an inductive load. The MOSFETs are fitted by hand to typical charges and
 capacitances, NOT manufacturer models, and the wiring inductance is assumed. So compare the cases, and
 measure the real peaks on the board.
+IPF067N20NM6: threshold, transconductance, gate resistance, Ciss, Crss, Qoss and Qrr from the datasheet Rev. 2.1, and
+the driver resistances from that of the UCC21540. The Toshiba parts are from product pages and estimates.
 """
 import os
 import subprocess
@@ -13,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 # vt, kp, rds, rg, cgs, cgd at 0 V / high voltage, output capacitance at 0 V, storage time of the diode
 FET = {
-    "IPF067N20NM6": dict(vt=3.7, kp=85, r=6.2e-3, rg=1.5, cgs=5.5e-9, gmax=2.0e-9, gmin=30e-12, cjo=13.9e-9, tt=6e-9, bv=200),
+    "IPF067N20NM6": dict(vt=3.7, kp=22, r=6.2e-3, rg=2.8, cgs=5.6e-9, gmax=2.0e-9, gmin=29e-12, cjo=13.9e-9, tt=19e-9, bv=200),
     "TPH1R306PL": dict(vt=2.0, kp=300, r=1.1e-3, rg=0.7, cgs=6.1e-9, gmax=2.5e-9, gmin=80e-12, cjo=9.3e-9, tt=3e-9, bv=60),
     "TPHR8504PL": dict(vt=1.9, kp=300, r=0.8e-3, rg=0.8, cgs=7.2e-9, gmax=3.0e-9, gmin=120e-12, cjo=11.0e-9, tt=3e-9, bv=40),
 }
@@ -87,7 +89,7 @@ def run(fet, vbus, amps, ron, roff, drv_on, drv_off, vdrv, loop, lcs=0.0, cgs_ex
     return res
 
 
-CONVERTER = dict(fet="IPF067N20NM6", amps=26, ron=3.3, roff=1, drv_on=3, drv_off=1.2, vdrv=12, dead=200e-9, loop=10e-9)
+CONVERTER = dict(fet="IPF067N20NM6", amps=26, ron=3.3, roff=1, drv_on=1.5, drv_off=0.55, vdrv=12, dead=200e-9, loop=10e-9)
 STARTER = dict(fet="IPF067N20NM6", amps=57, vbus=28, ron=10, roff=2.2, drv_on=8, drv_off=6.7, vdrv=12, loop=20e-9, lshunt=1e-9)
 PUMP = dict(fet="TPH1R306PL", amps=20, vbus=28, ron=5.1, roff=1, drv_on=8, drv_off=6.7, vdrv=12, loop=15e-9, lshunt=2e-9)
 V61 = dict(fet="TPHR8504PL", amps=10, ron=16, roff=None, drv_on=8, drv_off=6.7, vdrv=10, loop=30e-9, lshunt=5e-9, dead=900e-9)
