@@ -19,6 +19,7 @@ for board in v7 v61; do
 done
 echo "== schematic of board V7"
 python3 tests/check_schematic.py
+python3 tests/check_altium.py
 echo "== worst-case limits of board V7"
 python3 tests/check_margins.py | grep -E "^!!|problems"
 

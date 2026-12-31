@@ -11,7 +11,7 @@ import os
 from sch import Project, Q, box, dump, prop, renumber, symbol, uid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REV, DATE = "V7 draft 8", "2026-12-31"
+REV, DATE = "V7 draft 9", "2026-12-31"
 
 R8, C8, C6 = "Resistor_SMD:R_0805_2012Metric", "Capacitor_SMD:C_0805_2012Metric", "Capacitor_SMD:C_0603_1608Metric"
 C10, C1206, C2220 = "Capacitor_SMD:C_1210_3225Metric", "Capacitor_SMD:C_1206_3216Metric", "Capacitor_SMD:C_2220_5750Metric"
@@ -83,6 +83,11 @@ P.use(box("ADC128S102", "U", "Package_SO:TSSOP-16_4.4x5mm_P0.65mm", [(
     "ADC, 8 inputs, 12 bit, SPI, 105 C, pins as in the datasheet"))
 P.use(box("BMP390L", "U", "", [(
     [("2", "SCK", I), ("4", "SDI", B), ("5", "SDO", I), ("6", "CSB", I), ("7", "INT", O)], [("10", "VDD", W), ("1", "VDDIO", W), None, None, ("3,8,9", "VSS", W)])], 14, "Pressure sensor"))
+
+P.use(box("TMCS1123", "U", "", [(
+    [("1", "IN+", S), None, None, None, ("2", "IN-", S)],
+    [("8", "VS", W), None, ("9", "VOC", I), ("7", "~{OC}", "open_collector"), ("6", "VOUT", O), ("5", "VREF", O), ("4", "~{ALERT}", "open_collector"), ("10", "NC", S), ("3", "GND", W)])], 16,
+    "Insulated current sensor with fast overcurrent output, SOIC-10 DVG 10.3x10.3 mm"))
 
 pins_csv = list(csv.DictReader(open(os.path.join(HERE, "..", "pins.csv"), newline="")))
 pads = {r["ball"]: r["pad"] for r in csv.DictReader(open(os.path.join(HERE, "..", "rt1064_pads.csv"), newline=""))}
@@ -441,6 +446,14 @@ for i, n in enumerate(("BK1_VB", "BK1_SW", "BK2_VB", "BK2_SW")):
 
 
 # 3-5 Motor bridges ------------------------------------------------------------------------------------------------
+def supply_sensor(s, x, y, m, vin, vout, rt, rb):
+    """Current in the plus supply of a bridge. The only place where a motor wire touching the engine shows up at once."""
+    u = s.add("TMCS1123", "TMCS1123B1AQDVGR", x, y, prefix="U")
+    s.net(u, {"1": vin, "2": vout, "8": "+3V3", "9": m + "_GLIM", "7": "TRIP_" + m, "6": None, "5": None, "4": "GND", "10": "GND", "3": "GND"}, 2)
+    s.v(C, "100n", x - 14, y + 23, "+3V3", "GND", fp=C8)
+    divider(s, x + 4, y + 17, "+3V3A", m + "_GLIM", rt=rt, rb=rb, c="10n")
+
+
 def motor(name, title, m, sym, vbus, ron, roff, shunt, boot, notes, damping=None):
     s = P.sheet(name, title)
     s.text("Gate driver", 12, 12, 2.5)
@@ -472,25 +485,27 @@ def motor(name, title, m, sym, vbus, ron, roff, shunt, boot, notes, damping=None
         half_bridge(s, x, 80, vbus, "%s_%s" % (m, ph), "%s%s" % (m, ph), ron, roff, sym, shunt, "%s_I%s" % (m, ph))
         snubber(s, x + 50, 82, "%s_%s" % (m, ph), damping)
         terminal(s, x + 26, 96, "%s_%s" % (m, ph), "%s %s M3" % (name.capitalize(), ph))
-    s.text(notes, 12, 188)
+    s.text(notes, 12, 205)
     return s
 
 
-s = motor("starter", "Starter and generator bridge, 100 V bus", "ST", "IPF067N20NM6", "VBUS", "10R", "2.2R", "1m 3W", "2.2u 25V",
-          "Range +-82 A. Hardware trip about 67 A.\nShorting the generator with the three low sides\nalso trips this limit. The firmware has to ignore\nTRIP_ST while it does so.\nPin 2 of the high sides is only for the return\nof the gate driver, the current uses 3, 5, 6, 7.")
-s.bank(90, 142, [(C, "2.2u 250V", C2220)] * 6, "VBUS", step=13)
+s = motor("starter", "Starter and generator bridge, 100 V bus", "ST", "IPF067N20NM6", "ST_VP", "10R", "2.2R", "1m 3W", "2.2u 25V",
+          "Range +-82 A. Hardware trip about 67 A.\nShorting the generator with the three low sides\nalso trips this limit. The firmware has to ignore\nTRIP_ST while it does so.\nPhase touching the engine: supply current above about 130 A trips the same line.\nPin 2 of the high sides is only for the return\nof the gate driver, the current uses 3, 5, 6, 7.")
+s.bank(90, 142, [(C, "2.2u 250V", C2220)] * 6, "ST_VP", step=13)
 s.text("One pair of ceramics at each phase", 88, 154)
 for k, ph in enumerate("UVW"):
     divider(s, 176 + 32 * k, 142, "ST_" + ph, "ST_V" + ph, rt="49.9k", rt2="49.9k", rb="2.2k", c="100p C0G")
 s.text("Phase voltages, 3.3 V = 153 V. For ESC mode and to catch the turning generator.", 172, 172)
+supply_sensor(s, 40, 150, "ST", "VBUS", "ST_VP", "3.3k", "2.2k")
 
 for name, title, m in (("pump", "Fuel and oil pump bridge, 28 V bus", "FP"), ("separator", "Separator bridge, 28 V bus", "SP")):
-    s = motor(name, title, m, "TPH1R306PL", m + "_VM", "33R", "1R", "2m 3W", "1u 25V",
-              "Range +-41 A. Hardware trip about 33 A.\nThe fuses are the last barrier against fire,\nthe hardware trip acts first.", ("2.2R 1W", "4.7n 100V C0G"))
+    s = motor(name, title, m, "TPH1R306PL", m + "_VP", "33R", "1R", "2m 3W", "1u 25V",
+              "Range +-41 A. Hardware trip about 33 A.\nThe fuses are the last barrier against fire,\nthe hardware trip acts first.\nPhase touching the engine: supply current above about 59 A trips the same line.", ("2.2R 1W", "4.7n 100V C0G"))
     for i in range(3):
         s.v("Fuse", "7A", 90 + 12 * i, 142, "V28", m + "_VM", fp="Fuse:Fuse_1206_3216Metric")
     s.text("Replace with the 6125 footprint of V6.1", 86, 154)
-    s.bank(134, 142, [(C, "10u 50V", C10)] * 6 + [(CPOL, "470u 50V", CP)], m + "_VM", step=13)
+    s.bank(134, 142, [(C, "10u 50V", C10)] * 6, m + "_VP", step=13)
+    s.bank(212, 142, [(CPOL, "470u 50V", CP)], m + "_VM")
     s.text("At least one pair of ceramics at each phase", 130, 154)
     divider(s, 238, 136, m + "_VM", "FUSE_" + m, rt="100k", rb="16k", c="10n")
     s.text("Fuse check, reads high above 17 V", 232, 154)
@@ -501,12 +516,13 @@ for name, title, m in (("pump", "Fuel and oil pump bridge, 28 V bus", "FP"), ("s
         s.h(R, "0R", 265, y, "%s_V%s" % (m, ph), pin, fp=R8, dnp="1")
         s.h(R, "1k", 300, y, "%s_I%s_A" % (m, ph), m + "_ISUM", fp=R8)
     s.v(C, "1n C0G", 200, 176, m + "_ISUM", "GND", fp=C8)
-    s.text("Phase voltages for ESC mode, 3.3 V = 53 V", 12, 170)
+    s.text("Phase voltages for ESC mode, 3.3 V = 53 V", 90, 159)
     s.text("FOC or ESC: fit only one of the two groups", 214, 162, 2)
     s.text("FOC: fitted", 220, 167)
     s.text("ESC: not fitted", 257, 167)
     s.text("Mean current, for ESC", 287, 167)
     s.text("The hardware trip sees the currents in both cases.", 214, 195)
+    supply_sensor(s, 40, 150, m, m + "_VM", m + "_VP", "10k", "2.2k")
 
 # 6 Hardware trip --------------------------------------------------------------------------------------------------
 s = P.sheet("trip", "Hardware trip, works without any code")
@@ -961,7 +977,7 @@ with open(os.path.join(HERE, "intended_nets.csv"), "w", newline="") as f:
 GENERIC = {"R_": "1 %, 100 ppm/K, 0805 with 150 V", "C_": "X7R, 50 V if no voltage is given"}
 ORDER = {
     "IPF067N20NM6": "IPF067N20NM6ATMA1, D2PAK with 7 pins. Not the IPB or IPT type", "SI7469DP": "SI7469DP-T1-GE3", "TPH1R306PL": "TPH1R306PL,L1Q: compare the package outline with the footprint",
-    "FD6288Q": "Fortior FD6288Q, QFN-24", "INA241A2": "INA241A2IDR", "LMV339": "LMV339IDR", "LM5060": "LM5060MMX/NOPB", "TPS3823-33": "TPS3823-33QDBVRQ1, 125 C",
+    "TMCS1123B1AQDVGR": "25 mV/A version B1A. The other versions trip at another current. Footprint from the datasheet, DVG0010A", "FD6288Q": "Fortior FD6288Q, QFN-24", "INA241A2": "INA241A2IDR", "LMV339": "LMV339IDR", "LM5060": "LM5060MMX/NOPB", "TPS3823-33": "TPS3823-33QDBVRQ1, 125 C",
     "ESP32-S3-WROOM-1-N16R2": "85 C. ESP32-S3-WROOM-1-N16R8 only if the air at the module stays below 65 C", "AP2112K-3.3": "AP2112K-3.3TRG1",
     "24C256": "Type for 125 C, 3.3 V", "ADC128S102CIMT": "ADC128S102CIMT/NOPB, TSSOP-16, 105 C", "BC846B": "65 V", "MBR0540": "40 V, 0.5 A, SOD-123", "US1D": "200 V, 1 A, fast. Not US1A or US1B", "SS110": "100 V, 1 A",
     "SMDJ30A": "Unidirectional, 3 kW. Not SMDJ33A", "SMDJ120A": "Unidirectional, 3 kW",
@@ -987,4 +1003,5 @@ with open(os.path.join(HERE, "..", "bom.csv"), "w", newline="") as f:
         v, fp, note = k
         w.writerow([len(group[k]), v, fp, note, ORDER.get(v, "") or GENERIC.get(fp[:2], ""), " ".join(sorted(group[k]))])
 print("%d sheets, %d parts, %d pins, %d nets" % (len(P.sheets), len({p.ref for s in P.sheets for p in s.parts if p.ref[0] != "#"}), len(P.intent), len(set(P.intent.values()))))
-raise SystemExit(1 if bad else 0)
+if bad:
+    raise SystemExit(1)

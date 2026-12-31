@@ -133,6 +133,9 @@ This is the most important step. If one line does not work, every later step is 
 | 1 kΩ | `R614` | Converter reverse current | |
 | 10 kΩ | `R617` | Voltage too high: limit is then about 25.6 V, so the lamp is on at 28 V and off at 24 V | |
 
+**Supply sensors (motor wire to ground).** Measure the limit at pin 9 of the sensor: starter 1.24 to 1.39 V, pump and separator 0.55 to 0.63 V. Pin 7 is high (3.3 V) without current.
+The real test needs a current pulse of 70 A or more. Do it only after step 8, with one spare bridge, 28 V and 1 m of cable to ground.
+
 **c) From trip to gate.** During the gate test of step 6 repeat one pull per bridge and look at the gate: all off within microseconds, and it stays off.
 The station says for example "pump off: hardware trip".
 

@@ -1,9 +1,9 @@
 # Board V7: schematic
 
-KiCad 7 project: [`hardware/v7/kicad/jetcu_v7.kicad_pro`](../hardware/v7/kicad). To read without KiCad: [`hardware/v7/jetcu_v7.pdf`](../hardware/v7/jetcu_v7.pdf).
+**Altium project, one sheet per module as on V6.1: [`hardware/v7/altium/JetcuV7.PrjPcb`](../hardware/v7/altium)**, see [below](#altium-files). KiCad 7 project: [`hardware/v7/kicad/jetcu_v7.kicad_pro`](../hardware/v7/kicad). To read without KiCad: [`hardware/v7/jetcu_v7.pdf`](../hardware/v7/jetcu_v7.pdf).
 Parts list: [`hardware/v7/bom.csv`](../hardware/v7/bom.csv).
 
-**Draft 8, reviewed for all conditions: [`BOARD_V7_REVIEW.md`](BOARD_V7_REVIEW.md). Only the switching of the bridges was simulated ([`RINGING_AND_PROTECTION.md`](RINGING_AND_PROTECTION.md)), nothing was built or measured.** Rules for the PCB: [`BOARD_V7_LAYOUT.md`](BOARD_V7_LAYOUT.md).
+**Draft 9, reviewed for all conditions: [`BOARD_V7_REVIEW.md`](BOARD_V7_REVIEW.md). Only the switching of the bridges was simulated ([`RINGING_AND_PROTECTION.md`](RINGING_AND_PROTECTION.md)), nothing was built or measured.** Rules for the PCB: [`BOARD_V7_LAYOUT.md`](BOARD_V7_LAYOUT.md).
 Close the open points below before ordering a board.
 
 | Sheet | Content |
@@ -25,18 +25,45 @@ Altium or is continued by hand in KiCad, the script is retired.
 
 | Check | Result |
 |---|---|
-| `python3 tests/check_schematic.py`: netlist read by KiCad against the intended connections and `pins.csv` | 863 parts, 2430 pins, no difference |
-| Electrical rules check of KiCad 7.0.11, run in the program | 0 errors, 0 warnings |
+| `python3 tests/check_schematic.py`: netlist read by KiCad against the intended connections and `pins.csv` | 878 parts, 2478 pins, no difference |
+| `python3 tests/check_altium.py`: netlist read from the Altium files against KiCad. The reader itself was checked with V6.1 (888 pads against its PCB) | 878 parts, 439 nets, no difference |
+| Electrical rules check of KiCad 7.0.11, run in the program | Draft 7: 0 errors, 0 warnings. Not repeated since |
 | The same check on damaged copies of the drawing (wires removed, signals exchanged) | 24 of 24 found |
 | `python3 tests/check_margins.py`: limits recalculated from the values in the schematic, worst case | 0 problems |
 
 They find wrong connections and wrong values of the limits. They do not find a wrong idea.
+
+## Altium files
+
+`hardware/v7/altium/generate_altium.py` cuts the KiCad drawing into modules and writes real Altium files. **They were not opened in Altium yet.** KiCad 7 reads all of them with its Altium import.
+
+| Sheet | Modules on it |
+|---|---|
+| Main | All blocks, terminals, test points |
+| PMU | ACS37800_CURRENT_SENS, MAIN_SWITCH, PRECHARGE, VAUX |
+| BUCK28 | BUCK28_PHASE, twice |
+| ESC_POWER (starter) | FD6288Q, Half-Bridge IPF067N20NM6 three times, supply sensor |
+| ESC_NORMAL (pump and separator) | FD6288Q, Half-Bridge TPH1R306PL three times, supply sensor, fuses |
+| SUPPLY | TPSM63603_12V, _5V, _3V3, LDO_SNVS |
+| ANALOG | ADC_SLOW, CIT_RTD, EGT_THERMOCOUPLE, ICM-42688-P_IMU, BMP390L, EEprom |
+| IO | MOSFET_PCH_SWITCH twice, CAN Driver |
+| ESP32 | ESP32_SUPPLY, ESP32_USB, CAN Driver |
+| TRIP, Mcu, Mcu_Power | |
+
+First steps in Altium:
+
+1. Open `JetcuV7.PrjPcb`, then Project > Validate. The hierarchy mode is automatic: ports connect to sheet entries, and GND, +3V3, +3V3A, +5V, +12V are the same everywhere.
+2. Install the library of V6.1 (`M410-library.IntLib`). Parts that V6.1 has carry its footprint names. The others carry the KiCad name: draw or choose these footprints. The list is in [`bom.csv`](../hardware/v7/bom.csv).
+3. Compare pad numbers with the symbol for LED, diodes, TPH1R306PL and SI7469DP. The two MOSFETs have several pads per pin, set as on V6.1.
+4. A sheet that is used several times gives its parts a letter (`R416A`, `R416B`). So these designators differ from `bom.csv` and from [`BENCH_TEST.md`](BENCH_TEST.md), which use the KiCad numbers.
+5. From the first change by hand on, do not run the script again: it overwrites the files.
 
 ## New parts, not on the earlier pages
 
 | Part | Why |
 |---|---|
 | TPSM63603RDHR, 3 pieces | 12 V, 5 V and 3.3 V. The module of V6.1, here the adjustable version for all three |
+| TMCS1123B1A, 3 pieces | Current in the plus supply of each bridge. Finds a motor wire that touches the engine |
 | LM5060 | Drives the main switch, opens above 33.9 V without the processor |
 | LMV339, 4 pieces | The 16 comparators |
 | ADC128S102 | Slow signals. Replaces the multiplexer of the earlier drafts |
@@ -69,6 +96,7 @@ the voltage on the 28 V bus, so the switch cannot close into a short or onto an 
 | Limit | Value |
 |---|---|
 | Starter, pump, separator phase current | 67 A, 33 A, 33 A |
+| Starter, pump, separator supply current (phase to ground) | 131 A, 59 A, 59 A |
 | Converter phase current, reverse current | 29 A, -5 A |
 | 100 V bus, 28 V bus | 109 V, 33 V |
 | Gate supply too low | 10.1 V |

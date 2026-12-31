@@ -3,8 +3,8 @@
 For the owner, who draws the board. Schematic: [`hardware/v7/jetcu_v7.pdf`](../hardware/v7/jetcu_v7.pdf). Parts and what to buy: [`hardware/v7/bom.csv`](../hardware/v7/bom.csv).
 The numbers are engineering estimates, not measured on a board.
 
-**Into Altium:** File > Import Wizard > KiCad, project `hardware/v7/kicad/jetcu_v7.kicad_pro`. This was not tried here. Afterwards compare the number of parts (863) and nets
-(433) with [`intended_nets.csv`](../hardware/v7/kicad/intended_nets.csv). Take the footprints from V6.1 wherever the part is the same, they are proven.
+**Into Altium:** open [`hardware/v7/altium/JetcuV7.PrjPcb`](../hardware/v7/altium), see [`BOARD_V7_SCHEMATIC.md`](BOARD_V7_SCHEMATIC.md#altium-files). Afterwards compare the number of parts (878) and nets
+(439) with [`intended_nets.csv`](../hardware/v7/kicad/intended_nets.csv). Take the footprints from V6.1 wherever the part is the same, they are proven.
 
 ## Before placing
 
@@ -14,6 +14,7 @@ The numbers are engineering estimates, not measured on a board.
 | RT1064, TPSM63603, ACT45B, fuses 6125, inductor VLCF5028, ICM-42688-P | From V6.1 |
 | Inductors AGP4233-223ME, BMP390L | New, draw from the datasheets of Coilcraft and Bosch |
 | TPH1R306PL | Two packages exist, SOP Advance and SOP Advance(N). Draw for the one you buy |
+| TMCS1123, SOIC-10 DVG | New, draw from the datasheet of TI (DVG0010A). Two wide pads for 40 A |
 | UCC21540 (SOIC-16 wide), LM5060, TPS2553, LMV339, ESD2CAN36 | Standard packages, check against the datasheets |
 
 ## Layers and copper
@@ -40,7 +41,8 @@ All parts with a large loss (IPF067N20NM6, TPH1R306PL, inductors, 2512 shunts) b
 | BK1_SW, BK2_SW | 26 A peak | **As small as possible**, only MOSFETs, inductor and driver | 1.5 mm |
 | BKx_HG, BKx_VB, STx_HG, STx_VB | 2 A pulses | 1 mm, short | 1.5 mm |
 | V28, VBAT, VBAT_SW, SW_MID | 40 A and pumps | Areas on two layers or more, 20 mm wide | 0.5 mm |
-| FP_VM, SP_VM, pump phases | 20 A | Area, 10 mm wide | 0.5 mm |
+| ST_VP (between sensor and starter bridge) | 40 A | As VBUS | As VBUS |
+| FP_VM, SP_VM, FP_VP, SP_VP, pump phases | 20 A | Area, 10 mm wide | 0.5 mm |
 | VAUX, +12V, +5V, +3V3 | 1 A | 1 mm or area | 0.2 mm |
 | Signals | | 0.15 mm | 0.15 mm |
 
@@ -55,6 +57,8 @@ All parts with a large loss (IPF067N20NM6, TPH1R306PL, inductors, 2512 shunts) b
 3. **Return of the high side driver** (BKx_SW, ST_x, FP_x, SP_x at the driver) directly from the source pad of the high side MOSFET, not from the inductor or the motor terminal.
    **At the IPF067N20NM6 from pin 2 alone:** no copper area on it, only the line to the driver and the 47 kΩ. The load current uses pins 3, 5, 6 and 7. A net tie keeps the two apart
    in the program, as `NT2` on V6.1. The same for the low sides of the converter, back to pin VSSB of the driver. The low sides of the starter have a shunt below them: there pin 2 is connected with the others.
+   **Supply sensor TMCS1123:** between the bulk capacitors and the ceramics of its bridge, so all ceramics of the bridge are behind it and the fast loop stays short. No copper of VBUS may bypass it.
+   Keep 1.5 mm between its two power pads and the signal side, and no 40 A copper under or beside its body. Its 100 nF directly at pin 8.
 4. **Bootstrap capacitor at the pins** VB and VS, 12 V ceramics at the pins of the driver.
 5. **Damping** directly from switching node to ground, at the low side MOSFET, with the shortest possible loop: converter 4.7 Ω and 2.2 nF, pump and separator 2.2 Ω and 4.7 nF, starter only the places.
    The 4.7 Ω of the converter makes up to 1.9 W: copper area on it, no electrolytic capacitor beside it.

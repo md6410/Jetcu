@@ -72,14 +72,15 @@ Also checked in draft 5: 0 errors and 0 warnings in the electrical rules check o
 | Event | What protects | Result |
 |---|---|---|
 | Motor phase to phase | Shunt, comparator, about 2 µs | Current rises to 90 A (pump) or 270 A (starter, 1 µH of cable). MOSFETs allow this pulse. Bridge off |
-| **Motor phase to ground** | **Nothing fast.** The current flows through the high side and never through a shunt | **High side MOSFET of that bridge probably fails, the fuses prevent a fire.** See below |
+| **Motor phase to ground** | Since draft 9: current sensor in the plus supply of each bridge, below 1 µs | Bridge off. About 230 A at the starter and 85 A at the pump with 1 µH of cable (estimate). See below |
 | Fuel valve or igniter cable to ground | 7 A fuse | The SI7469DP probably fails too, the output stays off or the fuse is open |
 | Any wire of the aircraft or sensor connector to ground or 28 V | Resistors, clamps, diodes | Nothing damaged |
 | CAN wires to 28 V | 36 V diodes, transceiver | CAN stops, nothing damaged |
 | Battery cable breaks while generating | Capacitors, trip limits | See [`BOARD_V7_POWER.md`](BOARD_V7_POWER.md) |
 | Converter MOSFET shorted | Main switch opens, generator is shorted by the low sides | Aircraft protected |
 
-**Phase to ground** has no hardware protection, because the shunts are on the low side (chosen for FOC). A cable rubbing on the engine is a realistic case. The firmware must therefore
+**Phase to ground** is not seen by the shunts, because they are on the low side (chosen for FOC). A cable rubbing on the engine is a realistic case, so draft 9 adds a TMCS1123 in the supply of each bridge
+([`RINGING_AND_PROTECTION.md`](RINGING_AND_PROTECTION.md)). It does not see a weak contact below its limit, and a short directly at the terminal can still be too fast. The firmware must therefore also
 start every motor with very short pulses and check that the three currents add up to zero. If they do not, stop within one period. The cables need a protective sleeve.
 
 **RPM wire:** goes to the autopilot (owner). 3.3 V pulses with 4.7 kΩ in series suit a normal logic input. Switch off a strong pull-up or pull-down there (below about 47 kΩ), and connect the ground pin 7 as well.

@@ -43,7 +43,7 @@ should also run simpler engines, with the parts they do not have switched off.
 | `docs/BOARD_V61_BRINGUP.md` | **Next: the present board first.** Which V7 parts fit, what to change on it, order of the tests |
 | `docs/BOARD_V7_POWER.md` | Hardware selection for the next board |
 | `docs/BOARD_V7_PINS.md` | Pin assignment of the next board. Master list in `hardware/v7/` |
-| `docs/BOARD_V7_SCHEMATIC.md` | Schematic of the next board, draft 8. KiCad files and PDF in `hardware/v7/` |
+| `docs/BOARD_V7_SCHEMATIC.md` | Schematic of the next board, draft 9. Altium project, KiCad files and PDF in `hardware/v7/` |
 | `docs/BOARD_V7_REVIEW.md` | Review of that schematic: voltages, faults, noise, temperature |
 | `docs/RINGING_AND_PROTECTION.md` | Frequencies, filters, ringing and protection of both boards, simulated |
 | `docs/BOARD_V7_LAYOUT.md` | Rules for drawing its PCB |

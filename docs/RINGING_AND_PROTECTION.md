@@ -8,7 +8,7 @@ Use it to compare, and decide with an oscilloscope.
 
 ## To change
 
-**1, 2 and 3 are in the schematic since draft 8, 4 is in the program.** The rest is open.
+**1, 2 and 3 are in the schematic since draft 8, 5 since draft 9, 4 is in the program.** 6 to 8 are open.
 
 | # | Board | Finding | Proposal |
 |---|---|---|---|
@@ -16,7 +16,7 @@ Use it to compare, and decide with an oscilloscope.
 | 2 | V7 | Damping resistor, 1 W: 2.2 nF make 1.1 W at 80 V and 1.8 W at 100 V, at 80 kHz | 3 W part, or two in parallel |
 | 3 | V7 | **Pump and separator:** 62 V on 60 V MOSFETs at 20 A | On-resistors (5.1 Ω) to 33 Ω and damping 2.2 Ω with 4.7 nF: 46 V. Damping loss only 0.15 W |
 | 4 | V7 | Converter trip: 29 A nominal, 26.5 A at worst. At 40 A output the peak is 25.7 A at 100 V, and 27.2 A with an inductor 20 % below its value: it can trip without a fault | **Done:** the V7 program refuses `power.out_i_max` above 36 A. More only after measuring the inductor and the trip |
-| 5 | V7 | A motor wire to ground is not seen by any fast protection (already in [`BOARD_V7_REVIEW.md`](BOARD_V7_REVIEW.md)) | A shunt with comparator in the supply line of each bridge |
+| 5 | V7 | A motor wire to ground is not seen by any fast protection (already in [`BOARD_V7_REVIEW.md`](BOARD_V7_REVIEW.md)) | **Done:** current sensor TMCS1123 in the plus supply of each bridge, see below |
 | 6 | V6.1 | **Pump bridges as built:** 51 V at 18 V and 68 V at 28 V, on 40 V MOSFETs. With the capacitors on wires still 43 V at 18 V | Fit the capacitors **and** TPH1R306PL before the first motor, also for 18 V. Otherwise stay at 12 V |
 | 7 | V6.1 | With TPH1R306PL and capacitors still 60 V at 28 V, no reserve | Add 2.2 Ω with 4.7 nF from each phase to ground, at Q7 |
 | 8 | V6.1 | Converter damping `R23`/`C17` and `R38`/`C21` (10 Ω, 5 nF, 60 kHz): 1.9 W each at 80 V, 3 W at 100 V | Matters only when the converter is used: 2.2 nF or a larger resistor |
@@ -66,9 +66,26 @@ turn-on to change that. Keep the gate lines short, and look at this gate first w
 | Overvoltage 100 V and 28 V | Yes, 109 V and 33 V | None. `D21` and `D3` have the wrong voltage |
 | Gate supply too low | Yes, 10.1 V | None (driver stops only at 4.3 V) |
 | Reverse current of the converter | Yes, -5 A | None |
-| Motor wire to ground | No | No |
+| Motor wire to ground | Yes, below 1 µs: 131 A starter, 59 A pumps | No |
 | Loss of the battery | 2.35 mF, main switch | None |
 | Processor stopped | Watchdog, pull-down at every gate | New program: watchdog and pull-downs |
+
+### Motor wire to ground (V7, draft 9)
+
+The shunts sit below the low sides. Current from the high side into the engine block never passes them. So each bridge has a TMCS1123B1A in its plus supply,
+in front of the ceramics. It is a Hall sensor, insulated, and its overcurrent output (0.25 µs at most) pulls the trip line of that bridge directly. No new processor pin, no code: the PWM unit switches
+the bridge off and the station reports "hardware trip". An amplifier on a shunt was not used because the INA241A allows 110 V, and the bus can go higher in a fault.
+
+| | Starter | Pump, separator |
+|---|---|---|
+| Limit, worst case | 112 to 152 A, 131 A nominal | 50 to 69 A, 59 A nominal |
+| Highest normal supply current, simulated: phase at its own trip limit, plus ringing between the capacitors | 110 A | 44 A |
+| Current at switch-off, estimate for 1 µH of cable and 0.6 µs | about 230 A at 130 V | about 85 A at 28 V |
+| The MOSFET allows, single pulse at 25 °C | 552 A (IPF067N20NM6) | Compare with the datasheet of the TPH1R306PL |
+| Heat in the sensor | 1.5 W at 40 A | 0.4 W at 20 A |
+
+Limits of this protection: a short directly at the terminal of the board has much less than 1 µH, then the current rises faster and the MOSFET may still fail. Current **below** the limit (a poor contact) is only found
+by the program, which checks that the three currents add up to zero. A sleeve on the cables stays necessary.
 
 ## Measuring
 

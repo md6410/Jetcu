@@ -79,7 +79,15 @@ def check(b, show=print):
         shunt = b.r(m + "U_SRC", "GND")
         test("%s: comparator limit below the reach of the amplifier" % m, lim[n][0] * v33[1] + OFF - (v33[1] - 0.2), lim[n][1] * v33[0] + OFF - (v33[0] - 0.2), -INF, -0.03)
         test("%s: trip current" % m, *corners(lambda f, v, s, o: ((f - 0.5) * v + o) / (20 * s), lim[n], v33, pm(shunt), (-OFF, OFF)), use, most, "A")
+        # Phase touching the engine: sensor TMCS1123B1A in the supply of the bridge. IOC = 2.5 VOC / 25 mV/A, +-10 % over temperature,
+        # its threshold input loads the divider with 120 k. The ringing between the capacitors reaches 110 A and 44 A at the highest phase current.
+        n2, ring, pulse = m + "_GLIM", 110 if m == "ST" else 45, 160 if m == "ST" else 80
+        low = 1 / (1 / b.r(n2, "GND") + 1 / 120e3)
+        test("%s: trip current of the supply, phase to ground" % m, *corners(lambda a, c, v, e: 100 * v * c / (a + c) * e, pm(b.r("+3V3A", n2)), pm(low), v33, (0.9, 1.1)), ring, pulse, "A",
+             "above the ringing, far below the MOSFET pulse current")
+        test("%s: trip threshold voltage of the supply sensor" % m, *corners(lambda a, c, v: v * c / (a + c), pm(b.r("+3V3A", n2)), pm(low), v33), 0.3, 3, "V")
         amps = 40 if m == "ST" else 20
+        test("%s: heat of the supply sensor at %d A" % (m, amps), 0, amps ** 2 * 0.0007 * 1.3, 0, 1.6, "W", "44 A RMS at 125 C")
         test("%s: shunt heat at %d A RMS" % (m, amps), 0, amps ** 2 * shunt, 0, 2, "W", "2512 metal, 3 W")
     # Phase voltages for ESC mode. 12 bit, and the filter must settle between the end of one sample and the next motor
     for m, top_, full, name in (("ST", 100, 133, "Starter"), ("FP", 33, 47, "Pump"), ("SP", 33, 47, "Separator")):
