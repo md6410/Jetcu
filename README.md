@@ -45,6 +45,7 @@ should also run simpler engines, with the parts they do not have switched off.
 | `docs/BOARD_V7_PINS.md` | Pin assignment of the next board. Master list in `hardware/v7/` |
 | `docs/BOARD_V7_SCHEMATIC.md` | Schematic of the next board, draft 7. KiCad files and PDF in `hardware/v7/` |
 | `docs/BOARD_V7_REVIEW.md` | Review of that schematic: voltages, faults, noise, temperature |
+| `docs/RINGING_AND_PROTECTION.md` | Frequencies, filters, ringing and protection of both boards, simulated |
 | `docs/BOARD_V7_LAYOUT.md` | Rules for drawing its PCB |
 | `docs/BENCH_TEST.md` | **Bench test: from the empty board to the engine, step by step** |
 | `docs/bench_checklist.html` | The same for V7 as a page in Persian with fields for the measured values. Download it and open it in a browser |
