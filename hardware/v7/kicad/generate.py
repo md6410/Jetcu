@@ -11,7 +11,7 @@ import os
 from sch import Project, Q, box, dump, prop, renumber, symbol, uid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REV, DATE = "V7 draft 7", "2026-12-25"
+REV, DATE = "V7 draft 8", "2026-12-31"
 
 R8, C8, C6 = "Resistor_SMD:R_0805_2012Metric", "Capacitor_SMD:C_0805_2012Metric", "Capacitor_SMD:C_0603_1608Metric"
 C10, C1206, C2220 = "Capacitor_SMD:C_1210_3225Metric", "Capacitor_SMD:C_1206_3216Metric", "Capacitor_SMD:C_2220_5750Metric"
@@ -178,10 +178,12 @@ def amplifier(s, x, y, plus, minus, out, wired=None, cf="10n C0G", raw=None):
     s.tag(out, x + 18, y)
 
 
-def snubber(s, x, y, node):
-    """Place for a damping network at a switching node, fitted only if the measurement asks for it."""
-    r = s.v(R, "4.7R 1W", x, y, node, fp=R25, dnp="1")
-    c = s.v(C, "1n 250V", x, y + 8, bottom="GND", fp=C1206, dnp="1")
+def snubber(s, x, y, node, values=None):
+    """Damping network at a switching node. Without values only the place for it, not fitted."""
+    r_, c_ = values or ("4.7R 1W", "1n 250V")
+    fit = {} if values else {"dnp": "1"}
+    r = s.v(R, r_, x, y, node, fp=R25, **fit)
+    c = s.v(C, c_, x, y + 8, bottom="GND", fp=C1206, **fit)
     s.wire((x, y + 3), (x, y + 5))
     s.join("." + node + "_SN", (r, r.bottom), (c, c.top))
     s.tag("." + node + "_SN", x, y + 4)
@@ -405,7 +407,7 @@ for i, x in ((1, 14), (2, 172)):
     s.bank(x + 32, 76, [(C, "100n", C8), (C, "1u 25V", C8)], "+3V3", step=11)
     s.bank(x + 6, 94, [(C, "1u 25V", C8), (C, "10u 25V", C1206)], "+12V", step=11)
     bootstrap(s, x + 34, 92, p, p + "_VB", p + "_SW", "10u 25V")
-    half_bridge(s, x + 94, 30, "VBUS", p + "_SW", p, "3.3R", "1R", "IPF067N20NM6", reach=17)
+    half_bridge(s, x + 94, 30, "VBUS", p + "_SW", p, "10R", "1R", "IPF067N20NM6", reach=17)
     l = s.h("L", "22u AGP4233-223ME", x + 114, 41, fp="")
     s.join(p + "_SW", (l, l.left))
     r = s.h(R, "1m 3W", x + 130, 41, fp=R25)
@@ -416,8 +418,8 @@ for i, x in ((1, 14), (2, 172)):
     s.join("V28", (r, r.right))
     s.tag(p + "_L", x + 121, 41, 0, -1)
     amplifier(s, x + 92, 100, p + "_L", "V28", "BK_I%d" % i)
-    snubber(s, x + 114, 78, p + "_SW")
-    s.text("Snubber: not fitted,\nvalues by measurement", x + 122, 84)
+    snubber(s, x + 114, 78, p + "_SW", ("4.7R 3W", "2.2n 250V C0G"))
+    s.text("Damping: 1.8 W at 100 V.\nTune by measurement", x + 122, 84)
     s.v(C, "100p C0G", x + 56, 76, p + "_INA", "GND", fp=C8)
     s.v(C, "100p C0G", x + 68, 76, p + "_INB", "GND", fp=C8)
 s.text("100 V bus: half of the ceramics directly at each phase", 14, 114, 2.5)
@@ -439,7 +441,7 @@ for i, n in enumerate(("BK1_VB", "BK1_SW", "BK2_VB", "BK2_SW")):
 
 
 # 3-5 Motor bridges ------------------------------------------------------------------------------------------------
-def motor(name, title, m, sym, vbus, ron, roff, shunt, boot, notes):
+def motor(name, title, m, sym, vbus, ron, roff, shunt, boot, notes, damping=None):
     s = P.sheet(name, title)
     s.text("Gate driver", 12, 12, 2.5)
     u = s.add("FD6288Q", "FD6288Q", 40, 32, prefix="U")
@@ -468,7 +470,7 @@ def motor(name, title, m, sym, vbus, ron, roff, shunt, boot, notes):
         x = 46 + 100 * k
         s.text("Phase " + ph, x - 30, 64, 2.5)
         half_bridge(s, x, 80, vbus, "%s_%s" % (m, ph), "%s%s" % (m, ph), ron, roff, sym, shunt, "%s_I%s" % (m, ph))
-        snubber(s, x + 50, 82, "%s_%s" % (m, ph))
+        snubber(s, x + 50, 82, "%s_%s" % (m, ph), damping)
         terminal(s, x + 26, 96, "%s_%s" % (m, ph), "%s %s M3" % (name.capitalize(), ph))
     s.text(notes, 12, 188)
     return s
@@ -483,8 +485,8 @@ for k, ph in enumerate("UVW"):
 s.text("Phase voltages, 3.3 V = 153 V. For ESC mode and to catch the turning generator.", 172, 172)
 
 for name, title, m in (("pump", "Fuel and oil pump bridge, 28 V bus", "FP"), ("separator", "Separator bridge, 28 V bus", "SP")):
-    s = motor(name, title, m, "TPH1R306PL", m + "_VM", "5.1R", "1R", "2m 3W", "1u 25V",
-              "Range +-41 A. Hardware trip about 33 A.\nThe fuses are the last barrier against fire,\nthe hardware trip acts first.")
+    s = motor(name, title, m, "TPH1R306PL", m + "_VM", "33R", "1R", "2m 3W", "1u 25V",
+              "Range +-41 A. Hardware trip about 33 A.\nThe fuses are the last barrier against fire,\nthe hardware trip acts first.", ("2.2R 1W", "4.7n 100V C0G"))
     for i in range(3):
         s.v("Fuse", "7A", 90 + 12 * i, 142, "V28", m + "_VM", fp="Fuse:Fuse_1206_3216Metric")
     s.text("Replace with the 6125 footprint of V6.1", 86, 154)
@@ -964,7 +966,8 @@ ORDER = {
     "24C256": "Type for 125 C, 3.3 V", "ADC128S102CIMT": "ADC128S102CIMT/NOPB, TSSOP-16, 105 C", "BC846B": "65 V", "MBR0540": "40 V, 0.5 A, SOD-123", "US1D": "200 V, 1 A, fast. Not US1A or US1B", "SS110": "100 V, 1 A",
     "SMDJ30A": "Unidirectional, 3 kW. Not SMDJ33A", "SMDJ120A": "Unidirectional, 3 kW",
     "1m 3W": "Metal element, 1 %, 3 W or more, low inductance, for example Bourns CSS2H-2512R-1L00F", "2m 3W": "Metal element, 1 %, 3 W or more, low inductance",
-    "47R 3W": "Pulse proof, 1 J in 0.5 s", "2.2R 1W": "Pulse proof, 13 A peak for some microseconds", "4.7R 1W": "Not fitted at first",
+    "47R 3W": "Pulse proof, 1 J in 0.5 s", "2.2R 1W": "Pulse proof, 13 A peak for some microseconds", "4.7R 1W": "Not fitted at first", "4.7R 3W": "Thick film, pulse proof, low inductance, not wire wound",
+    "2.2n 250V C0G": "C0G, 250 V or more", "4.7n 100V C0G": "C0G",
     "2.2u 250V": "X7T or X7R. At 100 V at least 1.2 uF must remain", "10u 50V": "X7R. At 28 V at least 4 uF must remain", "4.7u 100V": "X7R",
     "470u 50V": "Low ESR, 105 C, 5000 h or more, ripple current 2 A or more", "220u 160V": "105 C, 5000 h or more", "100u 63V": "Low ESR, 105 C",
     "7A": "6125, 63 V or more, breaking capacity 100 A or more", "0.1A 60V": "Resettable fuse, 1812, 0.1 A hold, 60 V", "600R 1A": "600 Ohm at 100 MHz, 1 A",

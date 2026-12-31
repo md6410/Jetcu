@@ -56,7 +56,8 @@ All parts with a large loss (IPF067N20NM6, TPH1R306PL, inductors, 2512 shunts) b
    **At the IPF067N20NM6 from pin 2 alone:** no copper area on it, only the line to the driver and the 47 kΩ. The load current uses pins 3, 5, 6 and 7. A net tie keeps the two apart
    in the program, as `NT2` on V6.1. The same for the low sides of the converter, back to pin VSSB of the driver. The low sides of the starter have a shunt below them: there pin 2 is connected with the others.
 4. **Bootstrap capacitor at the pins** VB and VS, 12 V ceramics at the pins of the driver.
-5. **Damping places** (4.7 Ω, 1 nF, not fitted) directly from switching node to ground, at the low side MOSFET.
+5. **Damping** directly from switching node to ground, at the low side MOSFET, with the shortest possible loop: converter 4.7 Ω and 2.2 nF, pump and separator 2.2 Ω and 4.7 nF, starter only the places.
+   The 4.7 Ω of the converter makes up to 1.9 W: copper area on it, no electrolytic capacitor beside it.
 6. **TVS** close to the terminals, with short wide connections. SMDJ120A at the converter MOSFETs. The one of VAUX at the inputs of the three modules.
 7. The five 470 µF between converter and pump fuses. The 100 V capacitors between starter bridge and converter.
 

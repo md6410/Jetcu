@@ -136,7 +136,7 @@ The converter switches hard at 80 kHz, where the gate current decides the heat. 
 | **UCC21540** | **17 W to 19 W** | **19 W to 21 W** |
 
 It also blocks below about 8 V by itself, has a delay of only 33 ns, and sets the dead time with a resistor (10 kΩ per 100 ns), even if
-the firmware is wrong. Start with 200 ns, about 3 Ω for switching on and 1 Ω for switching off, then tune by measurement.
+the firmware is wrong. Start with 200 ns, 10 Ω for switching on ([why](RINGING_AND_PROTECTION.md)) and 1 Ω for switching off, then tune by measurement.
 
 ## Frequencies
 
@@ -215,6 +215,9 @@ The converter then supplies the board alone:
 
 Whole board, with both pump motors at 5 A RMS, MOSFETs switched on while rectifying, 3 W for supplies. Core loss of the inductors is
 not included. Expect 30 % uncertainty.
+
+**Since draft 8 add about 6 W at 80 V and 8 W at 100 V** (estimate from the simulation): the slower gates of the converter take about 2 W more in each high side MOSFET, the damping resistors about
+1 W each at 80 V. The table and the driver comparison above were calculated with 3 Ω.
 
 | Total output (load plus pumps) | 50 V bus | 80 V bus | 100 V bus | Hottest MOSFET at 80 V |
 |---|---|---|---|---|

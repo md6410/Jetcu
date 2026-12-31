@@ -20,7 +20,7 @@ comparator and amplifier errors, all at their worst together). It finds 0 proble
 | 8 | No filter between shunt and amplifier | The inductance of a shunt (1 to 3 nH) turns every switching edge into a spike of several volts at the amplifier output | 2 x 10 Ω with 47 nF (converter 10 nF) at every shunt |
 | 9 | Long PWM and trip lines without a filter | Switching noise could turn a gate on or trip for nothing | 100 pF at every driver input and trip line |
 | 10 | Dead time capacitor 2.2 nF | Datasheet allows 1 nF at most | 1 nF |
-| 11 | No place for damping at the motor phases | A ringing phase could not be corrected without a new board | Unfitted RC places at all 11 switching nodes |
+| 11 | No place for damping at the motor phases | A ringing phase could not be corrected without a new board | RC places at all 11 switching nodes. Since draft 8 fitted at converter, pump and separator |
 | 12 | Reset chip only up to 85 °C | | Version for 125 °C |
 
 ## Draft 3: compared with V6.1, function by function

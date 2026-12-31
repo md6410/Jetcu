@@ -161,7 +161,7 @@ Supply 16 V, limit 0.3 A. Fuses of pump and separator still out. Nothing at the 
 Then fit the fuses, 16 V, repeat. The phase terminals now show clean rectangles.
 
 - **Ringing:** measure at the low side MOSFET with a very short ground spring, not the ground clip. Accept up to 40 V at pump and separator (28 V supply), up to 150 V at starter and converter
-  (at 100 V). More: fit the damping places (4.7 Ω, 1 nF), then try a larger gate resistor.
+  (at 100 V). More: a larger gate resistor for switching on (10 Ω to 15 Ω), then more damping (4.7 Ω, 2.2 nF are fitted).
 - Repeat at 28 V, limit 1 A.
 
 **Go** if dead time is there in all nine half bridges and no MOSFET gets warm.

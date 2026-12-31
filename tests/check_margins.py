@@ -113,6 +113,11 @@ def check(b, show=print):
     test("Converter: trip current per phase", *corners(lambda f, v, s, o: ((f - 0.5) * v + o) / (20 * s), lim["LIM_BK"], v33, pm(s), (-OFF, OFF)), 26.5, 33, "A", "peak in use 26 A, inductor 32.8 A")
     test("Converter: reverse current trip", *corners(lambda f, v, s, o: ((f - 0.5) * v + o) / (20 * s), lim["LIM_REV"], v33, pm(s), (-OFF, OFF)), -8, -2.5, "A")
 
+    # Damping at the switching nodes: the resistor takes C V^2 f
+    for n, volt, khz, most in (("BK1_SW", 100, 80, 2), ("BK2_SW", 100, 80, 2), ("FP_U", 33, 40, 0.6), ("SP_U", 33, 40, 0.6)):
+        heat = b.c("." + n + "_SN") * 1.05 * volt ** 2 * khz * 1e3
+        test("%s: heat of the damping resistor at %d V" % (n, volt), heat, heat, 0.05, most, "W", "3 W part" if most == 2 else "1 W part")
+
     # Voltages
     def ratio(topnet, out, mid=None):
         a = b.r(topnet, "." + out + "_M") + b.r("." + out + "_M", out) if mid else b.r(topnet, out)

@@ -5,8 +5,8 @@
   (paper "A3")
   (title_block
     (title "Fuel and oil pump bridge, 28 V bus")
-    (date "2026-12-25")
-    (rev "V7 draft 7")
+    (date "2026-12-31")
+    (rev "V7 draft 8")
     (company "Jetcu")
     (comment 1 "Not built, not tested. See docs/BOARD_V7_SCHEMATIC.md"))
   (lib_symbols
@@ -8768,7 +8768,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "5.1R"
+    (property "Value" "33R"
       (at 40.64 109.474 90)
       (effects
         (font
@@ -8963,7 +8963,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "5.1R"
+    (property "Value" "33R"
       (at 40.64 137.414 90)
       (effects
         (font
@@ -9385,7 +9385,7 @@
     (unit 1)
     (in_bom yes)
     (on_board yes)
-    (dnp yes)
+    (dnp no)
     (uuid b4309b53-d402-5be2-a9ac-d97b3295103d)
     (property "Reference" "R426"
       (at 124.333 108.077 0)
@@ -9393,7 +9393,7 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "4.7R 1W"
+    (property "Value" "2.2R 1W"
       (at 124.333 110.363 0)
       (effects
         (font
@@ -9424,7 +9424,7 @@
     (unit 1)
     (in_bom yes)
     (on_board yes)
-    (dnp yes)
+    (dnp no)
     (uuid 1f08dbc8-d5d9-545a-ae12-dda0621f4ec1)
     (property "Reference" "C418"
       (at 124.333 118.237 0)
@@ -9432,7 +9432,7 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "1n 250V"
+    (property "Value" "4.7n 100V C0G"
       (at 124.333 120.523 0)
       (effects
         (font
@@ -9552,7 +9552,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "5.1R"
+    (property "Value" "33R"
       (at 167.64 109.474 90)
       (effects
         (font
@@ -9747,7 +9747,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "5.1R"
+    (property "Value" "33R"
       (at 167.64 137.414 90)
       (effects
         (font
@@ -10169,7 +10169,7 @@
     (unit 1)
     (in_bom yes)
     (on_board yes)
-    (dnp yes)
+    (dnp no)
     (uuid 7a10108e-e458-54c0-8e9b-fdca13b45879)
     (property "Reference" "R437"
       (at 251.333 108.077 0)
@@ -10177,7 +10177,7 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "4.7R 1W"
+    (property "Value" "2.2R 1W"
       (at 251.333 110.363 0)
       (effects
         (font
@@ -10208,7 +10208,7 @@
     (unit 1)
     (in_bom yes)
     (on_board yes)
-    (dnp yes)
+    (dnp no)
     (uuid 0554d3dd-07fb-52a6-bba7-59fe7b08bcb7)
     (property "Reference" "C421"
       (at 251.333 118.237 0)
@@ -10216,7 +10216,7 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "1n 250V"
+    (property "Value" "4.7n 100V C0G"
       (at 251.333 120.523 0)
       (effects
         (font
@@ -10336,7 +10336,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "5.1R"
+    (property "Value" "33R"
       (at 294.64 109.474 90)
       (effects
         (font
@@ -10531,7 +10531,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "5.1R"
+    (property "Value" "33R"
       (at 294.64 137.414 90)
       (effects
         (font
@@ -10953,7 +10953,7 @@
     (unit 1)
     (in_bom yes)
     (on_board yes)
-    (dnp yes)
+    (dnp no)
     (uuid 97111a16-4404-5fee-a004-241bdbfc5914)
     (property "Reference" "R448"
       (at 378.333 108.077 0)
@@ -10961,7 +10961,7 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "4.7R 1W"
+    (property "Value" "2.2R 1W"
       (at 378.333 110.363 0)
       (effects
         (font
@@ -10992,7 +10992,7 @@
     (unit 1)
     (in_bom yes)
     (on_board yes)
-    (dnp yes)
+    (dnp no)
     (uuid c3282bdd-200d-542e-91ea-7bc86d8872bc)
     (property "Reference" "C424"
       (at 378.333 118.237 0)
@@ -11000,7 +11000,7 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "1n 250V"
+    (property "Value" "4.7n 100V C0G"
       (at 378.333 120.523 0)
       (effects
         (font

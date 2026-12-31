@@ -5,8 +5,8 @@
   (paper "A3")
   (title_block
     (title "Two-phase converter, 100 V to 28 V")
-    (date "2026-12-25")
-    (rev "V7 draft 7")
+    (date "2026-12-31")
+    (rev "V7 draft 8")
     (company "Jetcu")
     (comment 1 "Not built, not tested. See docs/BOARD_V7_SCHEMATIC.md"))
   (lib_symbols
@@ -7289,7 +7289,7 @@
         (size 1.5 1.5))
       (justify left bottom))
     (uuid e18fd8f8-ef3b-54e4-a353-62b707ec1733))
-  (text "Snubber: not fitted,\nvalues by measurement"
+  (text "Damping: 1.8 W at 100 V.\nTune by measurement"
     (at 172.72 111.76 0)
     (effects
       (font
@@ -7310,7 +7310,7 @@
         (size 1.5 1.5))
       (justify left bottom))
     (uuid aa208b95-a9c9-5ae9-b98f-34fdd3d6f4d2))
-  (text "Snubber: not fitted,\nvalues by measurement"
+  (text "Damping: 1.8 W at 100 V.\nTune by measurement"
     (at 373.38 111.76 0)
     (effects
       (font
@@ -7973,7 +7973,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "3.3R"
+    (property "Value" "10R"
       (at 119.38 45.974 90)
       (effects
         (font
@@ -8172,7 +8172,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "3.3R"
+    (property "Value" "10R"
       (at 119.38 73.914 90)
       (effects
         (font
@@ -8629,7 +8629,7 @@
     (unit 1)
     (in_bom yes)
     (on_board yes)
-    (dnp yes)
+    (dnp no)
     (uuid 09e05dd7-d339-5877-be2e-7d10f3e235eb)
     (property "Reference" "R217"
       (at 164.973 102.997 0)
@@ -8637,7 +8637,7 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "4.7R 1W"
+    (property "Value" "4.7R 3W"
       (at 164.973 105.283 0)
       (effects
         (font
@@ -8668,7 +8668,7 @@
     (unit 1)
     (in_bom yes)
     (on_board yes)
-    (dnp yes)
+    (dnp no)
     (uuid af55e323-8ca2-5c4f-a86e-080b342ee271)
     (property "Reference" "C209"
       (at 164.973 113.157 0)
@@ -8676,7 +8676,7 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "1n 250V"
+    (property "Value" "2.2n 250V C0G"
       (at 164.973 115.443 0)
       (effects
         (font
@@ -9407,7 +9407,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "3.3R"
+    (property "Value" "10R"
       (at 320.04 45.974 90)
       (effects
         (font
@@ -9606,7 +9606,7 @@
       (effects
         (font
           (size 1.27 1.27))))
-    (property "Value" "3.3R"
+    (property "Value" "10R"
       (at 320.04 73.914 90)
       (effects
         (font
@@ -10063,7 +10063,7 @@
     (unit 1)
     (in_bom yes)
     (on_board yes)
-    (dnp yes)
+    (dnp no)
     (uuid d02129d6-b080-5ff1-b4db-c2805301aa67)
     (property "Reference" "R234"
       (at 365.633 102.997 0)
@@ -10071,7 +10071,7 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "4.7R 1W"
+    (property "Value" "4.7R 3W"
       (at 365.633 105.283 0)
       (effects
         (font
@@ -10102,7 +10102,7 @@
     (unit 1)
     (in_bom yes)
     (on_board yes)
-    (dnp yes)
+    (dnp no)
     (uuid 26e02995-3ead-55fc-a703-ae7280ee57b7)
     (property "Reference" "C220"
       (at 365.633 113.157 0)
@@ -10110,7 +10110,7 @@
         (font
           (size 1.27 1.27))
         (justify left)))
-    (property "Value" "1n 250V"
+    (property "Value" "2.2n 250V C0G"
       (at 365.633 115.443 0)
       (effects
         (font

@@ -8,6 +8,8 @@ Use it to compare, and decide with an oscilloscope.
 
 ## To change
 
+**1, 2 and 3 are in the schematic since draft 8.** The rest is open.
+
 | # | Board | Finding | Proposal |
 |---|---|---|---|
 | 1 | V7 | **Converter: 3.3 Ω switches on too fast.** The low side MOSFET (200 V) sees 183 to 300 V at 80 V, and 208 to 334 V at 100 V. The table in [`BOARD_V7_POWER.md`](BOARD_V7_POWER.md) only counts the high side switching off, which is harmless here (92 V) | `R207`, `R210`, `R224`, `R227`: start with 10 Ω. Fit the damping at both phases with 4.7 Ω and 2.2 nF 250 V C0G. Then 97 to 147 V at 80 V, 106 to 154 V at 100 V. Costs about 4 W at 80 V. Lower the 10 Ω only by measurement. If the peak is still high: 15 Ω, 80 to 114 V at 80 V |
