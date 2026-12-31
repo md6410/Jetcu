@@ -35,7 +35,7 @@ The file name does not say what is inside. The page shows the version: date and 
 
 - **All parts of a start are there now, but only tried on the simulated board**: cranking through the converter, charging, a lost battery,
   a generator voltage that is too high. The program does not run on a real board before the [bench test](../../../docs/BENCH_TEST.md) is done.
-- **Converter:** 25 A to the 28 V side (`power.out_i_max`, up to 40 A). Less from 95 °C on, off at 110 °C. PWM of the motors: 20 or 40 kHz only,
+- **Converter:** 25 A to the 28 V side (`power.out_i_max`, up to 36 A). Less from 95 °C on, off at 110 °C. PWM of the motors: 20 or 40 kHz only,
   other frequencies are refused, because converter and motors would measure at the same time.
 - **Too much generator voltage:** above 105 V the converter goes off and the starter's low sides short the generator until the engine has
   nearly stopped. This needs the 12 V of the gate drivers, so it does not work without a battery.

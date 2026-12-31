@@ -288,6 +288,7 @@ export const SENTENCES = {
   'converter off: the generator voltage is too high, the generator is shorted': 'مبدل خاموش شد: ولتاژ ژنراتور زیاد است؛ برای محافظت، ژنراتور اتصال کوتاه شد',
   'converter off: wrong settings or signals': 'مبدل خاموش شد: تنظیمات یا سیگنال‌ها درست نیست',
   'power.out_v: this board needs 24 to 28.8 V': 'ولتاژ خروجی مبدل: این برد ۲۴ تا ۲۸٫۸ ولت لازم دارد',
+  'power.out_i_max: this board allows up to 36 A': 'بیشترین جریان خروجی: این برد تا ۳۶ آمپر اجازه می‌دهد',
   'v_in_min is too close to v_out': 'کمترین ولتاژ ژنراتور به ولتاژ خروجی مبدل خیلی نزدیک است',
   'v_in_max is too close to v_in_min': 'کمترین ولتاژ ژنراتور خیلی زیاد است',
   'i_max with the ripple is above the hardware limit': 'جریان خروجی مبدل از توان سخت‌افزار بیشتر است',

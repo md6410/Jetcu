@@ -205,7 +205,7 @@ The converter then supplies the board alone:
 |---|---|---|---|
 | 100 V bus | up to 100 V | 110 V | 200 V MOSFETs, 160 V capacitors |
 | 28 V bus | 28 V | 33 V | 60 V MOSFETs, 50 V capacitors |
-| Converter output | 40 A total (30 A plus pumps) | 29 A peak per phase | Inductor 32.8 A, peak 26 A in use |
+| Converter output | 36 A total (30 A plus pumps), limited by the program | 29 A peak per phase | Inductor 32.8 A, peak 26 A in use |
 | Starter | 40 A | about 67 A peak | 137 A at 25 °C case, 97 A at 100 °C |
 | Rectifier | 15 A at 80 V for 40 A output | | 137 A continuous |
 | Pump, separator | up to 20 A RMS each | about 33 A peak | Fuses 3 x 7 A per bridge, as on V6.1 |

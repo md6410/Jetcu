@@ -28,7 +28,7 @@ static jl_buck_board board(void)
 	jl_buck_rt1064_board(&hw, &b);
 	b.l = 22e-6f;
 	b.c_out = 2.1e-3f;                   /* without the battery, some of the five 470 uF aged */
-	b.i_peak = 29.0f;                    /* TRIP_BK at its lowest */
+	b.i_peak = 26.5f;                    /* TRIP_BK: 29 A, at its lowest 26.5 A */
 	b.refresh = 2e-6f;
 	b.refresh_every = 1e-3f;
 	b.charge_s = 0.8e-3f;
@@ -58,6 +58,8 @@ const char *converter_check(const ecu_settings *s, const jl_rt1064_motor *motors
 	c.v_out = s->out_v;
 	if (c.v_out < 24.0f || c.v_out > 28.8f)
 		return "power.out_v: this board needs 24 to 28.8 V";
+	if (c.i_max > 36.0f)                 /* with more, the ripple of a weak inductor reaches TRIP_BK */
+		return "power.out_i_max: this board allows up to 36 A";
 	return motors ? jl_buck_rt1064_check(&hw, motors, ECU_MOTORS, jl_rt_ipg_hz) : jl_buck_config_error(&c, &b);
 }
 

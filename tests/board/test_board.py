@@ -235,6 +235,13 @@ def test_crank():
     check("a frequency at which all measure at once is refused", any("settings contain an error" in t for t in e.texts), e.texts)
     e.change("starter.pwm_khz", good)
     e.wait(0.1)
+    seen = len(e.texts)
+    e.change("power.out_i_max", 38.0)            # the core of the library would take it, this board does not
+    e.wait(0.1)
+    e.ask(0x86, struct.pack("<Bf", 2, 0.0), 0.1)
+    check("more than 36 A are refused", any("settings contain an error" in t for t in e.texts[seen:]), e.texts)
+    e.change("power.out_i_max", 36.0)            # with this the crank below has to work
+    e.wait(0.1)
     e.set("peaks", 0)
     e.ask(0x86, struct.pack("<Bf", 4, 0.0), 0.06)
     e.wait(1.4)

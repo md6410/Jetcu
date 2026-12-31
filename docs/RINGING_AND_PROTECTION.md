@@ -8,14 +8,14 @@ Use it to compare, and decide with an oscilloscope.
 
 ## To change
 
-**1, 2 and 3 are in the schematic since draft 8.** The rest is open.
+**1, 2 and 3 are in the schematic since draft 8, 4 is in the program.** The rest is open.
 
 | # | Board | Finding | Proposal |
 |---|---|---|---|
 | 1 | V7 | **Converter: 3.3 Ω switches on too fast.** The low side MOSFET (200 V) sees 183 to 300 V at 80 V, and 208 to 334 V at 100 V. The table in [`BOARD_V7_POWER.md`](BOARD_V7_POWER.md) only counts the high side switching off, which is harmless here (92 V) | `R207`, `R210`, `R224`, `R227`: start with 10 Ω. Fit the damping at both phases with 4.7 Ω and 2.2 nF 250 V C0G. Then 97 to 147 V at 80 V, 106 to 154 V at 100 V. Costs about 4 W at 80 V. Lower the 10 Ω only by measurement. If the peak is still high: 15 Ω, 80 to 114 V at 80 V |
 | 2 | V7 | Damping resistor, 1 W: 2.2 nF make 1.1 W at 80 V and 1.8 W at 100 V, at 80 kHz | 3 W part, or two in parallel |
 | 3 | V7 | **Pump and separator:** 62 V on 60 V MOSFETs at 20 A | On-resistors (5.1 Ω) to 33 Ω and damping 2.2 Ω with 4.7 nF: 46 V. Damping loss only 0.15 W |
-| 4 | V7 | Converter trip: 29 A nominal, 26.5 A at worst. At 40 A output the peak is 25.7 A at 100 V, and 27.2 A with an inductor 20 % below its value: it can trip without a fault | Limit `power.out_i_max` to 36 A, or a higher limit after checking the inductor. `converter.c` calls 29 A "its lowest", it is the nominal value |
+| 4 | V7 | Converter trip: 29 A nominal, 26.5 A at worst. At 40 A output the peak is 25.7 A at 100 V, and 27.2 A with an inductor 20 % below its value: it can trip without a fault | **Done:** the V7 program refuses `power.out_i_max` above 36 A. More only after measuring the inductor and the trip |
 | 5 | V7 | A motor wire to ground is not seen by any fast protection (already in [`BOARD_V7_REVIEW.md`](BOARD_V7_REVIEW.md)) | A shunt with comparator in the supply line of each bridge |
 | 6 | V6.1 | **Pump bridges as built:** 51 V at 18 V and 68 V at 28 V, on 40 V MOSFETs. With the capacitors on wires still 43 V at 18 V | Fit the capacitors **and** TPH1R306PL before the first motor, also for 18 V. Otherwise stay at 12 V |
 | 7 | V6.1 | With TPH1R306PL and capacitors still 60 V at 28 V, no reserve | Add 2.2 Ω with 4.7 nF from each phase to ground, at Q7 |
